@@ -12,15 +12,15 @@
     const FOCUS_NOTES = {
         routing: {
             badge: "routing",
-            text: "mixing rl, alns & milp to solve vehicle routing fast on solomon & homberger.",
+            text: "developing learning-guided optimization methods, with DDQN + ALNS + MILP for vehicle routing.",
         },
         "ml-evals": {
             badge: "ml evals",
-            text: "testing if small llm reasoning traces actually change answers (qwen3-8b & gemma 4).",
+            text: "studying whether language models causally use their written reasoning steps, using controlled interventions and fine-tuning experiments.",
         },
         local: {
             badge: "local apps",
-            text: "apple silicon tools that run offline and stay out of the way (rat, ocr intake, gestureflow).",
+            text: "building adaptive, reliable local-first systems with on-device models, evidence checks, and deterministic controls.",
         },
     };
 
