@@ -15,19 +15,62 @@
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
-            href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Gaegu:wght@700&family=IBM+Plex+Mono:wght@400;500&family=Nunito:wght@500;600;700;800&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Gaegu:wght@700&family=IBM+Plex+Mono:wght@400&family=Nunito:wght@600;700;800&display=swap"
             rel="stylesheet"
         />
-        <link rel="stylesheet" href="css/styles.css?v=6.0" />
+        <link rel="stylesheet" href="css/styles.css?v=13.0" />
     </head>
     <body>
-        <!-- INTERACTIVE WATERCOLOR CANVAS + FINE PAPER GRAIN -->
-        <div class="ambient-backdrop" aria-hidden="true">
-            <canvas id="ambient-canvas" class="ambient-canvas"></canvas>
-            <div class="paper-grain-overlay"></div>
+        <!-- ULTRA-LIGHT COMPOSITOR-ONLY WATERCOLOR SCREENSAVER BACKDROP (0% JS / 0 WEBGL) -->
+        <div class="ambient-backdrop" id="ambient-backdrop" data-testid="ambient-backdrop" aria-hidden="true">
+            <svg class="wc-pool wc-pool-left" viewBox="0 0 620 960" preserveAspectRatio="none">
+                <defs>
+                    <linearGradient id="wc-grad-left" x1="0%" y1="10%" x2="100%" y2="88%">
+                        <stop offset="0%" stop-color="var(--wc-c1)" />
+                        <stop offset="54%" stop-color="var(--wc-c2)" />
+                        <stop offset="100%" stop-color="var(--wc-c3)" />
+                    </linearGradient>
+                </defs>
+                <path class="wc-bleed" d="M -80 -60 L 350 -60 C 445 80, 495 220, 428 370 C 378 482, 472 565, 515 692 C 555 812, 452 925, 310 1010 L -80 1010 Z" />
+                <path class="wc-body" fill="url(#wc-grad-left)" d="M -60 -40 L 328 -40 C 420 90, 466 226, 404 370 C 354 484, 444 568, 486 690 C 524 802, 428 912, 294 995 L -60 995 Z" />
+                <path class="wc-rim" d="M 328 -40 C 420 90, 466 226, 404 370 C 354 484, 444 568, 486 690 C 524 802, 428 912, 294 995" />
+                <path class="wc-tide" d="M 304 -20 C 392 100, 434 232, 376 370 C 328 482, 414 566, 454 686 C 488 790, 400 894, 274 975" />
+            </svg>
+
+            <svg class="wc-pool wc-pool-right" viewBox="0 0 640 960" preserveAspectRatio="none">
+                <defs>
+                    <linearGradient id="wc-grad-right" x1="100%" y1="6%" x2="8%" y2="92%">
+                        <stop offset="0%" stop-color="var(--wc-c3)" />
+                        <stop offset="50%" stop-color="var(--wc-c2)" />
+                        <stop offset="100%" stop-color="var(--wc-c1)" />
+                    </linearGradient>
+                </defs>
+                <path class="wc-bleed" d="M 720 -60 L 315 -60 C 215 68, 128 192, 184 328 C 228 434, 342 462, 312 568 C 282 674, 152 722, 198 854 C 228 938, 326 985, 420 1020 L 720 1020 Z" />
+                <path class="wc-body" fill="url(#wc-grad-right)" d="M 700 -40 L 336 -40 C 242 78, 156 196, 208 326 C 250 432, 360 462, 332 566 C 304 670, 178 720, 222 848 C 250 928, 344 972, 430 1004 L 700 1004 Z" />
+                <path class="wc-rim" d="M 336 -40 C 242 78, 156 196, 208 326 C 250 432, 360 462, 332 566 C 304 670, 178 720, 222 848 C 250 928, 344 972, 430 1004" />
+                <path class="wc-tide" d="M 362 -22 C 272 90, 188 202, 236 326 C 276 426, 384 458, 358 562 C 330 662, 210 714, 250 838 C 276 912, 364 954, 444 986" />
+            </svg>
+
+            <svg class="wc-pool wc-pool-bottom" viewBox="0 0 920 340" preserveAspectRatio="none">
+                <defs>
+                    <linearGradient id="wc-grad-bottom" x1="0%" y1="50%" x2="100%" y2="50%">
+                        <stop offset="0%" stop-color="var(--wc-c1)" />
+                        <stop offset="52%" stop-color="var(--wc-c2)" />
+                        <stop offset="100%" stop-color="var(--wc-c3)" />
+                    </linearGradient>
+                </defs>
+                <path class="wc-bleed" d="M -40 380 L -40 248 C 110 156, 225 224, 345 148 C 440 88, 522 152, 628 118 C 742 82, 838 158, 960 218 L 960 380 Z" />
+                <path class="wc-body" fill="url(#wc-grad-bottom)" d="M -20 360 L -20 262 C 122 178, 232 240, 348 168 C 438 112, 518 172, 622 140 C 734 106, 826 176, 940 232 L 940 360 Z" />
+                <path class="wc-rim" d="M -20 262 C 122 178, 232 240, 348 168 C 438 112, 518 172, 622 140 C 734 106, 826 176, 940 232" />
+                <path class="wc-tide" d="M 4 282 C 134 202, 238 258, 352 190 C 436 138, 514 194, 616 164 C 724 132, 814 198, 924 250" />
+            </svg>
+
+            <div class="wc-paper-tooth" id="wc-paper-tooth"></div>
         </div>
-        <!-- LIGHTWEIGHT CLICK RIPPLE & PETAL FX LAYER -->
-        <canvas id="fx-canvas" class="fx-canvas" aria-hidden="true"></canvas>
+
+        <!-- TOP-LEVEL COMPOSITOR LAYERS FOR THEME WAVE & CLICK RIPPLES (ABOVE CARDS) -->
+        <div class="wc-theme-wave-layer" id="wc-theme-wave-layer" aria-hidden="true"></div>
+        <div class="wc-ripple-layer" id="wc-ripple-layer" aria-hidden="true"></div>
 
         <!-- BOTANICAL INK VINES & DIE-CUT STICKER FLOWERS (LEFT & RIGHT MARGINS) -->
         <div class="botanical-margins" aria-hidden="true">
@@ -126,13 +169,6 @@
                     </nav>
 
                     <div class="header-actions">
-                        <a href="colors.html" class="pill-btn pill-white">
-                            <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
-                                <circle cx="6.5" cy="9" r="3.4" fill="rgb(var(--p-pink))" stroke="currentColor" stroke-width="1.3" />
-                                <circle cx="11.5" cy="9" r="3.4" fill="rgb(var(--p-mint))" stroke="currentColor" stroke-width="1.3" />
-                            </svg>
-                            <span>outfit guide</span>
-                        </a>
                         <a
                             href="https://github.com/Thundercok"
                             target="_blank"
@@ -177,7 +213,7 @@
 
         <main id="top" class="page">
             <!-- HERO SWIRL CARD (modeled directly on the tinyant centerpiece card!) -->
-            <section class="swirl-card hero-card" aria-label="Introduction">
+            <section id="hero" data-spy-section="hero" class="swirl-card hero-card" aria-label="Introduction">
                 <div class="card-bg-swirl" aria-hidden="true"></div>
                 <div class="card-content">
                     <div class="hero-grid">
@@ -187,6 +223,16 @@
                                 cs student at ton duc thang u (exchanged in taipei). i work on machine learning from both sides: developing learning algorithms and building intelligent systems. i’m interested in how systems learn, reason, make decisions, and adapt — then testing those ideas through research.
                             </p>
                             <div class="hero-pills">
+                                <a
+                                    href="mailto:cathuys69@gmail.com?subject=Hello%20Huy%20%E2%80%94%20from%20your%20portfolio"
+                                    class="pill-btn pill-violet"
+                                >
+                                    <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
+                                        <rect x="2.5" y="4" width="13" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" />
+                                        <path d="M3.3 5.2 9 9.6l5.7-4.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" />
+                                    </svg>
+                                    <span>get in touch</span>
+                                </a>
                                 <a href="papers/VRPTW-VI.pdf" target="_blank" rel="noopener noreferrer" class="pill-btn pill-white">
                                     <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
                                         <rect x="3.5" y="2.5" width="11" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" />
@@ -228,25 +274,16 @@
                                 developing learning-guided optimization methods, with DDQN + ALNS + MILP for vehicle routing.
                             </p>
 
-                            <a href="#work" class="pill-btn pill-violet hero-jump">
+                            <a href="#work" class="pill-btn pill-white hero-jump">
                                 <span>see the repos ↓</span>
                             </a>
                         </div>
-                    </div>
-
-                    <div class="card-divider"></div>
-
-                    <div class="card-footer-bar">
-                        <span class="sticker-subline">also made a sanzo wada outfit color tool</span>
-                        <a href="colors.html" class="pill-btn pill-white">
-                            <span>open outfit guide →</span>
-                        </a>
                     </div>
                 </div>
             </section>
 
             <!-- WORK CARD -->
-            <section id="work" class="swirl-card" aria-labelledby="work-heading">
+            <section id="work" data-spy-section="work" class="swirl-card" aria-labelledby="work-heading">
                 <div class="card-bg-swirl swirl-alt" aria-hidden="true"></div>
                 <div class="card-content">
                     <div class="section-head">
@@ -386,19 +423,27 @@
                                 <a href="https://github.com/Thundercok/generalist-gaming-agent" target="_blank" rel="noopener noreferrer" class="lil-link">generalist gaming agent</a>
                                 <span class="lil-desc">— competition research and solver hypotheses; currently paused</span>
                             </li>
-                            <li>
-                                <a href="colors.html" class="lil-link">japanese color guide</a>
-                                <span class="lil-desc">— sanzo wada's 348 palettes + 60-30-10 outfit studio</span>
-                            </li>
                         </ul>
                     </div>
                 </div>
             </section>
 
             <!-- LIVE GITHUB ACTIVITY CARD -->
-            <section id="activity" class="swirl-card" aria-labelledby="activity-heading">
+            <section id="activity" data-spy-section="activity" class="swirl-card" aria-labelledby="activity-heading">
                 <div class="card-bg-swirl" aria-hidden="true"></div>
-                <div class="card-content">
+                <div class="gh-ptr-tray" id="gh-ptr-tray" data-ptr-state="idle" aria-live="polite">
+                    <span class="gh-ptr-icon" aria-hidden="true">
+                        <svg viewBox="0 0 18 18" width="15" height="15">
+                            <path d="M9 3.5v9.5M5.2 9.6 9 13.4l3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                    </span>
+                    <span class="gh-ptr-label" id="gh-ptr-label">pull down to refresh</span>
+                </div>
+                <div class="card-content gh-ptr-body" id="gh-ptr-body">
+                    <div class="gh-ptr-grip" id="gh-ptr-grip" aria-hidden="true">
+                        <span class="gh-ptr-grip-bar"></span>
+                        <span class="gh-ptr-grip-hint">swipe down to refresh</span>
+                    </div>
                     <div class="section-head">
                         <div>
                             <h2 id="activity-heading" class="sticker-heading">github lately</h2>
@@ -418,7 +463,7 @@
             </section>
 
             <!-- QUICK BIO CARD -->
-            <section id="about" class="swirl-card" aria-labelledby="about-heading">
+            <section id="about" data-spy-section="about" class="swirl-card" aria-labelledby="about-heading">
                 <div class="card-bg-swirl swirl-alt" aria-hidden="true"></div>
                 <div class="card-content">
                     <div class="section-head">
@@ -497,11 +542,11 @@
                     <a href="#work">work</a>
                     <a href="#activity">activity</a>
                     <a href="#about">about</a>
-                    <a href="colors.html">outfit guide</a>
                 </div>
 
                 <div class="footer-col">
                     <span class="footer-label">FIND ME</span>
+                    <a href="mailto:cathuys69@gmail.com?subject=Hello%20Huy%20%E2%80%94%20from%20your%20portfolio">email</a>
                     <a href="https://github.com/Thundercok" target="_blank" rel="noopener noreferrer">github (@Thundercok)</a>
                     <a href="https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora" target="_blank" rel="noopener noreferrer">huggingface</a>
                     <a href="papers/VRPTW-VI.pdf" target="_blank" rel="noopener noreferrer">vrptw paper (pdf)</a>
@@ -509,7 +554,7 @@
             </div>
         </footer>
 
-        <script src="js/ambient.js?v=6.0"></script>
-        <script src="js/core.js?v=6.0"></script>
+        <script src="js/ambient.js?v=13.0" defer></script>
+        <script src="js/core.js?v=13.0" defer></script>
     </body>
 </html>

@@ -62,8 +62,28 @@
         applyLook(saved || "purpl", false);
 
         buttons.forEach((btn) => {
-            btn.addEventListener("click", () => {
-                applyLook(btn.getAttribute("data-look-set") || "purpl", true);
+            btn.addEventListener("click", (e) => {
+                const nextLook = btn.getAttribute("data-look-set") || "purpl";
+                const currentLook = document.documentElement.getAttribute("data-look") || "purpl";
+                if (nextLook === currentLook) return;
+
+                const rect = btn.getBoundingClientRect();
+                const hasPointerCoords = e && typeof e.clientX === "number" && (e.clientX !== 0 || e.clientY !== 0);
+                const originX = hasPointerCoords ? e.clientX : rect.left + rect.width * 0.5;
+                const originY = hasPointerCoords ? e.clientY : rect.top + rect.height * 0.5;
+
+                if (window.AmbientBackdrop && typeof window.AmbientBackdrop.triggerThemeRipple === "function") {
+                    window.AmbientBackdrop.triggerThemeRipple(
+                        originX,
+                        originY,
+                        () => {
+                            applyLook(nextLook, true);
+                        },
+                        nextLook
+                    );
+                } else {
+                    applyLook(nextLook, true);
+                }
             });
         });
     }
@@ -91,108 +111,181 @@
         });
     }
 
+    function computeMagneticOffset(clientX, clientY, rect, maxX = 5, maxY = 4) {
+        if (
+            !rect ||
+            !Number.isFinite(rect.width) ||
+            !Number.isFinite(rect.height) ||
+            rect.width <= 0 ||
+            rect.height <= 0
+        ) {
+            return { x: 0, y: 0 };
+        }
+        const cx = rect.left + rect.width * 0.5;
+        const cy = rect.top + rect.height * 0.5;
+        const nx = Math.max(-1, Math.min(1, (clientX - cx) / (rect.width * 0.5)));
+        const ny = Math.max(-1, Math.min(1, (clientY - cy) / (rect.height * 0.5)));
+        const round2 = (v) => Math.round(v * 100) / 100 || 0;
+        return {
+            x: round2(nx * maxX),
+            y: round2(ny * maxY),
+        };
+    }
+
+    function initMagneticTiles() {
+        const tiles = Array.from(document.querySelectorAll(".project-tile"));
+        if (tiles.length === 0) return;
+
+        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const finePointer = window.matchMedia("(pointer: fine)").matches;
+        if (reducedMotion || !finePointer) return;
+
+        tiles.forEach((tile) => {
+            let cachedRect = null;
+            let rafId = null;
+            let pendingX = 0;
+            let pendingY = 0;
+
+            function flush() {
+                rafId = null;
+                if (!cachedRect) return;
+                const offset = computeMagneticOffset(pendingX, pendingY, cachedRect);
+                tile.style.setProperty("--mag-x", `${offset.x}px`);
+                tile.style.setProperty("--mag-y", `${offset.y}px`);
+            }
+
+            tile.addEventListener("pointerenter", (e) => {
+                if (e.pointerType === "touch") return;
+                cachedRect = tile.getBoundingClientRect();
+                tile.classList.add("is-magnetic");
+                pendingX = e.clientX;
+                pendingY = e.clientY;
+                flush();
+            }, { passive: true });
+
+            tile.addEventListener("pointermove", (e) => {
+                if (e.pointerType === "touch") return;
+                if (!cachedRect) cachedRect = tile.getBoundingClientRect();
+                pendingX = e.clientX;
+                pendingY = e.clientY;
+                if (rafId === null) {
+                    rafId = window.requestAnimationFrame(flush);
+                }
+            }, { passive: true });
+
+            const reset = () => {
+                cachedRect = null;
+                if (rafId !== null) {
+                    window.cancelAnimationFrame(rafId);
+                    rafId = null;
+                }
+                tile.classList.remove("is-magnetic");
+                tile.style.setProperty("--mag-x", "0px");
+                tile.style.setProperty("--mag-y", "0px");
+            };
+
+            tile.addEventListener("pointerleave", reset, { passive: true });
+            tile.addEventListener("pointercancel", reset, { passive: true });
+        });
+    }
+
+    function pickActiveSection(orderedIds, stateById, viewportHeight = 900) {
+        const focalY = Math.max(120, Number(viewportHeight) * 0.36);
+        let bestId = null;
+        let bestScore = -Infinity;
+
+        for (let i = 0; i < orderedIds.length; i++) {
+            const id = orderedIds[i];
+            const entry = stateById.get(id);
+            if (!entry || !entry.isIntersecting) continue;
+
+            const top = Number.isFinite(entry.top) ? entry.top : 0;
+            const bottom = Number.isFinite(entry.bottom) ? entry.bottom : top + 1;
+            // Favor sections spanning the reading focal line, then largest visible overlap
+            const containsFocal = top <= focalY && bottom >= focalY;
+            const overlapTop = Math.max(0, top);
+            const overlapBottom = Math.min(viewportHeight, bottom);
+            const visiblePx = Math.max(0, overlapBottom - overlapTop);
+            const distToFocal = containsFocal
+                ? 0
+                : Math.min(Math.abs(top - focalY), Math.abs(bottom - focalY));
+
+            const score = (containsFocal ? 10000 : 0) + visiblePx - distToFocal * 0.5;
+            if (score > bestScore) {
+                bestScore = score;
+                bestId = id;
+            }
+        }
+
+        return bestId;
+    }
+
     function initScrollSpy() {
-        const sections = Array.from(document.querySelectorAll("section[id]"));
+        const sections = Array.from(document.querySelectorAll("[data-spy-section], section[id]"))
+            .filter((el, idx, arr) => arr.indexOf(el) === idx);
         const navLinks = Array.from(document.querySelectorAll(".nav-link[data-section]"));
 
-        if (sections.length === 0 || navLinks.length === 0) return;
+        if (sections.length === 0 || navLinks.length === 0 || typeof IntersectionObserver === "undefined") {
+            return;
+        }
+
+        const orderedIds = sections.map((sec) => sec.getAttribute("data-spy-section") || sec.id);
+        const linkBySection = new Map();
+        navLinks.forEach((link) => {
+            const key = link.getAttribute("data-section");
+            if (key) linkBySection.set(key, link);
+        });
+
+        const stateById = new Map();
+        let currentActive = null;
 
         function setActive(id) {
+            const nextActive = id && linkBySection.has(id) ? id : null;
+            if (nextActive === currentActive) return;
+            currentActive = nextActive;
+
             navLinks.forEach((link) => {
-                link.classList.toggle("active", link.getAttribute("data-section") === id);
+                const isMatch = nextActive !== null && link.getAttribute("data-section") === nextActive;
+                link.classList.toggle("active", isMatch);
+                if (isMatch) {
+                    link.setAttribute("aria-current", "location");
+                } else {
+                    link.removeAttribute("aria-current");
+                }
             });
         }
 
         const observer = new IntersectionObserver(
             (entries) => {
-                const visible = entries
-                    .filter((entry) => entry.isIntersecting)
-                    .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-                if (visible.length > 0) {
-                    setActive(visible[0].target.id);
+                for (let i = 0; i < entries.length; i++) {
+                    const entry = entries[i];
+                    const id = entry.target.getAttribute("data-spy-section") || entry.target.id;
+                    if (!id) continue;
+                    stateById.set(id, {
+                        isIntersecting: entry.isIntersecting,
+                        top: entry.boundingClientRect.top,
+                        bottom: entry.boundingClientRect.bottom,
+                        ratio: entry.intersectionRatio,
+                    });
+                }
+
+                const activeId = pickActiveSection(
+                    orderedIds,
+                    stateById,
+                    window.innerHeight || 900
+                );
+                if (activeId !== null) {
+                    setActive(activeId);
                 }
             },
             {
                 root: null,
-                rootMargin: "-15% 0px -65% 0px",
-                threshold: 0,
+                rootMargin: "-10% 0px -20% 0px",
+                threshold: [0, 0.15, 0.35, 0.6],
             }
         );
 
         sections.forEach((sec) => observer.observe(sec));
-    }
-
-    let revealObserver = null;
-
-    function createRevealObserver() {
-        if (revealObserver) return revealObserver;
-        const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (reducedMotion || typeof IntersectionObserver === "undefined") {
-            return null;
-        }
-
-        revealObserver = new IntersectionObserver(
-            (entries, obs) => {
-                entries.forEach((entry) => {
-                    if (!entry.isIntersecting) return;
-                    const el = entry.target;
-                    el.classList.add("is-visible");
-                    el.dataset.reveal = "visible";
-                    obs.unobserve(el);
-                    window.setTimeout(() => {
-                        el.style.removeProperty("--reveal-delay");
-                    }, 950);
-                });
-            },
-            {
-                root: null,
-                rootMargin: "0px 0px -8% 0px",
-                threshold: 0.08,
-            }
-        );
-        return revealObserver;
-    }
-
-    function registerRevealElements(elements, staggerMs = 60, maxStagger = 320) {
-        const obs = createRevealObserver();
-        const viewportH = window.innerHeight || 900;
-
-        elements.forEach((el, idx) => {
-            if (!el || el.dataset.reveal === "visible") return;
-
-            if (!obs) {
-                el.dataset.reveal = "visible";
-                return;
-            }
-
-            const rect = el.getBoundingClientRect();
-            const alreadyInView = rect.top < viewportH * 0.92 && rect.bottom > 0;
-
-            el.style.setProperty("--reveal-delay", `${Math.min(idx * staggerMs, maxStagger)}ms`);
-            el.classList.add("reveal-ready");
-
-            if (alreadyInView) {
-                el.dataset.reveal = "visible";
-                window.requestAnimationFrame(() => {
-                    el.classList.add("is-visible");
-                });
-            } else {
-                el.dataset.reveal = "pending";
-                obs.observe(el);
-            }
-        });
-    }
-
-    function initScrollReveal() {
-        const cards = Array.from(document.querySelectorAll(".swirl-card:not(.hero-card)"));
-        const projectTiles = Array.from(document.querySelectorAll(".project-tile"));
-        const lilItems = Array.from(document.querySelectorAll(".lil-list li"));
-        const bioRows = Array.from(document.querySelectorAll(".bio-row"));
-
-        registerRevealElements(cards, 40, 120);
-        registerRevealElements(projectTiles, 65, 325);
-        registerRevealElements(lilItems, 45, 180);
-        registerRevealElements(bioRows, 55, 220);
     }
 
     function formatIsoDate(dateStr) {
@@ -368,26 +461,32 @@
                 cell.dataset.date = day.date;
                 cell.dataset.count = String(day.count);
                 const label = formatContributionLabel(day);
+                cell.dataset.label = label;
                 cell.setAttribute("aria-label", label);
                 cell.title = label;
-
-                const showDay = () => {
-                    inspector.textContent = label;
-                };
-
-                cell.addEventListener("mouseenter", showDay);
-                cell.addEventListener("focus", showDay);
-                cell.addEventListener("click", () => {
-                    if (selectedCell) selectedCell.classList.remove("selected");
-                    selectedCell = cell;
-                    cell.classList.add("selected");
-                    showDay();
-                });
 
                 weekCol.appendChild(cell);
             });
 
             grid.appendChild(weekCol);
+        });
+
+        const inspectCell = (target) => {
+            const cell = target && target.closest ? target.closest(".gh-cell") : null;
+            if (cell && cell.dataset.label) {
+                inspector.textContent = cell.dataset.label;
+            }
+            return cell;
+        };
+
+        grid.addEventListener("mouseover", (e) => inspectCell(e.target));
+        grid.addEventListener("focusin", (e) => inspectCell(e.target));
+        grid.addEventListener("click", (e) => {
+            const cell = inspectCell(e.target);
+            if (!cell) return;
+            if (selectedCell) selectedCell.classList.remove("selected");
+            selectedCell = cell;
+            cell.classList.add("selected");
         });
 
         grid.addEventListener("mouseleave", () => {
@@ -467,13 +566,6 @@
 
             root.appendChild(metaStrip);
         }
-
-        // Apply subtle staggered scroll reveal to freshly rendered GitHub stat tiles & heatmap
-        const dynamicRevealTargets = [
-            ...Array.from(root.querySelectorAll(".gh-metric")),
-            root.querySelector(".gh-calendar-block"),
-        ].filter(Boolean);
-        registerRevealElements(dynamicRevealTargets, 55, 220);
     }
 
     function renderGitHubError(root, message, onRetry) {
@@ -497,14 +589,190 @@
         root.appendChild(wrap);
     }
 
+    const PTR_THRESHOLD_PX = 58;
+    const PTR_MAX_OFFSET_PX = 82;
+    const PTR_HOLD_OFFSET_PX = 52;
+
+    function computePullState(rawDeltaY, threshold = PTR_THRESHOLD_PX, maxOffset = PTR_MAX_OFFSET_PX) {
+        if (!Number.isFinite(rawDeltaY) || rawDeltaY <= 0) {
+            return { offsetPx: 0, progress: 0, armed: false };
+        }
+        // Smooth tactile rubber-band resistance curve
+        const offsetPx = (rawDeltaY * maxOffset) / (rawDeltaY + maxOffset * 0.95);
+        const progress = Math.min(1, offsetPx / threshold);
+        return {
+            offsetPx: Math.round(offsetPx * 10) / 10,
+            progress: Math.round(progress * 1000) / 1000,
+            armed: offsetPx >= threshold,
+        };
+    }
+
+    function evaluatePullDirection(dx, dy, deadzone = 10) {
+        const absX = Math.abs(dx);
+        const absY = Math.abs(dy);
+        if (absX < deadzone && absY < deadzone) {
+            return "undecided";
+        }
+        // Reject horizontal scrolls (like swiping across the 53-week GitHub heatmap) or upward drags
+        if (dy <= 0 || absX * 1.35 >= absY) {
+            return "cancel";
+        }
+        return "pull";
+    }
+
+    // Export pure helpers when imported in Node unit tests
+    if (typeof module !== "undefined" && module.exports) {
+        module.exports = {
+            PTR_THRESHOLD_PX,
+            PTR_MAX_OFFSET_PX,
+            PTR_HOLD_OFFSET_PX,
+            computePullState,
+            evaluatePullDirection,
+            pickActiveSection,
+            computeMagneticOffset,
+        };
+    }
+
+    if (typeof window === "undefined" || typeof document === "undefined") {
+        return;
+    }
+
+    function initPullToRefresh(cardEl, onRefresh) {
+        const tray = document.getElementById("gh-ptr-tray");
+        const label = document.getElementById("gh-ptr-label");
+        const body = document.getElementById("gh-ptr-body");
+        if (!cardEl || !tray || !label || !body) return;
+
+        let active = false;
+        let locked = "undecided";
+        let startX = 0;
+        let startY = 0;
+        let armed = false;
+        let refreshing = false;
+        let settleTimer = null;
+
+        function setVisual(state, offsetPx, text) {
+            tray.dataset.ptrState = state;
+            if (text) label.textContent = text;
+            body.style.transform = offsetPx > 0 ? `translate3d(0, ${offsetPx.toFixed(1)}px, 0)` : "";
+            const trayY = offsetPx > 0 ? Math.min(0, offsetPx - 52) : -18;
+            tray.style.transform = `translate3d(0, ${trayY.toFixed(1)}px, 0)`;
+        }
+
+        function resetToIdle() {
+            body.classList.remove("is-dragging");
+            armed = false;
+            setVisual("idle", 0, "pull down to refresh");
+        }
+
+        function onTouchStart(e) {
+            if (refreshing || !e.touches || e.touches.length !== 1) return;
+            // Allow interactive buttons/links inside the card to work cleanly unless dragged
+            const touch = e.touches[0];
+            // If user starts inside the scrollable heatmap and it's scrolled horizontally, still decide by direction
+            if (settleTimer) {
+                window.clearTimeout(settleTimer);
+                settleTimer = null;
+            }
+            active = true;
+            locked = "undecided";
+            armed = false;
+            startX = touch.clientX;
+            startY = touch.clientY;
+        }
+
+        function onTouchMove(e) {
+            if (!active || refreshing || !e.touches || e.touches.length !== 1) return;
+            const touch = e.touches[0];
+            const dx = touch.clientX - startX;
+            const dy = touch.clientY - startY;
+
+            if (locked === "undecided") {
+                locked = evaluatePullDirection(dx, dy, 10);
+                if (locked === "cancel") {
+                    active = false;
+                    return;
+                }
+                if (locked === "undecided") return;
+                body.classList.add("is-dragging");
+            }
+
+            if (locked === "pull") {
+                if (e.cancelable) e.preventDefault();
+                const pull = computePullState(dy);
+                const wasArmed = armed;
+                armed = pull.armed;
+                if (armed && !wasArmed && navigator.vibrate) {
+                    try {
+                        navigator.vibrate(12);
+                    } catch {
+                        // ignore unsupported haptic contexts
+                    }
+                }
+                setVisual(
+                    armed ? "armed" : "pulling",
+                    pull.offsetPx,
+                    armed ? "release to refresh" : "pull down to refresh"
+                );
+            }
+        }
+
+        async function onTouchEnd() {
+            if (!active) return;
+            active = false;
+            body.classList.remove("is-dragging");
+
+            if (locked !== "pull") {
+                locked = "undecided";
+                return;
+            }
+            locked = "undecided";
+
+            if (!armed) {
+                resetToIdle();
+                return;
+            }
+
+            refreshing = true;
+            setVisual("refreshing", PTR_HOLD_OFFSET_PX, "syncing @Thundercok…");
+            try {
+                await onRefresh();
+                setVisual("done", PTR_HOLD_OFFSET_PX, "synced!");
+            } catch {
+                setVisual("done", PTR_HOLD_OFFSET_PX, "couldn't sync");
+            } finally {
+                settleTimer = window.setTimeout(() => {
+                    refreshing = false;
+                    resetToIdle();
+                }, 480);
+            }
+        }
+
+        cardEl.addEventListener("touchstart", onTouchStart, { passive: true });
+        cardEl.addEventListener("touchmove", onTouchMove, { passive: false });
+        cardEl.addEventListener("touchend", onTouchEnd, { passive: true });
+        cardEl.addEventListener("touchcancel", () => {
+            if (!refreshing) {
+                active = false;
+                locked = "undecided";
+                resetToIdle();
+            }
+        }, { passive: true });
+    }
+
     function initGitHubActivity() {
         const root = document.getElementById("gh-activity-root");
         const subtitleEl = document.getElementById("gh-subtitle");
         const refreshBtn = document.getElementById("gh-refresh-btn");
+        const activityCard = document.getElementById("activity");
 
         if (!root) return;
 
+        let inFlight = null;
+
         async function loadStats(forceRefresh = false) {
+            if (inFlight) return inFlight;
+
             if (refreshBtn) {
                 refreshBtn.disabled = true;
                 refreshBtn.textContent = "syncing…";
@@ -513,40 +781,46 @@
                 root.dataset.state = "loading";
             }
 
-            try {
-                const url = forceRefresh ? "/api/github-stats?refresh=1" : "/api/github-stats";
-                const res = await fetch(url, { headers: { Accept: "application/json" } });
-                const payload = await res.json();
-                if (!res.ok || payload.error) {
-                    throw new Error(payload.error || `HTTP ${res.status}`);
+            inFlight = (async () => {
+                try {
+                    const url = forceRefresh ? "/api/github-stats?refresh=1" : "/api/github-stats";
+                    const res = await fetch(url, { headers: { Accept: "application/json" } });
+                    const payload = await res.json();
+                    if (!res.ok || payload.error) {
+                        throw new Error(payload.error || `HTTP ${res.status}`);
+                    }
+                    renderGitHubStats(root, subtitleEl, payload);
+                } catch (err) {
+                    renderGitHubError(
+                        root,
+                        err instanceof Error ? err.message : "couldn't load github stats.",
+                        () => loadStats(true)
+                    );
+                } finally {
+                    inFlight = null;
+                    if (refreshBtn) {
+                        refreshBtn.disabled = false;
+                        refreshBtn.textContent = "refresh";
+                    }
                 }
-                renderGitHubStats(root, subtitleEl, payload);
-            } catch (err) {
-                renderGitHubError(
-                    root,
-                    err instanceof Error ? err.message : "couldn't load github stats.",
-                    () => loadStats(true)
-                );
-            } finally {
-                if (refreshBtn) {
-                    refreshBtn.disabled = false;
-                    refreshBtn.textContent = "refresh";
-                }
-            }
+            })();
+
+            return inFlight;
         }
 
         if (refreshBtn) {
             refreshBtn.addEventListener("click", () => loadStats(true));
         }
 
+        initPullToRefresh(activityCard, () => loadStats(true));
         loadStats(false);
     }
 
     function boot() {
         initLookRail();
         initFocusTiles();
+        initMagneticTiles();
         initScrollSpy();
-        initScrollReveal();
         initGitHubActivity();
     }
 
