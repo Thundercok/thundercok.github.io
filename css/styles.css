@@ -5,7 +5,7 @@
 
 :root,
 [data-look="purpl"] {
-    --p-paper:       253 247 235;
+    --p-paper:       241 238 248;
     --p-ink:         43 26 61;
     --p-muted:       92 70 122;
     --p-violet:      116 84 196;
@@ -19,10 +19,10 @@
     --sticker-halo:  255 255 255;
     --card-border:   43 26 61;
     --card-halo:     255 255 255;
-    --card-veil:     255 252 246;
+    --card-veil:     252 250 255;
     --tile-bg:       255 255 255;
-    --header-bg:     252 248 239;
-    --footer-bg:     251 246 232;
+    --header-bg:     248 246 252;
+    --footer-bg:     246 243 252;
     --p-shadow:      43 26 61;
     --p-on-accent:   255 255 255;
 
@@ -46,6 +46,15 @@
     --heat-2:        #b399e3;
     --heat-3:        #8462c9;
     --heat-4:        #4f308c;
+
+    /* Compositor Watercolor Screensaver Pools */
+    --wc-bleed:      rgba(176, 166, 218, 0.34);
+    --wc-c1:         #8090c8;
+    --wc-c2:         #a686d8;
+    --wc-c3:         #c088cb;
+    --wc-rim:        rgba(94, 80, 162, 0.56);
+    --wc-tide:       rgba(84, 68, 150, 0.24);
+    --wc-ring:       rgb(116 84 196);
 }
 
 [data-look="day"] {
@@ -87,6 +96,14 @@
     --heat-2:        #e8bb68;
     --heat-3:        #cf8642;
     --heat-4:        #8b4a1e;
+
+    --wc-bleed:      rgba(222, 200, 174, 0.36);
+    --wc-c1:         #96bee5;
+    --wc-c2:         #f1b89e;
+    --wc-c3:         #9dd5c0;
+    --wc-rim:        rgba(124, 136, 185, 0.50);
+    --wc-tide:       rgba(116, 124, 168, 0.22);
+    --wc-ring:       rgb(186 126 96);
 }
 
 [data-look="dusk"] {
@@ -128,6 +145,14 @@
     --heat-2:        #d68eae;
     --heat-3:        #ad5584;
     --heat-4:        #6f2752;
+
+    --wc-bleed:      rgba(208, 166, 188, 0.36);
+    --wc-c1:         #ba88c8;
+    --wc-c2:         #e491a9;
+    --wc-c3:         #efbe96;
+    --wc-rim:        rgba(122, 65, 125, 0.52);
+    --wc-tide:       rgba(110, 56, 114, 0.22);
+    --wc-ring:       rgb(158 81 138);
 }
 
 [data-look="night"] {
@@ -169,6 +194,14 @@
     --heat-2:        #795cb2;
     --heat-3:        #a588df;
     --heat-4:        #dac6ff;
+
+    --wc-bleed:      rgba(74, 52, 124, 0.42);
+    --wc-c1:         #47387b;
+    --wc-c2:         #6d407f;
+    --wc-c3:         #32636f;
+    --wc-rim:        rgba(164, 134, 236, 0.56);
+    --wc-tide:       rgba(182, 156, 244, 0.24);
+    --wc-ring:       rgb(187 159 247);
 }
 
 :root {
@@ -189,13 +222,53 @@
 html {
     background: rgb(var(--p-paper));
     color: rgb(var(--p-ink));
-    scroll-behavior: smooth;
     -webkit-text-size-adjust: 100%;
-    transition: background-color 0.25s var(--ease), color 0.25s var(--ease);
+}
+
+/* Ultra-light layout & palette transition active ONLY during look-rail theme switch (no box-shadow repaint!) */
+html.is-theme-switching,
+html.is-theme-switching body,
+html.is-theme-switching .ambient-backdrop,
+html.is-theme-switching .site-header,
+html.is-theme-switching .swirl-card,
+html.is-theme-switching .meadow-footer {
+    transition:
+        background-color 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.is-theme-switching .swirl-card {
+    animation: theme-layout-settle 0.38s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.is-theme-switching .swirl-card:nth-of-type(2) {
+    animation-delay: 24ms;
+}
+
+html.is-theme-switching .swirl-card:nth-of-type(3) {
+    animation-delay: 44ms;
+}
+
+html.is-theme-switching .swirl-card:nth-of-type(4) {
+    animation-delay: 64ms;
+}
+
+@keyframes theme-layout-settle {
+    0% {
+        transform: translate3d(0, 5px, 0);
+        opacity: 0.92;
+    }
+    100% {
+        transform: translate3d(0, 0, 0);
+        opacity: 1;
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
+    html.is-theme-switching .swirl-card {
+        animation: none !important;
+    }
     *, *::before, *::after {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
@@ -209,7 +282,7 @@ body {
     font-size: 15px;
     line-height: 1.55;
     min-height: 100vh;
-    overflow-x: hidden;
+    overflow-x: clip;
     position: relative;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -231,39 +304,169 @@ button:focus-visible {
     color: rgb(var(--p-ink));
 }
 
-/* === INTERACTIVE WATERCOLOR CANVAS + FINE PAPER GRAIN === */
+/* === COMPOSITOR-ONLY WATERCOLOR BACKDROP (TRANSLATE3D ONLY, ZERO RE-RASTERIZATION) === */
 .ambient-backdrop {
     position: fixed;
     inset: 0;
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
+    contain: strict;
+    background: rgb(var(--p-paper));
 }
 
-.ambient-canvas {
-    width: 100%;
-    height: 100%;
+.wc-pool {
+    position: absolute;
     display: block;
+    overflow: visible;
 }
 
-.paper-grain-overlay {
+.wc-pool-left {
+    top: -6vh;
+    left: -7vw;
+    width: clamp(320px, 34vw, 540px);
+    height: 112vh;
+}
+
+.wc-pool-right {
+    top: -6vh;
+    right: -7vw;
+    width: clamp(320px, 35vw, 560px);
+    height: 112vh;
+}
+
+.wc-pool-bottom {
+    left: 8vw;
+    bottom: -8vh;
+    width: 84vw;
+    height: clamp(170px, 28vh, 300px);
+}
+
+.wc-bleed {
+    fill: var(--wc-bleed);
+    stroke: var(--wc-bleed);
+    stroke-width: 16;
+    stroke-linejoin: round;
+    opacity: 0.62;
+}
+
+.wc-body {
+    opacity: 0.88;
+}
+
+.wc-rim {
+    fill: none;
+    stroke: var(--wc-rim);
+    stroke-width: 9;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.wc-tide {
+    fill: none;
+    stroke: var(--wc-tide);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.wc-paper-tooth {
     position: absolute;
     inset: 0;
-    opacity: 0.24;
-    background-image:
-        radial-gradient(rgb(var(--p-ink) / 0.065) 0.7px, transparent 0.7px),
-        radial-gradient(rgb(var(--p-ink) / 0.04) 0.6px, transparent 0.6px);
-    background-size: 16px 16px, 23px 23px;
-    background-position: 0 0, 7px 11px;
+    opacity: 0.42;
+    background-repeat: repeat;
+    background-size: 128px 128px;
 }
 
-.fx-canvas {
+/* === TOP-LEVEL GPU THEME WAVE & CLICK RIPPLE LAYERS (ABOVE CARDS!) === */
+.wc-theme-wave-layer {
     position: fixed;
     inset: 0;
-    width: 100%;
-    height: 100%;
+    z-index: 39;
+    pointer-events: none;
+    overflow: hidden;
+    contain: strict;
+}
+
+.wc-ripple-layer {
+    position: fixed;
+    inset: 0;
     z-index: 45;
     pointer-events: none;
+    overflow: hidden;
+    contain: strict;
+}
+
+.wc-click-ripple {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 28px;
+    height: 28px;
+    margin-left: -14px;
+    margin-top: -14px;
+    border-radius: 50%;
+    border: 2px solid var(--wc-ring);
+    background: radial-gradient(
+        circle,
+        color-mix(in srgb, var(--wc-c2) 32%, transparent) 0%,
+        color-mix(in srgb, var(--wc-c3) 14%, transparent) 52%,
+        transparent 74%
+    );
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation: wc-ripple-bloom 0.62s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.wc-click-ripple::after {
+    content: "";
+    position: absolute;
+    inset: 4px;
+    border-radius: 50%;
+    border: 1px solid var(--wc-ring);
+    opacity: 0.52;
+}
+
+@keyframes wc-ripple-bloom {
+    0% {
+        opacity: 0.88;
+        transform: translate3d(var(--rx), var(--ry), 0) scale(0.35);
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(var(--rx), var(--ry), 0) scale(4.8);
+    }
+}
+
+.theme-ripple-wave {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 120px;
+    height: 120px;
+    margin-left: -60px;
+    margin-top: -60px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: var(--wave-core, rgba(166, 134, 216, 0.32));
+    box-shadow: inset 0 0 0 2px var(--wave-ring, rgba(116, 84, 196, 0.55));
+    will-change: transform, opacity;
+    animation: theme-wave-expand 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes theme-wave-expand {
+    0% {
+        opacity: 0.72;
+        transform: translate3d(var(--rx), var(--ry), 0) scale(0.2);
+    }
+    45% {
+        opacity: 0.48;
+        transform: translate3d(var(--rx), var(--ry), 0) scale(calc(var(--rs, 24) * 0.55));
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(var(--rx), var(--ry), 0) scale(var(--rs, 24));
+    }
 }
 
 /* === BOTANICAL VINES & STICKER FLOWERS === */
@@ -273,6 +476,7 @@ button:focus-visible {
     z-index: 1;
     pointer-events: none;
     overflow: hidden;
+    contain: strict;
 }
 
 .vine {
@@ -281,7 +485,6 @@ button:focus-visible {
     height: 100%;
     width: auto;
     opacity: 0.92;
-    transition: transform 0.6s var(--ease);
 }
 
 .vine-left {
@@ -331,7 +534,7 @@ button:focus-visible {
     color: rgb(var(--p-ink));
     paint-order: stroke fill;
     -webkit-text-stroke: 6px rgb(var(--sticker-halo));
-    filter: drop-shadow(0 2px 2px rgb(var(--p-shadow) / 0.16));
+    text-shadow: 0 2px 2px rgb(var(--p-shadow) / 0.16);
 }
 
 .sticker-heading {
@@ -384,7 +587,7 @@ button:focus-visible {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background-color 0.16s var(--ease), color 0.16s var(--ease), transform 0.14s var(--ease);
+    transition: background-color 0.14s var(--ease), color 0.14s var(--ease);
 }
 
 .rail-btn:hover {
@@ -395,7 +598,6 @@ button:focus-visible {
 .rail-btn.active {
     background: rgb(var(--p-violet));
     color: rgb(var(--p-on-accent));
-    transform: scale(1.04);
 }
 
 /* === RIGHT-EDGE VERTICAL STICKER NOTE === */
@@ -455,6 +657,8 @@ button:focus-visible {
 }
 
 .nav-link {
+    position: relative;
+    padding: 4px 2px;
     font-size: 13.5px;
     font-weight: 700;
     color: rgb(var(--p-muted));
@@ -462,9 +666,30 @@ button:focus-visible {
     transition: color 0.14s var(--ease);
 }
 
-.nav-link:hover,
-.nav-link.active {
+.nav-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    border-radius: 999px;
+    background: rgb(var(--p-violet));
+    transform: scaleX(0);
+    transform-origin: center;
+    transition: transform 0.2s var(--ease);
+}
+
+.nav-link:hover {
     color: rgb(var(--p-ink));
+}
+
+.nav-link.active {
+    color: rgb(var(--p-violet));
+}
+
+.nav-link.active::after {
+    transform: scaleX(1);
 }
 
 .header-actions {
@@ -543,9 +768,9 @@ button:focus-visible {
     border: 1.6px solid rgb(var(--card-border));
     box-shadow:
         0 0 0 3.5px rgb(var(--card-halo)),
-        0 14px 36px rgb(var(--p-shadow) / 0.11);
+        0 10px 24px rgb(var(--p-shadow) / 0.10);
     overflow: hidden;
-    background: rgb(var(--card-veil) / 0.92);
+    background: rgb(var(--card-veil));
     scroll-margin-top: 76px;
 }
 
@@ -560,7 +785,6 @@ button:focus-visible {
         radial-gradient(ellipse 58% 54% at 80% 88%, rgb(var(--p-pink) / 0.24) 0%, transparent 64%),
         radial-gradient(ellipse 54% 48% at 12% 16%, rgb(var(--p-butter) / 0.28) 0%, transparent 64%),
         radial-gradient(ellipse 46% 44% at 18% 92%, rgb(var(--p-mint) / 0.22) 0%, transparent 62%);
-    transition: background 0.35s var(--ease);
 }
 
 .card-bg-swirl.swirl-alt {
@@ -569,32 +793,6 @@ button:focus-visible {
         radial-gradient(ellipse 58% 52% at 90% 22%, rgb(var(--p-mint) / 0.26) 0%, transparent 64%),
         radial-gradient(ellipse 56% 52% at 84% 86%, rgb(var(--p-butter) / 0.26) 0%, transparent 64%),
         radial-gradient(ellipse 50% 48% at 24% 88%, rgb(var(--p-pink) / 0.22) 0%, transparent 62%);
-}
-
-/* === SUBTLE SCROLL REVEAL (IntersectionObserver) === */
-.reveal-ready {
-    opacity: 0;
-    transform: translateY(18px) scale(0.988);
-    transition:
-        opacity 0.62s cubic-bezier(0.22, 1, 0.36, 1),
-        transform 0.68s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.2s var(--ease);
-    transition-delay: var(--reveal-delay, 0ms);
-    will-change: opacity, transform;
-}
-
-.reveal-ready.is-visible {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    will-change: auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-    .reveal-ready {
-        opacity: 1 !important;
-        transform: none !important;
-        transition: none !important;
-    }
 }
 
 .card-content {
@@ -642,7 +840,13 @@ button:focus-visible {
 .hero-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
+    gap: 8px;
+}
+
+.hero-pills .pill-btn {
+    padding: 6.5px 12px;
+    font-size: 12.5px;
+    gap: 6px;
 }
 
 .hero-right {
@@ -777,6 +981,8 @@ button:focus-visible {
 }
 
 .project-tile {
+    --mag-x: 0px;
+    --mag-y: 0px;
     background: rgb(var(--tile-bg) / 0.88);
     border: 1.5px solid rgb(var(--card-border));
     border-radius: 16px;
@@ -787,11 +993,16 @@ button:focus-visible {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    transition: transform 0.16s var(--ease), box-shadow 0.16s var(--ease);
+    transform: translate3d(var(--mag-x), var(--mag-y), 0);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s var(--ease);
+}
+
+.project-tile.is-magnetic {
+    transition: transform 0.08s linear, box-shadow 0.18s var(--ease);
 }
 
 .project-tile:hover {
-    transform: translateY(-2px);
+    transform: translate3d(var(--mag-x), calc(var(--mag-y) - 2px), 0);
     box-shadow:
         0 0 0 2px rgb(var(--card-halo)),
         0 8px 18px rgb(var(--p-shadow) / 0.13);
@@ -907,7 +1118,96 @@ button:focus-visible {
     color: rgb(var(--p-ink) / 0.8);
 }
 
-/* === LIVE GITHUB ACTIVITY === */
+/* === LIVE GITHUB ACTIVITY + TACTILE PULL-TO-REFRESH === */
+.gh-ptr-tray {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 52px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(0, -18px, 0);
+    transition: opacity 0.22s var(--ease), transform 0.26s var(--ease);
+    color: rgb(var(--p-muted));
+    font-size: 12.5px;
+    font-weight: 800;
+}
+
+.gh-ptr-tray[data-ptr-state="pulling"],
+.gh-ptr-tray[data-ptr-state="armed"],
+.gh-ptr-tray[data-ptr-state="refreshing"],
+.gh-ptr-tray[data-ptr-state="done"] {
+    opacity: 1;
+}
+
+.gh-ptr-tray[data-ptr-state="armed"],
+.gh-ptr-tray[data-ptr-state="refreshing"] {
+    color: rgb(var(--p-violet));
+}
+
+.gh-ptr-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 1.4px solid currentColor;
+    background: rgb(var(--tile-bg));
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.18s var(--ease), background-color 0.18s var(--ease), color 0.18s var(--ease);
+}
+
+.gh-ptr-tray[data-ptr-state="armed"] .gh-ptr-icon {
+    background: rgb(var(--p-violet));
+    border-color: rgb(var(--p-violet));
+    color: rgb(var(--p-on-accent));
+    transform: rotate(180deg) scale(1.06);
+}
+
+.gh-ptr-tray[data-ptr-state="refreshing"] .gh-ptr-icon {
+    animation: gh-ptr-spin 0.72s linear infinite;
+}
+
+@keyframes gh-ptr-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+.gh-ptr-body {
+    transition: transform 0.28s var(--ease);
+}
+
+.gh-ptr-body.is-dragging {
+    transition: none;
+    user-select: none;
+}
+
+.gh-ptr-grip {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin: -10px 0 12px;
+    color: rgb(var(--p-muted));
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    opacity: 0.85;
+}
+
+.gh-ptr-grip-bar {
+    width: 30px;
+    height: 3.5px;
+    border-radius: 999px;
+    background: rgb(var(--p-ink) / 0.2);
+}
+
 .gh-loading,
 .gh-error {
     padding: 18px 0;
@@ -1161,7 +1461,7 @@ button:focus-visible {
 .meadow-footer {
     position: relative;
     z-index: 10;
-    background: rgb(var(--footer-bg));
+    background: rgb(var(--footer-bg) / 0.94);
     border-top: 1.5px solid rgb(var(--p-ink) / 0.16);
     overflow: hidden;
     padding: 46px 24px 52px;
@@ -1276,6 +1576,10 @@ button:focus-visible {
 
     .card-content {
         padding: 24px 20px 22px;
+    }
+
+    .gh-ptr-grip {
+        display: flex;
     }
 
     .footer-grid {
