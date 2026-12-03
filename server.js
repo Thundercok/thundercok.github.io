@@ -1,5 +1,7 @@
 const express = require('express');
+const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const {
   parseContributionsHtml,
   computeContributionMetrics,
@@ -16,6 +18,30 @@ const BLOCKED_ROOT_FILES = new Set([
   '/package-lock.json',
   '/metadata.json',
 ]);
+
+const COMPRESSIBLE_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.svg': 'image/svg+xml; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+};
+
+function sendCompressedJson(req, res, payload) {
+  const body = Buffer.from(JSON.stringify(payload));
+  const ae = String(req.headers['accept-encoding'] || '');
+  res.set('Vary', 'Accept-Encoding');
+  res.type('application/json; charset=utf-8');
+  if (ae.includes('br')) {
+    res.set('Content-Encoding', 'br');
+    return res.send(zlib.brotliCompressSync(body, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } }));
+  }
+  if (ae.includes('gzip')) {
+    res.set('Content-Encoding', 'gzip');
+    return res.send(zlib.gzipSync(body, { level: 6 }));
+  }
+  return res.send(body);
+}
 
 async function fetchWithTimeout(url, headers = {}) {
   const controller = new AbortController();
@@ -84,6 +110,7 @@ async function fetchLiveGitHubStats(username = GITHUB_USERNAME) {
 function createApp(rootDir = __dirname) {
   const app = express();
   let statsCache = null;
+  const compressedAssetCache = new Map();
 
   app.disable('x-powered-by');
 
@@ -100,22 +127,76 @@ function createApp(rootDir = __dirname) {
     return next();
   });
 
+  // Zero-dependency Brotli / Gzip compression for static HTML/CSS/JS/SVG assets
+  app.use((req, res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+    const relPath = req.path === '/' ? '/index.html' : req.path;
+    const ext = path.extname(relPath).toLowerCase();
+    const contentType = COMPRESSIBLE_TYPES[ext];
+    if (!contentType) return next();
+
+    const absPath = path.resolve(rootDir, '.' + relPath);
+    if (!absPath.startsWith(path.resolve(rootDir) + path.sep)) return next();
+
+    const ae = String(req.headers['accept-encoding'] || '');
+    const enc = ae.includes('br') ? 'br' : ae.includes('gzip') ? 'gzip' : null;
+    if (!enc) return next();
+
+    fs.stat(absPath, (statErr, stat) => {
+      if (statErr || !stat.isFile()) return next();
+
+      const etag = `W/"${stat.size}-${Math.floor(stat.mtimeMs)}"`;
+      res.set('ETag', etag);
+      res.set('Vary', 'Accept-Encoding');
+      res.set('Cache-Control', ext === '.html' ? 'no-cache' : 'public, max-age=3600');
+
+      if (req.headers['if-none-match'] === etag) {
+        return res.status(304).end();
+      }
+
+      const cacheKey = `${absPath}:${enc}:${stat.mtimeMs}`;
+      const cached = compressedAssetCache.get(cacheKey);
+      if (cached) {
+        res.type(contentType);
+        res.set('Content-Encoding', enc);
+        return req.method === 'HEAD' ? res.status(200).end() : res.send(cached);
+      }
+
+      fs.readFile(absPath, (readErr, raw) => {
+        if (readErr) return next();
+        const compressed =
+          enc === 'br'
+            ? zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 4 } })
+            : zlib.gzipSync(raw, { level: 6 });
+
+        if (compressedAssetCache.size > 64) {
+          compressedAssetCache.clear();
+        }
+        compressedAssetCache.set(cacheKey, compressed);
+
+        res.type(contentType);
+        res.set('Content-Encoding', enc);
+        return req.method === 'HEAD' ? res.status(200).end() : res.send(compressed);
+      });
+    });
+  });
+
   app.get('/api/github-stats', async (req, res) => {
     const forceRefresh = req.query.refresh === '1';
     const now = Date.now();
 
     if (!forceRefresh && statsCache && now - statsCache.timestamp < CACHE_TTL_MS) {
-      return res.json({ ...statsCache.data, cached: true });
+      return sendCompressedJson(req, res, { ...statsCache.data, cached: true });
     }
 
     try {
       const data = await fetchLiveGitHubStats(GITHUB_USERNAME);
       statsCache = { timestamp: now, data };
       res.set('Cache-Control', 'public, max-age=300');
-      return res.json({ ...data, cached: false });
+      return sendCompressedJson(req, res, { ...data, cached: false });
     } catch (err) {
       if (statsCache) {
-        return res.json({ ...statsCache.data, cached: true, stale: true });
+        return sendCompressedJson(req, res, { ...statsCache.data, cached: true, stale: true });
       }
       console.error('[api/github-stats]', err.message);
       return res.status(502).json({
@@ -129,6 +210,7 @@ function createApp(rootDir = __dirname) {
       dotfiles: 'ignore',
       index: 'index.html',
       extensions: ['html'],
+      maxAge: '1h',
     })
   );
 
