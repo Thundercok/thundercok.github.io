@@ -50,16 +50,18 @@
     /* Painterly Watercolor Backdrop, Marbled Card Swirl & Click Ripple Tokens */
     --wc-c2:             #a686d8;
     --wc-c3:             #c088cb;
+    --wc-fill-1:         rgba(166, 134, 216, 0.30);
+    --wc-fill-2:         rgba(192, 136, 203, 0.14);
     --wc-ring:           rgb(116 84 196);
-    --aura-1:            rgba(164, 152, 236, 0.36);
-    --aura-2:            rgba(232, 166, 208, 0.32);
-    --aura-3:            rgba(154, 224, 204, 0.30);
-    --aura-4:            rgba(196, 174, 242, 0.28);
+    --aura-1:            rgba(164, 152, 236, 0.34);
+    --aura-2:            rgba(232, 166, 208, 0.30);
+    --aura-3:            rgba(154, 224, 204, 0.28);
+    --aura-4:            rgba(196, 174, 242, 0.26);
     --bg-painting:       url("../src/assets/images/bg_watercolor_purpl_1796463316655.jpg");
-    --bg-painting-filter: saturate(1.06) contrast(1.01);
+    --bg-painting-filter: none;
     --bg-painting-opacity: 0.96;
     --card-swirl-art:    url("../src/assets/images/card_swirl_light_1796466604822.jpg");
-    --card-swirl-filter: saturate(1.06) contrast(1.01);
+    --card-swirl-filter: none;
     --tile-sheen:        rgb(255 255 255 / 0.84);
     --card-inner-glow:      rgba(255, 255, 255, 0.72);
     --card-inner-glow-soft: rgba(255, 252, 245, 0.24);
@@ -108,16 +110,18 @@
 
     --wc-c2:             #f1b89e;
     --wc-c3:             #9dd5c0;
+    --wc-fill-1:         rgba(241, 184, 158, 0.30);
+    --wc-fill-2:         rgba(157, 213, 192, 0.15);
     --wc-ring:           rgb(186 126 96);
-    --aura-1:            rgba(166, 204, 246, 0.38);
-    --aura-2:            rgba(252, 224, 134, 0.34);
-    --aura-3:            rgba(248, 194, 154, 0.34);
-    --aura-4:            rgba(154, 224, 198, 0.32);
+    --aura-1:            rgba(166, 204, 246, 0.36);
+    --aura-2:            rgba(252, 224, 134, 0.32);
+    --aura-3:            rgba(248, 194, 154, 0.32);
+    --aura-4:            rgba(154, 224, 198, 0.30);
     --bg-painting:       url("../src/assets/images/bg_watercolor_day_1796463317756.jpg");
-    --bg-painting-filter: saturate(1.08) contrast(1.02) brightness(1.01);
+    --bg-painting-filter: none;
     --bg-painting-opacity: 0.96;
     --card-swirl-art:    url("../src/assets/images/card_swirl_light_1796466604822.jpg");
-    --card-swirl-filter: saturate(1.12) brightness(1.02);
+    --card-swirl-filter: none;
 }
 
 [data-look="dusk"] {
@@ -162,16 +166,18 @@
 
     --wc-c2:             #e491a9;
     --wc-c3:             #efbe96;
+    --wc-fill-1:         rgba(228, 145, 169, 0.30);
+    --wc-fill-2:         rgba(239, 190, 150, 0.15);
     --wc-ring:           rgb(158 81 138);
-    --aura-1:            rgba(234, 148, 182, 0.36);
-    --aura-2:            rgba(246, 178, 142, 0.36);
-    --aura-3:            rgba(202, 146, 214, 0.34);
-    --aura-4:            rgba(248, 206, 152, 0.30);
+    --aura-1:            rgba(234, 148, 182, 0.34);
+    --aura-2:            rgba(246, 178, 142, 0.34);
+    --aura-3:            rgba(202, 146, 214, 0.32);
+    --aura-4:            rgba(248, 206, 152, 0.28);
     --bg-painting:       url("../src/assets/images/bg_watercolor_purpl_1796463316655.jpg");
-    --bg-painting-filter: sepia(0.56) hue-rotate(310deg) saturate(1.42) brightness(1.01);
+    --bg-painting-filter: sepia(0.44) hue-rotate(312deg) saturate(1.32);
     --bg-painting-opacity: 0.94;
     --card-swirl-art:    url("../src/assets/images/card_swirl_light_1796466604822.jpg");
-    --card-swirl-filter: sepia(0.24) hue-rotate(326deg) saturate(1.18) brightness(0.99);
+    --card-swirl-filter: sepia(0.20) hue-rotate(326deg) saturate(1.14);
     --card-inner-glow:      rgba(255, 244, 246, 0.66);
     --card-inner-glow-soft: rgba(255, 232, 238, 0.22);
     --card-inner-lip:       rgba(255, 248, 250, 0.88);
@@ -219,16 +225,18 @@
 
     --wc-c2:             #6d407f;
     --wc-c3:             #32636f;
+    --wc-fill-1:         rgba(154, 118, 232, 0.30);
+    --wc-fill-2:         rgba(74, 156, 154, 0.16);
     --wc-ring:           rgb(187 159 247);
-    --aura-1:            rgba(128, 96, 210, 0.34);
-    --aura-2:            rgba(176, 94, 148, 0.28);
-    --aura-3:            rgba(74, 156, 154, 0.28);
-    --aura-4:            rgba(148, 114, 224, 0.26);
+    --aura-1:            rgba(128, 96, 210, 0.32);
+    --aura-2:            rgba(176, 94, 148, 0.26);
+    --aura-3:            rgba(74, 156, 154, 0.26);
+    --aura-4:            rgba(148, 114, 224, 0.24);
     --bg-painting:       url("../src/assets/images/bg_watercolor_night_1796463318638.jpg");
-    --bg-painting-filter: saturate(1.06) brightness(0.94);
+    --bg-painting-filter: none;
     --bg-painting-opacity: 0.94;
     --card-swirl-art:    url("../src/assets/images/card_swirl_night_1796466606432.jpg");
-    --card-swirl-filter: saturate(1.08) brightness(0.96);
+    --card-swirl-filter: none;
     --tile-sheen:        rgb(255 255 255 / 0.12);
     --card-inner-glow:      rgba(208, 188, 255, 0.22);
     --card-inner-glow-soft: rgba(164, 134, 240, 0.08);
@@ -256,17 +264,21 @@ html {
     -webkit-text-size-adjust: 100%;
 }
 
-/* Ultra-light layout & palette transition active ONLY during look-rail theme switch (no box-shadow repaint!) */
+/* Ultra-light synchronized palette transition active ONLY during look-rail theme switch (no box-shadow repaint!) */
 html.is-theme-switching,
 html.is-theme-switching body,
 html.is-theme-switching .ambient-backdrop,
 html.is-theme-switching .site-header,
+html.is-theme-switching .look-rail,
 html.is-theme-switching .swirl-card,
+html.is-theme-switching .choice-tile,
+html.is-theme-switching .pill-btn,
+html.is-theme-switching .mini-pill,
 html.is-theme-switching .meadow-footer {
     transition:
-        background-color 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-        border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html.is-theme-switching .swirl-card {
@@ -308,7 +320,8 @@ html.is-theme-switching .swirl-card:nth-of-type(4) {
     .hero-title,
     .hero-copy,
     .hero-pills,
-    .hero-right {
+    .hero-right,
+    .nav-link {
         animation: none !important;
     }
     .reveal-pending {
@@ -361,7 +374,7 @@ button:focus-visible {
     z-index: 0;
     pointer-events: none;
     overflow: hidden;
-    contain: strict;
+    contain: layout paint;
     background-color: rgb(var(--p-paper));
     /* Graceful painterly fallback mesh visible instantly before painting decodes */
     background-image:
@@ -388,73 +401,73 @@ button:focus-visible {
     background-position: 50% 8%;
 }
 
-/* Living organic GPU-composited pigment drift & color-shift veils (zero repaints) */
+/* Living organic GPU-composited pigment drift & color-shift veils (bounded for Retina GPU safety) */
 .ambient-aura {
     position: absolute;
-    inset: -14%;
+    inset: -6%;
     pointer-events: none;
     will-change: transform, opacity;
 }
 
 .ambient-aura-a {
     background:
-        radial-gradient(circle 44vw at 14% 24%, var(--aura-1) 0%, transparent 66%),
-        radial-gradient(circle 40vw at 86% 74%, var(--aura-3) 0%, transparent 66%);
-    animation: ambient-drift-a 13s ease-in-out infinite alternate;
+        radial-gradient(circle 42vw at 14% 24%, var(--aura-1) 0%, transparent 66%),
+        radial-gradient(circle 38vw at 86% 74%, var(--aura-3) 0%, transparent 66%);
+    animation: ambient-drift-a 14s ease-in-out infinite alternate;
 }
 
 .ambient-aura-b {
     background:
-        radial-gradient(circle 42vw at 86% 22%, var(--aura-2) 0%, transparent 66%),
-        radial-gradient(circle 46vw at 18% 82%, var(--aura-4) 0%, transparent 66%);
-    animation: ambient-drift-b 17s ease-in-out infinite alternate;
+        radial-gradient(circle 40vw at 86% 22%, var(--aura-2) 0%, transparent 66%),
+        radial-gradient(circle 42vw at 18% 82%, var(--aura-4) 0%, transparent 66%);
+    animation: ambient-drift-b 18s ease-in-out infinite alternate;
 }
 
 @keyframes ambient-drift-a {
     0% {
-        transform: translate3d(-4.8%, -3.2%, 0) scale(0.98) rotate(-1.2deg);
-        opacity: 0.52;
+        transform: translate3d(-3.2%, -2.4%, 0) scale(0.985);
+        opacity: 0.54;
     }
     50% {
-        transform: translate3d(5.2%, 4.2%, 0) scale(1.09) rotate(1.4deg);
-        opacity: 0.92;
+        transform: translate3d(3.4%, 2.8%, 0) scale(1.035);
+        opacity: 0.88;
     }
     100% {
-        transform: translate3d(-2.8%, 5.4%, 0) scale(1.04) rotate(-0.8deg);
-        opacity: 0.62;
+        transform: translate3d(-2.2%, 3.2%, 0) scale(1.015);
+        opacity: 0.64;
     }
 }
 
 @keyframes ambient-drift-b {
     0% {
-        transform: translate3d(4.6%, 3.2%, 0) scale(1.05) rotate(1.1deg);
-        opacity: 0.88;
+        transform: translate3d(3.0%, 2.2%, 0) scale(1.02);
+        opacity: 0.84;
     }
     50% {
-        transform: translate3d(-5.0%, -4.0%, 0) scale(0.98) rotate(-1.5deg);
-        opacity: 0.46;
+        transform: translate3d(-3.2%, -2.6%, 0) scale(0.985);
+        opacity: 0.48;
     }
     100% {
-        transform: translate3d(3.4%, -4.8%, 0) scale(1.10) rotate(0.9deg);
-        opacity: 0.84;
+        transform: translate3d(2.4%, -3.0%, 0) scale(1.035);
+        opacity: 0.80;
     }
 }
 
-/* Reused GPU-composited watercolor glow that glides snappily toward user clicks */
+/* Reused GPU-composited watercolor glow that glides snappily toward user clicks (bounded GPU texture size) */
 .ambient-click-glow {
     position: absolute;
     left: 50%;
     top: 50%;
-    width: 62vmax;
-    height: 62vmax;
-    margin-left: -31vmax;
-    margin-top: -31vmax;
+    width: min(54vmax, 760px);
+    height: min(54vmax, 760px);
+    margin-left: calc(min(54vmax, 760px) * -0.5);
+    margin-top: calc(min(54vmax, 760px) * -0.5);
     border-radius: 50%;
     pointer-events: none;
     background: radial-gradient(
         circle,
         var(--glow-color, var(--aura-1)) 0%,
-        color-mix(in srgb, var(--glow-color, var(--aura-2)) 42%, transparent) 42%,
+        var(--glow-mid, var(--aura-2)) 40%,
         transparent 72%
     );
     opacity: 0;
@@ -463,7 +476,6 @@ button:focus-visible {
         transform 0.54s cubic-bezier(0.16, 1, 0.3, 1),
         opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1);
     backface-visibility: hidden;
-    will-change: transform, opacity;
 }
 
 .ambient-click-glow.is-snapping {
@@ -471,8 +483,9 @@ button:focus-visible {
 }
 
 .ambient-click-glow.is-active {
-    opacity: 0.84;
-    transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0) scale(1.06);
+    opacity: 0.82;
+    will-change: transform, opacity;
+    transform: translate3d(var(--gx, 0px), var(--gy, 0px), 0) scale(1.05);
     transition:
         transform 0.44s cubic-bezier(0.16, 1, 0.3, 1),
         opacity 0.30s cubic-bezier(0.16, 1, 0.3, 1);
@@ -517,7 +530,7 @@ button:focus-visible {
     }
     100% {
         opacity: 0;
-        transform: translate3d(var(--bx), var(--by), 0) scale(3.4);
+        transform: translate3d(var(--bx), var(--by), 0) scale(3.2);
     }
 }
 
@@ -546,14 +559,14 @@ button:focus-visible {
         radial-gradient(ellipse 42% 58% at 100% 72%, rgba(62, 128, 134, 0.14) 0%, transparent 70%);
 }
 
-/* === TOP-LEVEL GPU THEME WAVE & CLICK RIPPLE LAYERS (ABOVE CARDS!) === */
+/* === TOP-LEVEL GPU THEME WAVE & CLICK RIPPLE LAYERS (ABOVE CARDS) === */
 .wc-theme-wave-layer {
     position: fixed;
     inset: 0;
     z-index: 39;
     pointer-events: none;
     overflow: hidden;
-    contain: strict;
+    contain: layout paint;
 }
 
 .wc-ripple-layer {
@@ -562,7 +575,7 @@ button:focus-visible {
     z-index: 45;
     pointer-events: none;
     overflow: hidden;
-    contain: strict;
+    contain: layout paint;
 }
 
 .wc-click-ripple {
@@ -577,8 +590,8 @@ button:focus-visible {
     border: 2px solid var(--wc-ring);
     background: radial-gradient(
         circle,
-        color-mix(in srgb, var(--wc-c2) 32%, transparent) 0%,
-        color-mix(in srgb, var(--wc-c3) 14%, transparent) 52%,
+        var(--wc-fill-1) 0%,
+        var(--wc-fill-2) 52%,
         transparent 74%
     );
     pointer-events: none;
@@ -604,38 +617,44 @@ button:focus-visible {
     }
     100% {
         opacity: 0;
-        transform: translate3d(var(--rx, 0px), var(--ry, 0px), 0) scale(4.8);
+        transform: translate3d(var(--rx, 0px), var(--ry, 0px), 0) scale(4.6);
     }
 }
 
+/* Soft GPU-safe painterly theme wash (never scales a small box-shadow ring into Retina artifacts) */
 .theme-ripple-wave {
-    position: fixed;
+    position: absolute;
     left: 0;
     top: 0;
-    width: 120px;
-    height: 120px;
-    margin-left: -60px;
-    margin-top: -60px;
+    width: min(76vmax, 980px);
+    height: min(76vmax, 980px);
+    margin-left: calc(min(76vmax, 980px) * -0.5);
+    margin-top: calc(min(76vmax, 980px) * -0.5);
     border-radius: 50%;
     pointer-events: none;
-    background: var(--wave-core, rgba(166, 134, 216, 0.32));
-    box-shadow: inset 0 0 0 2px var(--wave-ring, rgba(116, 84, 196, 0.55));
+    background: radial-gradient(
+        circle,
+        var(--wave-core, rgba(166, 134, 216, 0.36)) 0%,
+        var(--wave-ring, rgba(185, 181, 240, 0.20)) 46%,
+        transparent 72%
+    );
+    backface-visibility: hidden;
     will-change: transform, opacity;
-    animation: theme-wave-expand 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    animation: theme-wave-expand 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes theme-wave-expand {
     0% {
         opacity: 0.72;
-        transform: translate3d(var(--rx), var(--ry), 0) scale(0.2);
+        transform: translate3d(var(--rx), var(--ry), 0) scale(0.16);
     }
     45% {
-        opacity: 0.48;
-        transform: translate3d(var(--rx), var(--ry), 0) scale(calc(var(--rs, 24) * 0.55));
+        opacity: 0.44;
+        transform: translate3d(var(--rx), var(--ry), 0) scale(calc(var(--rs, 2.2) * 0.58));
     }
     100% {
         opacity: 0;
-        transform: translate3d(var(--rx), var(--ry), 0) scale(var(--rs, 24));
+        transform: translate3d(var(--rx), var(--ry), 0) scale(var(--rs, 2.2));
     }
 }
 
@@ -646,7 +665,7 @@ button:focus-visible {
     z-index: 1;
     pointer-events: none;
     overflow: hidden;
-    contain: strict;
+    contain: layout paint;
 }
 
 .vine {
@@ -928,30 +947,69 @@ button:focus-visible {
 
 .nav-link {
     position: relative;
+    display: inline-block;
     padding: 4px 2px;
     font-size: 13.5px;
     font-weight: 700;
     color: rgb(var(--p-muted));
     white-space: nowrap;
-    transition: color 0.14s var(--ease);
+    transition:
+        color 0.18s var(--ease),
+        transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+    animation: nav-link-spring-in 0.58s cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+}
+
+.nav-link:nth-child(1) { animation-delay: 70ms; }
+.nav-link:nth-child(2) { animation-delay: 145ms; }
+.nav-link:nth-child(3) { animation-delay: 220ms; }
+
+@keyframes nav-link-spring-in {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, -10px, 0) scale(0.92);
+    }
+    65% {
+        opacity: 1;
+        transform: translate3d(0, 1.5px, 0) scale(1.02);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
 }
 
 .nav-link::after {
     content: "";
     position: absolute;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    height: 2px;
+    left: -3px;
+    right: -3px;
+    bottom: -1px;
+    height: 2.25px;
     border-radius: 999px;
-    background: rgb(var(--p-violet));
-    transform: scaleX(0);
+    background: linear-gradient(
+        90deg,
+        rgb(var(--p-violet) / 0.72),
+        rgb(var(--p-violet)),
+        rgb(var(--p-pink) / 0.92)
+    );
+    opacity: 0;
+    transform: scaleX(0.18) scaleY(0.8);
     transform-origin: center;
-    transition: transform 0.2s var(--ease);
+    transition:
+        transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1),
+        opacity 0.20s var(--ease);
 }
 
-.nav-link:hover {
+.nav-link:hover,
+.nav-link:focus-visible {
     color: rgb(var(--p-ink));
+    transform: translate3d(0, -1px, 0);
+}
+
+.nav-link:hover::after,
+.nav-link:focus-visible::after {
+    opacity: 1;
+    transform: scaleX(1.08) scaleY(1);
 }
 
 .nav-link.active {
@@ -959,7 +1017,14 @@ button:focus-visible {
 }
 
 .nav-link.active::after {
-    transform: scaleX(1);
+    opacity: 1;
+    transform: scaleX(0.9) scaleY(0.95);
+}
+
+.nav-link.active:hover::after,
+.nav-link.active:focus-visible::after {
+    opacity: 1;
+    transform: scaleX(1.14) scaleY(1.08);
 }
 
 .header-actions {
@@ -1082,26 +1147,24 @@ button:focus-visible {
 .card-bg-swirl::before {
     content: "";
     position: absolute;
-    inset: -6%;
+    inset: -3%;
     background-image: var(--card-swirl-art);
     background-size: cover;
     background-position: right center;
     background-repeat: no-repeat;
     filter: var(--card-swirl-filter, none);
     opacity: 0.42;
-    will-change: transform;
-    animation: card-swirl-breathe 22s ease-in-out infinite alternate;
 }
 
 @keyframes card-swirl-breathe {
     0% {
-        transform: translate3d(0%, 0%, 0) scale(1.02) rotate(0deg);
+        transform: translate3d(0%, 0%, 0) scale(1.015);
     }
     50% {
-        transform: translate3d(-1.8%, 1.4%, 0) scale(1.07) rotate(0.7deg);
+        transform: translate3d(-1.4%, 1.0%, 0) scale(1.055);
     }
     100% {
-        transform: translate3d(1.4%, -1.6%, 0) scale(1.04) rotate(-0.6deg);
+        transform: translate3d(1.1%, -1.2%, 0) scale(1.03);
     }
 }
 
@@ -1119,19 +1182,7 @@ button:focus-visible {
 
 .card-bg-swirl.swirl-alt::before {
     opacity: 0.36;
-    animation: card-swirl-breathe-alt 24s ease-in-out infinite alternate;
-}
-
-@keyframes card-swirl-breathe-alt {
-    0% {
-        transform: scaleX(-1) translate3d(0%, 0%, 0) scale(1.02) rotate(0deg);
-    }
-    50% {
-        transform: scaleX(-1) translate3d(1.6%, -1.2%, 0) scale(1.07) rotate(-0.7deg);
-    }
-    100% {
-        transform: scaleX(-1) translate3d(-1.4%, 1.6%, 0) scale(1.04) rotate(0.6deg);
-    }
+    transform: scaleX(-1);
 }
 
 .card-bg-swirl.swirl-alt::after {
@@ -1149,7 +1200,9 @@ button:focus-visible {
 }
 
 .hero-card .card-bg-swirl::before {
+    inset: -5%;
     opacity: 0.95;
+    will-change: transform;
     animation: card-swirl-breathe 14s ease-in-out infinite alternate;
 }
 

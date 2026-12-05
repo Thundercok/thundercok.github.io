@@ -148,7 +148,7 @@ function createApp(rootDir = __dirname) {
       const etag = `W/"${stat.size}-${Math.floor(stat.mtimeMs)}"`;
       res.set('ETag', etag);
       res.set('Vary', 'Accept-Encoding');
-      res.set('Cache-Control', ext === '.html' ? 'no-cache' : 'public, max-age=3600');
+      res.set('Cache-Control', ext === '.html' || ext === '.css' || ext === '.js' ? 'no-cache' : 'public, max-age=3600');
 
       if (req.headers['if-none-match'] === etag) {
         return res.status(304).end();
