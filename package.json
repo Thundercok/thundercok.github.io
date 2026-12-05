@@ -9,7 +9,7 @@
     "start": "node server.js",
     "build": "node --check server.js && node --check lib/github-stats.js",
     "lint": "node --check server.js && node --check lib/github-stats.js && node --check js/ambient.js && node --check js/core.js && node --check js/cv.js",
-    "test": "node --test lib/github-stats.test.js lib/ambient.test.js lib/pull-refresh.test.js lib/scrollspy.test.js"
+    "test": "node --test lib/github-stats.test.js lib/ambient.test.js lib/pull-refresh.test.js lib/scrollspy.test.js lib/magnetic.test.js"
   },
   "dependencies": {
     "express": "^4.21.2"

@@ -94,6 +94,13 @@
         const badgeEl = document.getElementById("focus-badge");
         if (tiles.length === 0 || !noteEl) return;
 
+        function replayAnim(el, cls) {
+            if (!el) return;
+            el.classList.remove(cls);
+            void el.offsetWidth;
+            el.classList.add(cls);
+        }
+
         tiles.forEach((tile) => {
             tile.addEventListener("click", () => {
                 const key = tile.getAttribute("data-focus");
@@ -107,6 +114,9 @@
                 });
                 noteEl.textContent = entry.text;
                 if (badgeEl) badgeEl.textContent = entry.badge;
+                replayAnim(tile, "is-tile-bounce");
+                replayAnim(noteEl, "is-focus-pop");
+                replayAnim(badgeEl, "is-focus-pop");
             });
         });
     }
@@ -140,50 +150,124 @@
         const finePointer = window.matchMedia("(pointer: fine)").matches;
         if (reducedMotion || !finePointer) return;
 
+        const invalidateRects = [];
+        const clearCachedRects = () => {
+            for (let i = 0; i < invalidateRects.length; i++) {
+                invalidateRects[i]();
+            }
+        };
+        window.addEventListener("scroll", clearCachedRects, { passive: true });
+        window.addEventListener("resize", clearCachedRects, { passive: true });
+
         tiles.forEach((tile) => {
             let cachedRect = null;
             let rafId = null;
-            let pendingX = 0;
-            let pendingY = 0;
+            let settleTimer = null;
+            let targetX = 0;
+            let targetY = 0;
+            let currentX = 0;
+            let currentY = 0;
+            let active = false;
 
-            function flush() {
+            invalidateRects.push(() => {
+                cachedRect = null;
+            });
+
+            function captureRestingRect() {
+                const r = tile.getBoundingClientRect();
+                // Compensate for any in-flight magnetic offset so re-entry never drifts the resting box
+                cachedRect = {
+                    left: r.left - currentX,
+                    top: r.top - currentY,
+                    width: r.width,
+                    height: r.height,
+                };
+            }
+
+            function clearSettling() {
+                if (settleTimer !== null) {
+                    window.clearTimeout(settleTimer);
+                    settleTimer = null;
+                }
+                tile.classList.remove("is-settling");
+            }
+
+            function step() {
                 rafId = null;
-                if (!cachedRect) return;
-                const offset = computeMagneticOffset(pendingX, pendingY, cachedRect);
-                tile.style.setProperty("--mag-x", `${offset.x}px`);
-                tile.style.setProperty("--mag-y", `${offset.y}px`);
+                if (!active) return;
+
+                const dx = targetX - currentX;
+                const dy = targetY - currentY;
+
+                if (Math.abs(dx) < 0.04 && Math.abs(dy) < 0.04) {
+                    currentX = targetX;
+                    currentY = targetY;
+                } else {
+                    currentX += dx * 0.24;
+                    currentY += dy * 0.24;
+                    rafId = window.requestAnimationFrame(step);
+                }
+
+                tile.style.setProperty("--mag-x", `${currentX.toFixed(2)}px`);
+                tile.style.setProperty("--mag-y", `${currentY.toFixed(2)}px`);
+            }
+
+            function updateTarget(clientX, clientY) {
+                if (!cachedRect) captureRestingRect();
+                const offset = computeMagneticOffset(clientX, clientY, cachedRect);
+                targetX = offset.x;
+                targetY = offset.y;
+                if (rafId === null) {
+                    rafId = window.requestAnimationFrame(step);
+                }
             }
 
             tile.addEventListener("pointerenter", (e) => {
                 if (e.pointerType === "touch") return;
-                cachedRect = tile.getBoundingClientRect();
+                clearSettling();
+                active = true;
+                captureRestingRect();
                 tile.classList.add("is-magnetic");
-                pendingX = e.clientX;
-                pendingY = e.clientY;
-                flush();
+                updateTarget(e.clientX, e.clientY);
             }, { passive: true });
 
             tile.addEventListener("pointermove", (e) => {
                 if (e.pointerType === "touch") return;
-                if (!cachedRect) cachedRect = tile.getBoundingClientRect();
-                pendingX = e.clientX;
-                pendingY = e.clientY;
-                if (rafId === null) {
-                    rafId = window.requestAnimationFrame(flush);
+                if (!active) {
+                    clearSettling();
+                    active = true;
+                    tile.classList.add("is-magnetic");
                 }
+                updateTarget(e.clientX, e.clientY);
             }, { passive: true });
 
             const reset = () => {
+                active = false;
                 cachedRect = null;
+                targetX = 0;
+                targetY = 0;
+                currentX = 0;
+                currentY = 0;
                 if (rafId !== null) {
                     window.cancelAnimationFrame(rafId);
                     rafId = null;
                 }
                 tile.classList.remove("is-magnetic");
+                tile.classList.add("is-settling");
                 tile.style.setProperty("--mag-x", "0px");
                 tile.style.setProperty("--mag-y", "0px");
+
+                if (settleTimer !== null) {
+                    window.clearTimeout(settleTimer);
+                }
+                settleTimer = window.setTimeout(clearSettling, 340);
             };
 
+            tile.addEventListener("transitionend", (e) => {
+                if (e.target === tile && e.propertyName === "transform" && !active) {
+                    clearSettling();
+                }
+            }, { passive: true });
             tile.addEventListener("pointerleave", reset, { passive: true });
             tile.addEventListener("pointercancel", reset, { passive: true });
         });
@@ -392,6 +476,20 @@
             )
         );
         root.appendChild(metricsGrid);
+
+        // Stagger freshly rendered GitHub stat tiles cleanly into view
+        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (!reducedMotion) {
+            Array.from(metricsGrid.children).forEach((el, idx) => {
+                el.style.setProperty("--reveal-delay", `${idx * 55}ms`);
+                el.classList.add("reveal-pending");
+                window.requestAnimationFrame(() => {
+                    window.requestAnimationFrame(() => {
+                        el.classList.add("is-revealed");
+                    });
+                });
+            });
+        }
 
         // 2. Contribution Heatmap
         const calBlock = document.createElement("div");
@@ -816,11 +914,68 @@
         loadStats(false);
     }
 
+    function initScrollReveal() {
+        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reducedMotion || typeof IntersectionObserver === "undefined") return;
+
+        const targets = Array.from(
+            document.querySelectorAll(".swirl-card:not(.hero-card), .project-tile, .bio-row")
+        );
+        if (targets.length === 0) return;
+
+        const vh = window.innerHeight || 900;
+        const toObserve = [];
+
+        targets.forEach((el) => {
+            const rect = el.getBoundingClientRect();
+            // Never hide content already visible in the initial viewport
+            if (rect.top < vh * 0.94) return;
+
+            let siblingIdx = 0;
+            if (el.classList.contains("project-tile") || el.classList.contains("bio-row")) {
+                const siblings = el.parentElement
+                    ? Array.from(el.parentElement.querySelectorAll(`.${el.classList.contains("project-tile") ? "project-tile" : "bio-row"}`))
+                    : [];
+                siblingIdx = Math.max(0, siblings.indexOf(el)) % 4;
+            }
+            el.style.setProperty("--reveal-delay", `${siblingIdx * 55}ms`);
+            el.classList.add("reveal-pending");
+            toObserve.push(el);
+        });
+
+        if (toObserve.length === 0) return;
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                for (let i = 0; i < entries.length; i++) {
+                    const entry = entries[i];
+                    if (!entry.isIntersecting) continue;
+                    const el = entry.target;
+                    el.classList.add("is-revealed");
+                    observer.unobserve(el);
+                    // Clean up reveal classes after transition so magnetic tile transforms have full priority
+                    window.setTimeout(() => {
+                        el.classList.remove("reveal-pending", "is-revealed");
+                        el.style.removeProperty("--reveal-delay");
+                    }, 900);
+                }
+            },
+            {
+                root: null,
+                rootMargin: "0px 0px -36px 0px",
+                threshold: 0.06,
+            }
+        );
+
+        toObserve.forEach((el) => observer.observe(el));
+    }
+
     function boot() {
         initLookRail();
         initFocusTiles();
         initMagneticTiles();
         initScrollSpy();
+        initScrollReveal();
         initGitHubActivity();
     }
 
