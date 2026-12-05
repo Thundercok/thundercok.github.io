@@ -8,20 +8,20 @@
 
     const LOOK_WAVE_TINTS = {
         purpl: {
-            core: "rgba(185, 181, 240, 0.44)",
-            ring: "rgba(116, 84, 196, 0.60)",
+            core: "rgba(185, 176, 242, 0.42)",
+            ring: "rgba(154, 130, 218, 0.22)",
         },
         day: {
-            core: "rgba(254, 234, 148, 0.46)",
-            ring: "rgba(186, 126, 96, 0.60)",
+            core: "rgba(254, 232, 152, 0.44)",
+            ring: "rgba(244, 198, 154, 0.22)",
         },
         dusk: {
-            core: "rgba(240, 162, 186, 0.46)",
-            ring: "rgba(158, 81, 138, 0.62)",
+            core: "rgba(240, 162, 186, 0.42)",
+            ring: "rgba(218, 144, 192, 0.22)",
         },
         night: {
-            core: "rgba(38, 24, 68, 0.64)",
-            ring: "rgba(187, 159, 247, 0.70)",
+            core: "rgba(118, 88, 206, 0.38)",
+            ring: "rgba(68, 48, 128, 0.22)",
         },
     };
 
@@ -221,6 +221,7 @@
                 }
 
                 clickGlow.style.setProperty("--glow-color", swatch.core);
+                clickGlow.style.setProperty("--glow-mid", swatch.mid);
 
                 if (wasActive) {
                     clickGlow.classList.remove("is-snapping");
@@ -325,13 +326,14 @@
             root.classList.add("is-theme-switching");
 
             const tint = LOOK_WAVE_TINTS[nextLook] || LOOK_WAVE_TINTS.purpl;
-            const scale = Math.max(8, Math.ceil((geom.radius * 2) / 120));
+            const baseDia = Math.min(Math.max(viewportW, viewportH) * 0.76, 980);
+            const scale = Math.min(2.6, Math.max(1.4, (geom.radius * 2) / Math.max(320, baseDia)));
 
             const wave = document.createElement("span");
             wave.className = "theme-ripple-wave";
             wave.style.setProperty("--rx", `${geom.x}px`);
             wave.style.setProperty("--ry", `${geom.y}px`);
-            wave.style.setProperty("--rs", String(scale));
+            wave.style.setProperty("--rs", scale.toFixed(2));
             wave.style.setProperty("--wave-core", tint.core);
             wave.style.setProperty("--wave-ring", tint.ring);
             wave.setAttribute("aria-hidden", "true");
@@ -350,7 +352,7 @@
             layoutTimer = window.setTimeout(() => {
                 layoutTimer = null;
                 root.classList.remove("is-theme-switching");
-            }, 460);
+            }, 480);
 
             const finish = () => {
                 if (activeWave === wave) {
@@ -366,7 +368,7 @@
             };
 
             wave.addEventListener("animationend", finish, { once: true });
-            cleanupTimer = window.setTimeout(finish, 540);
+            cleanupTimer = window.setTimeout(finish, 600);
 
             return geom;
         }
