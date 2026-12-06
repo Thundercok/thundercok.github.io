@@ -18,14 +18,12 @@
             href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Gaegu:wght@700&family=IBM+Plex+Mono:wght@400&family=Nunito:wght@600;700;800&display=swap"
             rel="stylesheet"
         />
-        <link rel="stylesheet" href="css/styles.css?v=16.3" />
+        <link rel="stylesheet" href="css/styles.css?v=16.6" />
     </head>
     <body>
-        <!-- FLUID COMPOSITOR-ONLY WATERCOLOR BACKDROP (TRANSFORM + OPACITY ONLY, CLICK-REACTIVE) -->
+        <!-- GPU-ACCELERATED DYNAMIC WATERCOLOR CANVAS BACKDROP -->
         <div class="ambient-backdrop" id="ambient-backdrop" data-testid="ambient-backdrop" aria-hidden="true">
-            <div class="ambient-painting"></div>
-            <div class="ambient-aura ambient-aura-a"></div>
-            <div class="ambient-aura ambient-aura-b"></div>
+            <canvas class="ambient-canvas" id="ambient-canvas"></canvas>
             <div class="ambient-click-glow" id="ambient-click-glow"></div>
             <div class="ambient-click-layer" id="ambient-click-layer"></div>
             <div class="ambient-wash"></div>
@@ -274,8 +272,10 @@
                 <div class="card-bg-swirl swirl-alt" aria-hidden="true"></div>
                 <div class="card-content">
                     <div class="section-head">
-                        <h2 id="work-heading" class="sticker-heading">research threads &amp; systems</h2>
-                        <span class="section-hint">ideas explored through papers, experiments &amp; software</span>
+                        <div>
+                            <h2 id="work-heading" class="sticker-heading">research threads &amp; systems</h2>
+                            <p class="section-hint">ideas explored through papers, experiments &amp; software</p>
+                        </div>
                     </div>
 
                     <p class="research-intro">My projects sit at the intersection of learning algorithms and intelligent systems. These threads are connected by a common question: how can we make systems learn, reason, decide, and adapt more effectively?</p>
@@ -379,38 +379,114 @@
                                 </div>
                             </div>
                         </article>
-                    </div>
+                        <div class="project-more-panel" id="experimental-projects" data-expanded="false" hidden>
+                            <div class="project-more-inner">
+                                <div class="thread-heading">
+                                    <h3>04 · experimental &amp; exploratory</h3>
+                                    <p>Side experiments, competition solvers, colorimetry toys, and early research hypotheses.</p>
+                                </div>
 
-                    <div class="card-divider"></div>
+                                <article class="project-tile project-tile-exp">
+                                    <div class="project-top">
+                                        <h3 class="project-name">beauty ai consultant</h3>
+                                        <span class="tag-note">colorimetry</span>
+                                    </div>
+                                    <p class="project-blurb">browser shade matching with kubelka-munk colorimetry.</p>
+                                    <div class="project-bottom">
+                                        <span class="project-tech">web · optics</span>
+                                        <div class="project-links">
+                                            <a href="https://github.com/Thundercok/beauty-ai-consultant" target="_blank" rel="noopener noreferrer" class="mini-pill">code</a>
+                                        </div>
+                                    </div>
+                                </article>
 
-                    <div class="lil-section">
-                        <span class="sticker-subline">lil experiments</span>
-                        <ul class="lil-list">
-                            <li>
-                                <a href="https://github.com/Thundercok/beauty-ai-consultant" target="_blank" rel="noopener noreferrer" class="lil-link">beauty ai consultant</a>
-                                <span class="lil-desc">— browser shade matching with kubelka-munk colorimetry</span>
-                            </li>
-                            <li>
-                                <a href="https://github.com/Thundercok/archetype-symbolic-reasoning" target="_blank" rel="noopener noreferrer" class="lil-link">archetype symbolic reasoning</a>
-                                <span class="lil-desc">— toy grounding over formal symbolic rules</span>
-                            </li>
-                            <li>
-                                <a href="https://github.com/Thundercok/kirkification-omdp" target="_blank" rel="noopener noreferrer" class="lil-link">kirkification omdp</a>
-                                <span class="lil-desc">— exploratory study of memetic data pollution and diffusion-model feature drift</span>
-                            </li>
-                            <li>
-                                <a href="https://github.com/Thundercok/santa-2026" target="_blank" rel="noopener noreferrer" class="lil-link">santa 2026</a>
-                                <span class="lil-desc">— C++ solver and LNS superoptimizer for the Elf Calculator challenge</span>
-                            </li>
-                            <li>
-                                <a href="https://github.com/Thundercok/music-mcp" target="_blank" rel="noopener noreferrer" class="lil-link">music-mcp</a>
-                                <span class="lil-desc">— planned MCP tools for music analysis; implementation not started</span>
-                            </li>
-                            <li>
-                                <a href="https://github.com/Thundercok/generalist-gaming-agent" target="_blank" rel="noopener noreferrer" class="lil-link">generalist gaming agent</a>
-                                <span class="lil-desc">— competition research and solver hypotheses; currently paused</span>
-                            </li>
-                        </ul>
+                                <article class="project-tile project-tile-exp">
+                                    <div class="project-top">
+                                        <h3 class="project-name">archetype symbolic reasoning</h3>
+                                        <span class="tag-note">symbolic</span>
+                                    </div>
+                                    <p class="project-blurb">toy grounding over formal symbolic rules.</p>
+                                    <div class="project-bottom">
+                                        <span class="project-tech">python · logic</span>
+                                        <div class="project-links">
+                                            <a href="https://github.com/Thundercok/archetype-symbolic-reasoning" target="_blank" rel="noopener noreferrer" class="mini-pill">code</a>
+                                        </div>
+                                    </div>
+                                </article>
+
+                                <article class="project-tile project-tile-exp">
+                                    <div class="project-top">
+                                        <h3 class="project-name">kirkification omdp</h3>
+                                        <span class="tag-note">diffusion</span>
+                                    </div>
+                                    <p class="project-blurb">exploratory study of memetic data pollution and diffusion-model feature drift.</p>
+                                    <div class="project-bottom">
+                                        <span class="project-tech">pytorch · drift</span>
+                                        <div class="project-links">
+                                            <a href="https://github.com/Thundercok/kirkification-omdp" target="_blank" rel="noopener noreferrer" class="mini-pill">code</a>
+                                        </div>
+                                    </div>
+                                </article>
+
+                                <article class="project-tile project-tile-exp">
+                                    <div class="project-top">
+                                        <h3 class="project-name">santa 2026</h3>
+                                        <span class="tag-note">optimization</span>
+                                    </div>
+                                    <p class="project-blurb">C++ solver and LNS superoptimizer for the Elf Calculator challenge.</p>
+                                    <div class="project-bottom">
+                                        <span class="project-tech">c++ · lns</span>
+                                        <div class="project-links">
+                                            <a href="https://github.com/Thundercok/santa-2026" target="_blank" rel="noopener noreferrer" class="mini-pill">code</a>
+                                        </div>
+                                    </div>
+                                </article>
+
+                                <article class="project-tile project-tile-exp">
+                                    <div class="project-top">
+                                        <h3 class="project-name">music-mcp</h3>
+                                        <span class="tag-note">planned</span>
+                                    </div>
+                                    <p class="project-blurb">planned MCP tools for music analysis; implementation not started.</p>
+                                    <div class="project-bottom">
+                                        <span class="project-tech">mcp · audio</span>
+                                        <div class="project-links">
+                                            <a href="https://github.com/Thundercok/music-mcp" target="_blank" rel="noopener noreferrer" class="mini-pill">repo</a>
+                                        </div>
+                                    </div>
+                                </article>
+
+                                <article class="project-tile project-tile-exp">
+                                    <div class="project-top">
+                                        <h3 class="project-name">generalist gaming agent</h3>
+                                        <span class="tag-note">paused</span>
+                                    </div>
+                                    <p class="project-blurb">competition research and solver hypotheses; currently paused.</p>
+                                    <div class="project-bottom">
+                                        <span class="project-tech">rl · search</span>
+                                        <div class="project-links">
+                                            <a href="https://github.com/Thundercok/generalist-gaming-agent" target="_blank" rel="noopener noreferrer" class="mini-pill">repo</a>
+                                        </div>
+                                    </div>
+                                </article>
+                            </div>
+                        </div>
+
+                        <div class="project-more-bar">
+                            <button
+                                type="button"
+                                id="projects-see-more-btn"
+                                class="pill-btn pill-white project-more-btn"
+                                aria-expanded="false"
+                                aria-controls="experimental-projects"
+                            >
+                                <span class="project-more-label">see more</span>
+                                <span class="project-more-count">6 experiments</span>
+                                <svg class="project-more-chevron" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
+                                    <path d="M4 6.2 8 10.2 12 6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -454,8 +530,10 @@
                 <div class="card-bg-swirl swirl-alt" aria-hidden="true"></div>
                 <div class="card-content">
                     <div class="section-head">
-                        <h2 id="about-heading" class="sticker-heading">quick bio</h2>
-                        <span class="section-hint">the short version</span>
+                        <div>
+                            <h2 id="about-heading" class="sticker-heading">quick bio</h2>
+                            <p class="section-hint">the short version</p>
+                        </div>
                     </div>
 
                     <dl class="bio-list">
@@ -480,39 +558,31 @@
             </section>
         </main>
 
-        <!-- WHIMSICAL CREAM MEADOW FOOTER (matching tinyant footer) -->
+        <!-- FROSTED WATERCOLOR MEADOW FOOTER -->
         <footer class="meadow-footer">
             <div class="meadow-art" aria-hidden="true">
                 <svg viewBox="0 0 1440 220" preserveAspectRatio="xMidYMax slice">
                     <g fill="none" stroke-linecap="round">
-                        <!-- Delicate low-contrast meadow flowers & grass blades -->
-                        <g class="meadow-stems" stroke-width="1.4">
-                            <path d="M 60 220 Q 54 150 72 95" />
-                            <path d="M 145 220 Q 152 165 138 118" />
-                            <path d="M 240 220 Q 230 140 256 80" />
-                            <path d="M 350 220 Q 358 158 342 110" />
-                            <path d="M 480 220 Q 470 150 494 94" />
-                            <path d="M 610 220 Q 618 160 600 112" />
-                            <path d="M 760 220 Q 752 155 774 96" />
-                            <path d="M 910 220 Q 918 164 898 114" />
-                            <path d="M 1050 220 Q 1038 148 1068 88" />
-                            <path d="M 1190 220 Q 1198 158 1180 112" />
-                            <path d="M 1310 220 Q 1300 144 1326 84" />
-                            <path d="M 1395 220 Q 1402 166 1388 122" />
+                        <!-- Margin-framed botanical stems harmonizing with side vines, keeping center copy crisp -->
+                        <g class="meadow-stems" stroke-width="1.35">
+                            <path d="M 52 220 Q 44 150 66 96" />
+                            <path d="M 118 220 Q 126 164 112 120" />
+                            <path d="M 186 220 Q 178 158 198 112" />
+                            <path d="M 1246 220 Q 1238 158 1258 114" />
+                            <path d="M 1318 220 Q 1308 148 1334 92" />
+                            <path d="M 1388 220 Q 1396 166 1382 122" />
                         </g>
-                        <g class="meadow-blooms" stroke-width="1.2">
-                            <circle cx="72" cy="90" r="14" />
-                            <circle cx="138" cy="114" r="10" />
-                            <circle cx="256" cy="76" r="16" />
-                            <circle cx="342" cy="106" r="11" />
-                            <circle cx="494" cy="90" r="13" />
-                            <circle cx="600" cy="108" r="10" />
-                            <circle cx="774" cy="92" r="14" />
-                            <circle cx="898" cy="110" r="11" />
-                            <circle cx="1068" cy="84" r="16" />
-                            <circle cx="1180" cy="108" r="10" />
-                            <circle cx="1326" cy="80" r="15" />
-                            <circle cx="1388" cy="118" r="11" />
+                        <g class="meadow-blooms" stroke-width="1.15">
+                            <circle cx="66" cy="92" r="12" />
+                            <circle cx="1334" cy="88" r="12" />
+                        </g>
+                        <g class="meadow-blooms-mint" stroke-width="1.15">
+                            <circle cx="112" cy="116" r="8.5" />
+                            <circle cx="1258" cy="110" r="9" />
+                        </g>
+                        <g class="meadow-blooms-pink" stroke-width="1.15">
+                            <circle cx="198" cy="108" r="9" />
+                            <circle cx="1382" cy="118" r="9" />
                         </g>
                     </g>
                 </svg>
@@ -541,7 +611,7 @@
             </div>
         </footer>
 
-        <script src="js/ambient.js?v=16.3" defer></script>
-        <script src="js/core.js?v=16.3" defer></script>
+        <script src="js/ambient.js?v=16.6" defer></script>
+        <script src="js/core.js?v=16.6" defer></script>
     </body>
 </html>
