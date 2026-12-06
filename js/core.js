@@ -484,6 +484,29 @@
 
     let activityRevealObserver = null;
     let activityRevealScrollHandler = null;
+    let activeTooltipCleanup = null;
+
+    function computeTooltipCoords(clientX, clientY, blockRect, tooltipWidth = 176, offsetY = 14) {
+        if (
+            !blockRect ||
+            !Number.isFinite(blockRect.width) ||
+            blockRect.width <= 0
+        ) {
+            return { x: 0, y: 0 };
+        }
+        const rawX = (Number.isFinite(clientX) ? clientX : blockRect.left) - blockRect.left;
+        const rawY = (Number.isFinite(clientY) ? clientY : blockRect.top) - blockRect.top - offsetY;
+        const halfW = Math.max(76, (Number.isFinite(tooltipWidth) && tooltipWidth > 0 ? tooltipWidth : 176) * 0.5 + 10);
+        const minX = Math.min(halfW, blockRect.width * 0.5);
+        const maxX = Math.max(minX, blockRect.width - halfW);
+        const clampedX = Math.max(minX, Math.min(maxX, rawX));
+        const clampedY = Math.max(28, rawY);
+        const round1 = (v) => Math.round(v * 10) / 10 || 0;
+        return {
+            x: round1(clampedX),
+            y: round1(clampedY),
+        };
+    }
 
     function cleanupActivityRevealListeners() {
         if (activityRevealObserver) {
@@ -560,6 +583,10 @@
     }
 
     function renderGitHubStats(root, subtitleEl, data) {
+        if (typeof activeTooltipCleanup === "function") {
+            activeTooltipCleanup();
+            activeTooltipCleanup = null;
+        }
         const { contributions, repositories, fetchedAt, username } = data;
         const activeYear = contributions.year || new Date().getUTCFullYear();
         root.textContent = "";
@@ -772,36 +799,158 @@
             applyHeatmapFilters();
         });
 
-        const showTooltip = (cell) => {
-            if (!cell || !cell.dataset.label) return;
-            const blockRect = calBlock.getBoundingClientRect();
-            const cellRect = cell.getBoundingClientRect();
-            const relX = cellRect.left - blockRect.left + cellRect.width * 0.5;
-            const relY = cellRect.top - blockRect.top - 8;
-            const clampedX = Math.max(84, Math.min(blockRect.width - 84, relX));
-            tooltipDot.dataset.level = cell.dataset.level || "0";
-            tooltipText.textContent = cell.dataset.label;
-            tooltip.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${relY.toFixed(1)}px, 0) translate(-50%, -100%)`;
-            tooltip.classList.add("is-visible");
+        const reducedMotion =
+            window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let ttRafId = null;
+        let ttVisible = false;
+        let ttLastTs = 0;
+        let ttTargetX = 0;
+        let ttTargetY = 0;
+        let ttCurX = 0;
+        let ttCurY = 0;
+        let ttBlockRect = null;
+        let ttWidth = 176;
+        let ttLastCell = null;
+
+        const invalidateTooltipRect = () => {
+            ttBlockRect = null;
+        };
+        window.addEventListener("scroll", invalidateTooltipRect, { passive: true });
+        window.addEventListener("resize", invalidateTooltipRect, { passive: true });
+
+        const cancelTooltipRaf = () => {
+            if (ttRafId !== null) {
+                window.cancelAnimationFrame(ttRafId);
+                ttRafId = null;
+            }
+            ttLastTs = 0;
+        };
+
+        activeTooltipCleanup = () => {
+            cancelTooltipRaf();
+            window.removeEventListener("scroll", invalidateTooltipRect);
+            window.removeEventListener("resize", invalidateTooltipRect);
+        };
+
+        const applyTooltipTransform = () => {
+            tooltip.style.transform = `translate3d(${ttCurX.toFixed(1)}px, ${ttCurY.toFixed(1)}px, 0) translate(-50%, -100%)`;
+        };
+
+        const stepTooltip = (ts) => {
+            ttRafId = null;
+            if (!ttVisible) return;
+
+            if (reducedMotion) {
+                ttCurX = ttTargetX;
+                ttCurY = ttTargetY;
+                applyTooltipTransform();
+                return;
+            }
+
+            if (ttLastTs === 0) ttLastTs = ts;
+            const dt = Math.min(0.05, Math.max(0.001, (ts - ttLastTs) / 1000));
+            ttLastTs = ts;
+
+            const dx = ttTargetX - ttCurX;
+            const dy = ttTargetY - ttCurY;
+            if (Math.abs(dx) < 0.15 && Math.abs(dy) < 0.15) {
+                ttCurX = ttTargetX;
+                ttCurY = ttTargetY;
+                applyTooltipTransform();
+                ttLastTs = 0;
+                return;
+            }
+
+            const alpha = 1 - Math.exp(-22 * dt);
+            ttCurX += dx * alpha;
+            ttCurY += dy * alpha;
+            applyTooltipTransform();
+            ttRafId = window.requestAnimationFrame(stepTooltip);
+        };
+
+        const positionTooltip = (clientX, clientY, offsetY = 14) => {
+            if (!ttBlockRect) {
+                ttBlockRect = calBlock.getBoundingClientRect();
+            }
+            const coords = computeTooltipCoords(clientX, clientY, ttBlockRect, ttWidth, offsetY);
+            ttTargetX = coords.x;
+            ttTargetY = coords.y;
+
+            if (!ttVisible) {
+                ttVisible = true;
+                ttCurX = ttTargetX;
+                ttCurY = ttTargetY;
+                applyTooltipTransform();
+                tooltip.classList.add("is-visible");
+                return;
+            }
+
+            if (ttRafId === null) {
+                ttLastTs = 0;
+                ttRafId = window.requestAnimationFrame(stepTooltip);
+            }
+        };
+
+        const updateTooltipContent = (cell) => {
+            if (!cell || !cell.dataset.label) return false;
+            inspector.textContent = cell.dataset.label;
+            if (cell !== ttLastCell) {
+                ttLastCell = cell;
+                tooltipDot.dataset.level = cell.dataset.level || "0";
+                tooltipText.textContent = cell.dataset.label;
+                const measured = tooltip.offsetWidth;
+                if (measured > 0) ttWidth = measured;
+            }
+            return true;
+        };
+
+        const showTooltipForCell = (cell, pointerEvent) => {
+            if (!updateTooltipContent(cell)) return;
+            if (
+                pointerEvent &&
+                typeof pointerEvent.clientX === "number" &&
+                typeof pointerEvent.clientY === "number" &&
+                (pointerEvent.clientX !== 0 || pointerEvent.clientY !== 0)
+            ) {
+                positionTooltip(pointerEvent.clientX, pointerEvent.clientY, 14);
+            } else {
+                const cellRect = cell.getBoundingClientRect();
+                positionTooltip(cellRect.left + cellRect.width * 0.5, cellRect.top, 8);
+            }
         };
 
         const hideTooltip = () => {
+            ttVisible = false;
+            ttLastCell = null;
+            ttBlockRect = null;
+            cancelTooltipRaf();
             tooltip.classList.remove("is-visible");
         };
 
-        const inspectCell = (target) => {
+        const inspectCell = (target, pointerEvent = null) => {
             const cell = target && target.closest ? target.closest(".gh-cell") : null;
             if (cell && cell.dataset.label) {
-                inspector.textContent = cell.dataset.label;
-                showTooltip(cell);
+                showTooltipForCell(cell, pointerEvent);
             }
             return cell;
         };
 
-        grid.addEventListener("mouseover", (e) => inspectCell(e.target));
-        grid.addEventListener("focusin", (e) => inspectCell(e.target));
+        grid.addEventListener("pointerenter", () => {
+            ttBlockRect = calBlock.getBoundingClientRect();
+        }, { passive: true });
+        grid.addEventListener("pointermove", (e) => {
+            if (e.pointerType === "touch") return;
+            const cell = e.target && e.target.closest ? e.target.closest(".gh-cell") : null;
+            if (cell && cell.dataset.label) {
+                showTooltipForCell(cell, e);
+            } else if (ttVisible) {
+                positionTooltip(e.clientX, e.clientY, 14);
+            }
+        }, { passive: true });
+        grid.addEventListener("mouseover", (e) => inspectCell(e.target, e));
+        grid.addEventListener("focusin", (e) => inspectCell(e.target, null));
         grid.addEventListener("click", (e) => {
-            const cell = inspectCell(e.target);
+            const cell = inspectCell(e.target, e);
             if (!cell) return;
             if (selectedCell) selectedCell.classList.remove("selected");
             selectedCell = cell;
@@ -1016,6 +1165,7 @@
             evaluatePullDirection,
             pickActiveSection,
             computeMagneticOffset,
+            computeTooltipCoords,
         };
     }
 
