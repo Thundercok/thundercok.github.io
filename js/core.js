@@ -121,6 +121,63 @@
         });
     }
 
+    function initProjectsSeeMore() {
+        const btn = document.getElementById("projects-see-more-btn");
+        const panel = document.getElementById("experimental-projects");
+        if (!btn || !panel) return;
+
+        const labelEl = btn.querySelector(".project-more-label");
+        const countEl = btn.querySelector(".project-more-count");
+        const tiles = Array.from(panel.querySelectorAll(".project-tile-exp"));
+        const expCount = tiles.length;
+        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        let hideTimer = null;
+
+        btn.addEventListener("click", () => {
+            const willExpand = btn.getAttribute("aria-expanded") !== "true";
+            btn.setAttribute("aria-expanded", willExpand ? "true" : "false");
+
+            if (labelEl) {
+                labelEl.textContent = willExpand ? "show fewer" : "see more";
+            }
+            if (countEl) {
+                countEl.textContent = willExpand
+                    ? "hide experiments"
+                    : `${expCount} experiments`;
+            }
+
+            if (hideTimer !== null) {
+                window.clearTimeout(hideTimer);
+                hideTimer = null;
+            }
+
+            if (willExpand) {
+                panel.hidden = false;
+                tiles.forEach((tile, idx) => {
+                    tile.style.setProperty("--exp-delay", `${idx * 45}ms`);
+                });
+                // Trigger CSS grid-row expansion on next frame so transitions play smoothly
+                window.requestAnimationFrame(() => {
+                    panel.dataset.expanded = "true";
+                    panel.classList.add("is-open");
+                });
+            } else {
+                panel.dataset.expanded = "false";
+                panel.classList.remove("is-open");
+                if (reducedMotion) {
+                    panel.hidden = true;
+                } else {
+                    hideTimer = window.setTimeout(() => {
+                        hideTimer = null;
+                        if (panel.dataset.expanded !== "true") {
+                            panel.hidden = true;
+                        }
+                    }, 360);
+                }
+            }
+        });
+    }
+
     function computeMagneticOffset(clientX, clientY, rect, maxX = 5, maxY = 4) {
         if (
             !rect ||
@@ -404,9 +461,10 @@
         return `${day.count.toLocaleString("en-US")} ${noun} on ${dateLabel}`;
     }
 
-    function createMetricNode(label, value, sub) {
+    function createMetricNode(label, value, sub, index = 0) {
         const box = document.createElement("div");
-        box.className = "gh-metric";
+        box.className = "gh-metric gh-metric-pending";
+        box.style.setProperty("--metric-delay", `${index * 80}ms`);
 
         const lbl = document.createElement("span");
         lbl.className = "gh-metric-label";
@@ -424,8 +482,86 @@
         return box;
     }
 
+    let activityRevealObserver = null;
+    let activityRevealScrollHandler = null;
+
+    function cleanupActivityRevealListeners() {
+        if (activityRevealObserver) {
+            activityRevealObserver.disconnect();
+            activityRevealObserver = null;
+        }
+        if (activityRevealScrollHandler) {
+            window.removeEventListener("scroll", activityRevealScrollHandler);
+            activityRevealScrollHandler = null;
+        }
+    }
+
+    function scheduleActivityReveal(root) {
+        cleanupActivityRevealListeners();
+
+        const metrics = Array.from(root.querySelectorAll(".gh-metric-pending"));
+        const blocks = Array.from(root.querySelectorAll(".gh-block-pending"));
+        const allItems = [...metrics, ...blocks];
+        if (allItems.length === 0) return;
+
+        let revealed = false;
+        const applyRevealed = () => {
+            if (revealed) return;
+            revealed = true;
+            cleanupActivityRevealListeners();
+            allItems.forEach((el) => el.classList.add("is-revealed"));
+        };
+
+        const reducedMotion =
+            window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        if (reducedMotion || typeof IntersectionObserver === "undefined") {
+            applyRevealed();
+            return;
+        }
+
+        const section = root.closest("section") || root;
+        const isInViewport = () => {
+            const rect = section.getBoundingClientRect();
+            const vh = window.innerHeight || 900;
+            return rect.top < vh * 0.96 && rect.bottom > 10;
+        };
+
+        if (isInViewport()) {
+            // Force style flush so initial pending state commits before transitioning
+            void root.offsetWidth;
+            window.requestAnimationFrame(() => {
+                applyRevealed();
+            });
+            return;
+        }
+
+        activityRevealObserver = new IntersectionObserver(
+            (entries) => {
+                for (let i = 0; i < entries.length; i++) {
+                    if (entries[i].isIntersecting) {
+                        applyRevealed();
+                        break;
+                    }
+                }
+            },
+            { threshold: 0, rootMargin: "0px 0px 80px 0px" }
+        );
+        activityRevealObserver.observe(section);
+        if (root !== section) {
+            activityRevealObserver.observe(root);
+        }
+
+        activityRevealScrollHandler = () => {
+            if (isInViewport()) {
+                applyRevealed();
+            }
+        };
+        window.addEventListener("scroll", activityRevealScrollHandler, { passive: true });
+    }
+
     function renderGitHubStats(root, subtitleEl, data) {
         const { contributions, repositories, fetchedAt, username } = data;
+        const activeYear = contributions.year || new Date().getUTCFullYear();
         root.textContent = "";
         root.dataset.state = "loaded";
 
@@ -436,8 +572,8 @@
             });
             const rangeText = contributions.dateRange
                 ? `${formatShortMonthDay(contributions.dateRange.start)} – ${formatIsoDate(contributions.dateRange.end)}`
-                : "past year";
-            subtitleEl.textContent = `@${username} · ${rangeText} · synced ${updatedTime}`;
+                : `${activeYear}`;
+            subtitleEl.textContent = `@${username} · ${activeYear} commit history (${rangeText}) · synced ${updatedTime}`;
         }
 
         // 1. 4-Tile Frosted Stat Strip
@@ -455,45 +591,51 @@
 
         metricsGrid.append(
             createMetricNode(
-                "this year",
+                `${activeYear} commits`,
                 contributions.total.toLocaleString("en-US"),
-                `${contributions.activeDays} active days`
+                `${contributions.activeDays} active days`,
+                0
             ),
             createMetricNode(
                 "last 30d",
                 contributions.last30Days.toLocaleString("en-US"),
-                peakSub
+                peakSub,
+                1
             ),
             createMetricNode(
                 "streak",
                 `${contributions.currentStreak}d`,
-                `best ${contributions.longestStreak}d`
+                `best ${contributions.longestStreak}d`,
+                2
             ),
             createMetricNode(
                 "repos",
                 String(repositories.publicRepos),
-                repoSub
+                repoSub,
+                3
             )
         );
         root.appendChild(metricsGrid);
 
-        // Stagger freshly rendered GitHub stat tiles cleanly into view
-        const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        if (!reducedMotion) {
-            Array.from(metricsGrid.children).forEach((el, idx) => {
-                el.style.setProperty("--reveal-delay", `${idx * 55}ms`);
-                el.classList.add("reveal-pending");
-                window.requestAnimationFrame(() => {
-                    window.requestAnimationFrame(() => {
-                        el.classList.add("is-revealed");
-                    });
-                });
-            });
-        }
-
-        // 2. Contribution Heatmap
+        // 2. Current-Year Contribution Heat Map Visualization
         const calBlock = document.createElement("div");
-        calBlock.className = "gh-calendar-block";
+        calBlock.className = "gh-calendar-block gh-block-pending";
+
+        const calHeader = document.createElement("div");
+        calHeader.className = "gh-calendar-head";
+
+        const calTitle = document.createElement("span");
+        calTitle.className = "gh-calendar-title";
+        calTitle.textContent = `${activeYear} commit heatmap`;
+
+        const calFilterStatus = document.createElement("button");
+        calFilterStatus.type = "button";
+        calFilterStatus.className = "gh-filter-clear";
+        calFilterStatus.hidden = true;
+        calFilterStatus.textContent = "clear filter ×";
+
+        calHeader.append(calTitle, calFilterStatus);
+        calBlock.appendChild(calHeader);
 
         const calScroll = document.createElement("div");
         calScroll.className = "gh-calendar-scroll";
@@ -522,17 +664,29 @@
         const grid = document.createElement("div");
         grid.className = "gh-grid";
         grid.setAttribute("role", "group");
-        grid.setAttribute("aria-label", "GitHub daily contributions over the past year");
+        grid.setAttribute("aria-label", `GitHub daily commit heatmap for ${activeYear}`);
+
+        const tooltip = document.createElement("div");
+        tooltip.className = "gh-tooltip";
+        tooltip.setAttribute("aria-hidden", "true");
+        const tooltipDot = document.createElement("span");
+        tooltipDot.className = "gh-tooltip-dot";
+        const tooltipText = document.createElement("span");
+        tooltip.append(tooltipDot, tooltipText);
+        calBlock.appendChild(tooltip);
 
         const inspector = document.createElement("span");
         inspector.className = "gh-inspector";
         inspector.setAttribute("aria-live", "polite");
         const defaultInspectorText = contributions.busiestDay
-            ? `busiest: ${formatContributionLabel(contributions.busiestDay)}`
-            : "click any square to inspect";
+            ? `busiest in ${activeYear}: ${formatContributionLabel(contributions.busiestDay)}`
+            : "hover or click any day to inspect";
         inspector.textContent = defaultInspectorText;
 
         let selectedCell = null;
+        let activeLevelFilter = null;
+        let activeMonthFilter = null;
+        const allCells = [];
 
         contributions.weeks.forEach((week) => {
             const mLbl = document.createElement("span");
@@ -557,6 +711,7 @@
                 cell.className = "gh-cell";
                 cell.dataset.level = String(day.level);
                 cell.dataset.date = day.date;
+                cell.dataset.month = day.date.slice(0, 7);
                 cell.dataset.count = String(day.count);
                 const label = formatContributionLabel(day);
                 cell.dataset.label = label;
@@ -564,15 +719,81 @@
                 cell.title = label;
 
                 weekCol.appendChild(cell);
+                allCells.push(cell);
             });
 
             grid.appendChild(weekCol);
         });
 
+        const legendButtons = [];
+        const monthBarButtons = [];
+
+        const applyHeatmapFilters = () => {
+            const hasFilter = activeLevelFilter !== null || activeMonthFilter !== null;
+            calBlock.classList.toggle("has-filter", hasFilter);
+            calFilterStatus.hidden = !hasFilter;
+
+            for (let i = 0; i < allCells.length; i++) {
+                const cell = allCells[i];
+                const matchLevel = activeLevelFilter === null || cell.dataset.level === String(activeLevelFilter);
+                const matchMonth = activeMonthFilter === null || cell.dataset.month === activeMonthFilter;
+                cell.classList.toggle("is-dimmed", hasFilter && !(matchLevel && matchMonth));
+            }
+
+            legendButtons.forEach((btn) => {
+                const isActive = activeLevelFilter !== null && btn.dataset.level === String(activeLevelFilter);
+                btn.classList.toggle("is-active", isActive);
+                btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+            });
+
+            monthBarButtons.forEach((btn) => {
+                const isActive = activeMonthFilter !== null && btn.dataset.monthKey === activeMonthFilter;
+                btn.classList.toggle("is-active", isActive);
+                btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+            });
+
+            if (activeLevelFilter !== null && activeMonthFilter === null) {
+                const counts = Array.isArray(contributions.levelCounts) ? contributions.levelCounts : [];
+                const dayCount = counts[activeLevelFilter] || 0;
+                inspector.textContent = `heat level ${activeLevelFilter} · ${dayCount} day${dayCount === 1 ? "" : "s"} in ${activeYear}`;
+            } else if (activeMonthFilter !== null) {
+                const found = (contributions.monthlyTotals || []).find((m) => m.key === activeMonthFilter);
+                if (found) {
+                    inspector.textContent = `${found.label} ${activeYear} · ${found.total.toLocaleString("en-US")} commits · ${found.activeDays} active days`;
+                }
+            } else if (!selectedCell) {
+                inspector.textContent = defaultInspectorText;
+            }
+        };
+
+        calFilterStatus.addEventListener("click", () => {
+            activeLevelFilter = null;
+            activeMonthFilter = null;
+            applyHeatmapFilters();
+        });
+
+        const showTooltip = (cell) => {
+            if (!cell || !cell.dataset.label) return;
+            const blockRect = calBlock.getBoundingClientRect();
+            const cellRect = cell.getBoundingClientRect();
+            const relX = cellRect.left - blockRect.left + cellRect.width * 0.5;
+            const relY = cellRect.top - blockRect.top - 8;
+            const clampedX = Math.max(84, Math.min(blockRect.width - 84, relX));
+            tooltipDot.dataset.level = cell.dataset.level || "0";
+            tooltipText.textContent = cell.dataset.label;
+            tooltip.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${relY.toFixed(1)}px, 0) translate(-50%, -100%)`;
+            tooltip.classList.add("is-visible");
+        };
+
+        const hideTooltip = () => {
+            tooltip.classList.remove("is-visible");
+        };
+
         const inspectCell = (target) => {
             const cell = target && target.closest ? target.closest(".gh-cell") : null;
             if (cell && cell.dataset.label) {
                 inspector.textContent = cell.dataset.label;
+                showTooltip(cell);
             }
             return cell;
         };
@@ -588,8 +809,14 @@
         });
 
         grid.addEventListener("mouseleave", () => {
-            if (!selectedCell) {
+            hideTooltip();
+            if (!selectedCell && activeLevelFilter === null && activeMonthFilter === null) {
                 inspector.textContent = defaultInspectorText;
+            }
+        });
+        grid.addEventListener("focusout", (e) => {
+            if (!grid.contains(e.relatedTarget)) {
+                hideTooltip();
             }
         });
 
@@ -597,23 +824,81 @@
         calScroll.appendChild(calFrame);
         calBlock.appendChild(calScroll);
 
-        // Calendar Footer: Inspector + Legend
+        // Monthly Commit Cadence Bars (using --heat-0..--heat-4 tokens)
+        const monthlyTotals = Array.isArray(contributions.monthlyTotals) ? contributions.monthlyTotals : [];
+        if (monthlyTotals.length > 0) {
+            const maxMonth = monthlyTotals.reduce((m, item) => Math.max(m, item.total), 1);
+            const monthlyStrip = document.createElement("div");
+            monthlyStrip.className = "gh-monthly-strip";
+            monthlyStrip.setAttribute("role", "group");
+            monthlyStrip.setAttribute("aria-label", `Monthly commit totals for ${activeYear}`);
+
+            monthlyTotals.forEach((m) => {
+                const barBtn = document.createElement("button");
+                barBtn.type = "button";
+                barBtn.className = "gh-month-bar-btn";
+                barBtn.dataset.monthKey = m.key;
+                barBtn.setAttribute("aria-pressed", "false");
+                barBtn.title = `${m.label} ${activeYear}: ${m.total.toLocaleString("en-US")} commits (${m.activeDays} active days)`;
+                barBtn.setAttribute("aria-label", `${m.label} ${activeYear}: ${m.total} commits`);
+
+                const track = document.createElement("span");
+                track.className = "gh-month-bar-track";
+
+                const fill = document.createElement("span");
+                fill.className = "gh-month-bar-fill";
+                fill.dataset.level = String(m.level);
+                const pct = m.total > 0 ? Math.max(14, Math.round((m.total / maxMonth) * 100)) : 8;
+                fill.style.height = `${pct}%`;
+
+                const lbl = document.createElement("span");
+                lbl.className = "gh-month-bar-lbl";
+                lbl.textContent = m.label;
+
+                track.appendChild(fill);
+                barBtn.append(track, lbl);
+
+                barBtn.addEventListener("click", () => {
+                    activeMonthFilter = activeMonthFilter === m.key ? null : m.key;
+                    applyHeatmapFilters();
+                });
+
+                monthlyStrip.appendChild(barBtn);
+                monthBarButtons.push(barBtn);
+            });
+
+            calBlock.appendChild(monthlyStrip);
+        }
+
+        // Calendar Footer: Inspector + Interactive --heat-0..--heat-4 Intensity Legend
         const calFooter = document.createElement("div");
         calFooter.className = "gh-calendar-footer";
 
-        const legend = document.createElement("span");
+        const legend = document.createElement("div");
         legend.className = "gh-legend";
-        legend.setAttribute("aria-hidden", "true");
+        legend.setAttribute("role", "group");
+        legend.setAttribute("aria-label", "Filter heatmap by contribution intensity level");
 
         const lessLbl = document.createElement("span");
         lessLbl.textContent = "less";
         legend.appendChild(lessLbl);
 
+        const levelCounts = Array.isArray(contributions.levelCounts) ? contributions.levelCounts : [];
         for (let lv = 0; lv <= 4; lv++) {
-            const swatch = document.createElement("span");
-            swatch.className = "gh-legend-swatch";
-            swatch.dataset.level = String(lv);
-            legend.appendChild(swatch);
+            const swatchBtn = document.createElement("button");
+            swatchBtn.type = "button";
+            swatchBtn.className = "gh-legend-swatch";
+            swatchBtn.dataset.level = String(lv);
+            swatchBtn.setAttribute("aria-pressed", "false");
+            const daysAtLevel = levelCounts[lv] || 0;
+            swatchBtn.title = `Level ${lv} (${daysAtLevel} days in ${activeYear}) — click to filter`;
+            swatchBtn.setAttribute("aria-label", `Filter heat level ${lv}, ${daysAtLevel} days`);
+            swatchBtn.addEventListener("click", () => {
+                activeLevelFilter = activeLevelFilter === lv ? null : lv;
+                applyHeatmapFilters();
+            });
+            legend.appendChild(swatchBtn);
+            legendButtons.push(swatchBtn);
         }
 
         const moreLbl = document.createElement("span");
@@ -664,6 +949,9 @@
 
             root.appendChild(metaStrip);
         }
+
+        // Trigger smooth staggered reveal for .gh-metric tiles when #activity is revealed
+        scheduleActivityReveal(root);
     }
 
     function renderGitHubError(root, message, onRetry) {
@@ -919,7 +1207,7 @@
         if (reducedMotion || typeof IntersectionObserver === "undefined") return;
 
         const targets = Array.from(
-            document.querySelectorAll(".swirl-card:not(.hero-card), .project-tile, .bio-row")
+            document.querySelectorAll(".swirl-card:not(.hero-card):not(#activity), .project-tile:not(.project-tile-exp), .bio-row")
         );
         if (targets.length === 0) return;
 
@@ -945,34 +1233,57 @@
 
         if (toObserve.length === 0) return;
 
+        const pendingSet = new Set(toObserve);
+
+        const revealEl = (el) => {
+            if (!pendingSet.has(el)) return;
+            pendingSet.delete(el);
+            el.classList.add("is-revealed");
+            observer.unobserve(el);
+            // Clean up reveal classes after transition so magnetic tile transforms have full priority
+            window.setTimeout(() => {
+                el.classList.remove("reveal-pending", "is-revealed");
+                el.style.removeProperty("--reveal-delay");
+            }, 900);
+            if (pendingSet.size === 0) {
+                window.removeEventListener("scroll", onScrollFallback);
+            }
+        };
+
         const observer = new IntersectionObserver(
             (entries) => {
                 for (let i = 0; i < entries.length; i++) {
                     const entry = entries[i];
-                    if (!entry.isIntersecting) continue;
-                    const el = entry.target;
-                    el.classList.add("is-revealed");
-                    observer.unobserve(el);
-                    // Clean up reveal classes after transition so magnetic tile transforms have full priority
-                    window.setTimeout(() => {
-                        el.classList.remove("reveal-pending", "is-revealed");
-                        el.style.removeProperty("--reveal-delay");
-                    }, 900);
+                    if (entry.isIntersecting) {
+                        revealEl(entry.target);
+                    }
                 }
             },
             {
                 root: null,
-                rootMargin: "0px 0px -36px 0px",
-                threshold: 0.06,
+                rootMargin: "0px 0px 60px 0px",
+                threshold: 0.01,
             }
         );
 
+        const onScrollFallback = () => {
+            const viewH = window.innerHeight || 900;
+            pendingSet.forEach((el) => {
+                const rect = el.getBoundingClientRect();
+                if (rect.top < viewH + 40 && rect.bottom > 0) {
+                    revealEl(el);
+                }
+            });
+        };
+
         toObserve.forEach((el) => observer.observe(el));
+        window.addEventListener("scroll", onScrollFallback, { passive: true });
     }
 
     function boot() {
         initLookRail();
         initFocusTiles();
+        initProjectsSeeMore();
         initMagneticTiles();
         initScrollSpy();
         initScrollReveal();

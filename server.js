@@ -4,6 +4,7 @@ const path = require('path');
 const zlib = require('zlib');
 const {
   parseContributionsHtml,
+  filterDaysByYear,
   computeContributionMetrics,
   summarizeRepositories,
 } = require('./lib/github-stats');
@@ -89,8 +90,9 @@ async function fetchLiveGitHubStats(username = GITHUB_USERNAME) {
     throw new Error(`Failed to fetch GitHub contributions: ${contribResult.reason?.message || 'unknown error'}`);
   }
 
-  const { days, totalFromHeader } = parseContributionsHtml(contribResult.value);
-  const contributions = computeContributionMetrics(days, totalFromHeader);
+  const { days } = parseContributionsHtml(contribResult.value);
+  const currentYearDays = filterDaysByYear(days);
+  const contributions = computeContributionMetrics(currentYearDays, null);
 
   const userProfile = userResult.status === 'fulfilled' ? userResult.value : null;
   const reposList = reposResult.status === 'fulfilled' && Array.isArray(reposResult.value)
