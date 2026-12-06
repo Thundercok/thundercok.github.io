@@ -1952,13 +1952,22 @@ button:focus-visible {
     font-size: 11px;
     white-space: nowrap;
     pointer-events: none;
-    box-shadow: 0 8px 20px -6px rgb(var(--p-shadow) / 0.35);
+    box-shadow: 0 10px 22px -6px rgb(var(--p-shadow) / 0.36);
     opacity: 0;
-    transition: opacity 0.14s var(--ease);
+    translate: 0 6px;
+    scale: 0.94;
+    transform-origin: center bottom;
+    will-change: transform, opacity;
+    transition:
+        opacity 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+        translate 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        scale 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .gh-tooltip.is-visible {
     opacity: 1;
+    translate: 0 0;
+    scale: 1;
 }
 
 .gh-tooltip-dot {
@@ -1967,6 +1976,7 @@ button:focus-visible {
     border-radius: 2px;
     flex-shrink: 0;
     border: 1px solid rgb(255 255 255 / 0.35);
+    transition: background-color 0.14s ease;
 }
 
 .gh-tooltip-dot[data-level="0"] { background: var(--heat-0); }
