@@ -88,11 +88,164 @@
         });
     }
 
+    function initKineticHero() {
+        const reducedMotion =
+            window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const title = document.querySelector(".hero-title");
+        if (title && !title.dataset.kineticInit && !reducedMotion) {
+            const rawText = (title.textContent || "").trim();
+            if (rawText.length > 0) {
+                title.dataset.kineticInit = "true";
+                title.setAttribute("aria-label", rawText);
+                title.classList.add("is-kinetic");
+                title.textContent = "";
+
+                let charIndex = 0;
+                for (let i = 0; i < rawText.length; i++) {
+                    const ch = rawText[i];
+                    const span = document.createElement("span");
+                    span.setAttribute("aria-hidden", "true");
+                    if (ch === " ") {
+                        span.className = "hero-char hero-char-space";
+                        span.textContent = "\u00A0";
+                    } else {
+                        span.className = "hero-char";
+                        span.textContent = ch;
+                        span.style.setProperty("--char-delay", `${45 + charIndex * 36}ms`);
+                        charIndex += 1;
+
+                        span.addEventListener("pointerenter", () => {
+                            span.classList.remove("is-char-hop");
+                            void span.offsetWidth;
+                            span.classList.add("is-char-hop");
+                        });
+                        span.addEventListener("animationend", (e) => {
+                            if (e.animationName === "hero-char-hop") {
+                                span.classList.remove("is-char-hop");
+                            }
+                        });
+                    }
+                    title.appendChild(span);
+                }
+            }
+        }
+
+        // Subtle magnetic pull on hero CTA pills
+        const finePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+        if (reducedMotion || !finePointer) return;
+        const pills = Array.from(document.querySelectorAll(".hero-pills .pill-btn, .hero-jump"));
+        pills.forEach((pill) => {
+            let rect = null;
+            pill.addEventListener("pointerenter", () => {
+                rect = pill.getBoundingClientRect();
+            }, { passive: true });
+            pill.addEventListener("pointermove", (e) => {
+                if (e.pointerType === "touch") return;
+                if (!rect) rect = pill.getBoundingClientRect();
+                const off = computeMagneticOffset(e.clientX, e.clientY, rect, 4.5, 3.5);
+                pill.style.transform = `translate3d(${off.x}px, ${(off.y - 1.5).toFixed(2)}px, 0)`;
+            }, { passive: true });
+            const reset = () => {
+                rect = null;
+                pill.style.transform = "";
+            };
+            pill.addEventListener("pointerleave", reset, { passive: true });
+            pill.addEventListener("pointercancel", reset, { passive: true });
+        });
+    }
+
+    function initBotanicalParallax() {
+        const reducedMotion =
+            window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        const vineLeft = document.querySelector(".vine-left");
+        const vineRight = document.querySelector(".vine-right");
+        if (reducedMotion || (!vineLeft && !vineRight)) return;
+
+        let targetScroll = window.scrollY || 0;
+        let curScroll = targetScroll;
+        let targetPtrX = 0;
+        let curPtrX = 0;
+        let rafId = null;
+
+        const step = () => {
+            rafId = null;
+            const ds = targetScroll - curScroll;
+            const dp = targetPtrX - curPtrX;
+            if (Math.abs(ds) < 0.25 && Math.abs(dp) < 0.02) {
+                curScroll = targetScroll;
+                curPtrX = targetPtrX;
+            } else {
+                curScroll += ds * 0.14;
+                curPtrX += dp * 0.12;
+                rafId = window.requestAnimationFrame(step);
+            }
+            const scrollShift = Math.max(-52, Math.min(52, -curScroll * 0.032));
+            if (vineLeft) {
+                vineLeft.style.setProperty("--vine-parallax-y", `${scrollShift.toFixed(1)}px`);
+                vineLeft.style.setProperty("--vine-parallax-x", `${(-curPtrX * 6).toFixed(1)}px`);
+            }
+            if (vineRight) {
+                vineRight.style.setProperty("--vine-parallax-y", `${(scrollShift * 0.78).toFixed(1)}px`);
+                vineRight.style.setProperty("--vine-parallax-x", `${(curPtrX * 6).toFixed(1)}px`);
+            }
+        };
+
+        const schedule = () => {
+            if (rafId === null) {
+                rafId = window.requestAnimationFrame(step);
+            }
+        };
+
+        window.addEventListener("scroll", () => {
+            targetScroll = window.scrollY || 0;
+            schedule();
+        }, { passive: true });
+
+        window.addEventListener("pointermove", (e) => {
+            if (e.pointerType === "touch") return;
+            const vw = Math.max(1, window.innerWidth || 1280);
+            targetPtrX = (e.clientX / vw - 0.5) * 2;
+            schedule();
+        }, { passive: true });
+    }
+
     function initFocusTiles() {
+        const tilesWrap = document.querySelector(".choice-tiles");
         const tiles = Array.from(document.querySelectorAll(".choice-tile[data-focus]"));
         const noteEl = document.getElementById("focus-note");
         const badgeEl = document.getElementById("focus-badge");
         if (tiles.length === 0 || !noteEl) return;
+
+        let indicator = null;
+        if (tilesWrap) {
+            indicator = document.createElement("span");
+            indicator.className = "choice-indicator";
+            indicator.setAttribute("aria-hidden", "true");
+            tilesWrap.insertBefore(indicator, tilesWrap.firstChild);
+            tilesWrap.classList.add("has-indicator");
+        }
+
+        function syncIndicator(activeTile, instant = false) {
+            if (!indicator || !activeTile) return;
+            const prevTransition = indicator.style.transition;
+            if (instant) {
+                indicator.style.transition = "none";
+            }
+            indicator.style.width = `${activeTile.offsetWidth}px`;
+            indicator.style.height = `${activeTile.offsetHeight}px`;
+            indicator.style.transform = `translate3d(${activeTile.offsetLeft}px, ${activeTile.offsetTop}px, 0)`;
+            if (instant) {
+                void indicator.offsetWidth;
+                indicator.style.transition = prevTransition;
+            }
+        }
+
+        const initialActive = tiles.find((t) => t.classList.contains("active")) || tiles[0];
+        syncIndicator(initialActive, true);
+        window.addEventListener("resize", () => {
+            const current = tiles.find((t) => t.classList.contains("active")) || tiles[0];
+            syncIndicator(current, true);
+        }, { passive: true });
 
         function replayAnim(el, cls) {
             if (!el) return;
@@ -112,6 +265,7 @@
                     t.classList.toggle("active", isActive);
                     t.setAttribute("aria-selected", isActive ? "true" : "false");
                 });
+                syncIndicator(tile, false);
                 noteEl.textContent = entry.text;
                 if (badgeEl) badgeEl.textContent = entry.badge;
                 replayAnim(tile, "is-tile-bounce");
@@ -199,6 +353,46 @@
         };
     }
 
+    function computeCardTilt(clientX, clientY, rect, maxTiltDeg = 6) {
+        if (
+            !rect ||
+            !Number.isFinite(rect.width) ||
+            !Number.isFinite(rect.height) ||
+            rect.width <= 0 ||
+            rect.height <= 0
+        ) {
+            return { rotateX: 0, rotateY: 0, spotX: 50, spotY: 50 };
+        }
+        const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+        const nx = (px - 0.5) * 2;
+        const ny = (py - 0.5) * 2;
+        const round2 = (v) => Math.round(v * 100) / 100 || 0;
+        return {
+            rotateX: round2(-ny * maxTiltDeg),
+            rotateY: round2(nx * maxTiltDeg),
+            spotX: round2(px * 100),
+            spotY: round2(py * 100),
+        };
+    }
+
+    function computeHeatmapRipple(originCol, originRow, targetCol, targetRow, maxRadius = 5.2) {
+        if (
+            !Number.isFinite(originCol) ||
+            !Number.isFinite(originRow) ||
+            !Number.isFinite(targetCol) ||
+            !Number.isFinite(targetRow)
+        ) {
+            return null;
+        }
+        const dist = Math.hypot(targetCol - originCol, targetRow - originRow);
+        if (dist > maxRadius) return null;
+        const norm = dist / Math.max(0.01, maxRadius);
+        const delayMs = Math.round(dist * 46);
+        const scale = Math.round((1.44 - norm * 0.30) * 100) / 100;
+        return { delayMs, scale };
+    }
+
     function initMagneticTiles() {
         const tiles = Array.from(document.querySelectorAll(".project-tile"));
         if (tiles.length === 0) return;
@@ -224,6 +418,12 @@
             let targetY = 0;
             let currentX = 0;
             let currentY = 0;
+            let targetTiltX = 0;
+            let targetTiltY = 0;
+            let currentTiltX = 0;
+            let currentTiltY = 0;
+            let spotX = 50;
+            let spotY = 50;
             let active = false;
 
             invalidateRects.push(() => {
@@ -232,7 +432,6 @@
 
             function captureRestingRect() {
                 const r = tile.getBoundingClientRect();
-                // Compensate for any in-flight magnetic offset so re-entry never drifts the resting box
                 cachedRect = {
                     left: r.left - currentX,
                     top: r.top - currentY,
@@ -255,25 +454,45 @@
 
                 const dx = targetX - currentX;
                 const dy = targetY - currentY;
+                const dtx = targetTiltX - currentTiltX;
+                const dty = targetTiltY - currentTiltY;
 
-                if (Math.abs(dx) < 0.04 && Math.abs(dy) < 0.04) {
+                if (
+                    Math.abs(dx) < 0.04 &&
+                    Math.abs(dy) < 0.04 &&
+                    Math.abs(dtx) < 0.04 &&
+                    Math.abs(dty) < 0.04
+                ) {
                     currentX = targetX;
                     currentY = targetY;
+                    currentTiltX = targetTiltX;
+                    currentTiltY = targetTiltY;
                 } else {
-                    currentX += dx * 0.24;
-                    currentY += dy * 0.24;
+                    currentX += dx * 0.22;
+                    currentY += dy * 0.22;
+                    currentTiltX += dtx * 0.20;
+                    currentTiltY += dty * 0.20;
                     rafId = window.requestAnimationFrame(step);
                 }
 
                 tile.style.setProperty("--mag-x", `${currentX.toFixed(2)}px`);
                 tile.style.setProperty("--mag-y", `${currentY.toFixed(2)}px`);
+                tile.style.setProperty("--tilt-x", `${currentTiltX.toFixed(2)}deg`);
+                tile.style.setProperty("--tilt-y", `${currentTiltY.toFixed(2)}deg`);
+                tile.style.setProperty("--spot-x", `${spotX.toFixed(1)}%`);
+                tile.style.setProperty("--spot-y", `${spotY.toFixed(1)}%`);
             }
 
             function updateTarget(clientX, clientY) {
                 if (!cachedRect) captureRestingRect();
-                const offset = computeMagneticOffset(clientX, clientY, cachedRect);
+                const offset = computeMagneticOffset(clientX, clientY, cachedRect, 6, 4.5);
+                const tilt = computeCardTilt(clientX, clientY, cachedRect, 6);
                 targetX = offset.x;
                 targetY = offset.y;
+                targetTiltX = tilt.rotateX;
+                targetTiltY = tilt.rotateY;
+                spotX = tilt.spotX;
+                spotY = tilt.spotY;
                 if (rafId === null) {
                     rafId = window.requestAnimationFrame(step);
                 }
@@ -305,6 +524,10 @@
                 targetY = 0;
                 currentX = 0;
                 currentY = 0;
+                targetTiltX = 0;
+                targetTiltY = 0;
+                currentTiltX = 0;
+                currentTiltY = 0;
                 if (rafId !== null) {
                     window.cancelAnimationFrame(rafId);
                     rafId = null;
@@ -313,11 +536,13 @@
                 tile.classList.add("is-settling");
                 tile.style.setProperty("--mag-x", "0px");
                 tile.style.setProperty("--mag-y", "0px");
+                tile.style.setProperty("--tilt-x", "0deg");
+                tile.style.setProperty("--tilt-y", "0deg");
 
                 if (settleTimer !== null) {
                     window.clearTimeout(settleTimer);
                 }
-                settleTimer = window.setTimeout(clearSettling, 340);
+                settleTimer = window.setTimeout(clearSettling, 400);
             };
 
             tile.addEventListener("transitionend", (e) => {
@@ -461,7 +686,7 @@
         return `${day.count.toLocaleString("en-US")} ${noun} on ${dateLabel}`;
     }
 
-    function createMetricNode(label, value, sub, index = 0) {
+    function createMetricNode(label, value, sub, index = 0, countSpec = null) {
         const box = document.createElement("div");
         box.className = "gh-metric gh-metric-pending";
         box.style.setProperty("--metric-delay", `${index * 80}ms`);
@@ -473,6 +698,12 @@
         const val = document.createElement("span");
         val.className = "gh-sticker-val";
         val.textContent = value;
+        if (countSpec && Number.isFinite(countSpec.target)) {
+            val.dataset.countTarget = String(countSpec.target);
+            val.dataset.countSuffix = countSpec.suffix || "";
+            val.dataset.countFormat = countSpec.format || "comma";
+            val.dataset.countDelay = String(index * 80);
+        }
 
         const subEl = document.createElement("span");
         subEl.className = "gh-metric-sub";
@@ -527,18 +758,56 @@
         const allItems = [...metrics, ...blocks];
         if (allItems.length === 0) return;
 
+        const animateCountUps = (instant = false) => {
+            const counters = Array.from(root.querySelectorAll(".gh-sticker-val[data-count-target]"));
+            counters.forEach((el) => {
+                const target = Number(el.dataset.countTarget);
+                if (!Number.isFinite(target)) return;
+                const suffix = el.dataset.countSuffix || "";
+                const useComma = el.dataset.countFormat !== "plain";
+                const delayMs = Number(el.dataset.countDelay) || 0;
+                const formatVal = (n) => `${useComma ? Math.round(n).toLocaleString("en-US") : Math.round(n)}${suffix}`;
+
+                if (instant || target <= 0) {
+                    el.textContent = formatVal(target);
+                    return;
+                }
+
+                el.textContent = formatVal(0);
+                const durationMs = Math.min(920, Math.max(540, 480 + Math.log10(target + 1) * 140));
+                const startAt = window.performance.now() + delayMs;
+                const tickCounter = (now) => {
+                    if (!el.isConnected) return;
+                    if (now < startAt) {
+                        window.requestAnimationFrame(tickCounter);
+                        return;
+                    }
+                    const p = Math.min(1, (now - startAt) / durationMs);
+                    const eased = 1 - Math.pow(1 - p, 3);
+                    el.textContent = formatVal(target * eased);
+                    if (p < 1) {
+                        window.requestAnimationFrame(tickCounter);
+                    } else {
+                        el.textContent = formatVal(target);
+                    }
+                };
+                window.requestAnimationFrame(tickCounter);
+            });
+        };
+
         let revealed = false;
-        const applyRevealed = () => {
+        const applyRevealed = (instant = false) => {
             if (revealed) return;
             revealed = true;
             cleanupActivityRevealListeners();
             allItems.forEach((el) => el.classList.add("is-revealed"));
+            animateCountUps(instant);
         };
 
         const reducedMotion =
             window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (reducedMotion || typeof IntersectionObserver === "undefined") {
-            applyRevealed();
+            applyRevealed(true);
             return;
         }
 
@@ -621,25 +890,29 @@
                 `${activeYear} commits`,
                 contributions.total.toLocaleString("en-US"),
                 `${contributions.activeDays} active days`,
-                0
+                0,
+                { target: contributions.total, suffix: "", format: "comma" }
             ),
             createMetricNode(
                 "last 30d",
                 contributions.last30Days.toLocaleString("en-US"),
                 peakSub,
-                1
+                1,
+                { target: contributions.last30Days, suffix: "", format: "comma" }
             ),
             createMetricNode(
                 "streak",
                 `${contributions.currentStreak}d`,
                 `best ${contributions.longestStreak}d`,
-                2
+                2,
+                { target: contributions.currentStreak, suffix: "d", format: "plain" }
             ),
             createMetricNode(
                 "repos",
                 String(repositories.publicRepos),
                 repoSub,
-                3
+                3,
+                { target: repositories.publicRepos, suffix: "", format: "plain" }
             )
         );
         root.appendChild(metricsGrid);
@@ -715,16 +988,17 @@
         let activeMonthFilter = null;
         const allCells = [];
 
-        contributions.weeks.forEach((week) => {
+        contributions.weeks.forEach((week, weekIdx) => {
             const mLbl = document.createElement("span");
             mLbl.className = "gh-month-lbl";
             mLbl.textContent = week.monthLabel || "";
             monthsRow.appendChild(mLbl);
 
             const weekCol = document.createElement("div");
-            weekCol.className = "gh-week";
+            weekCol.className = "gh-week gh-week-pending";
+            weekCol.style.setProperty("--week-delay", `${Math.min(540, 120 + weekIdx * 9)}ms`);
 
-            week.days.forEach((day) => {
+            week.days.forEach((day, rowIdx) => {
                 if (!day) {
                     const empty = document.createElement("span");
                     empty.className = "gh-cell-empty";
@@ -740,6 +1014,8 @@
                 cell.dataset.date = day.date;
                 cell.dataset.month = day.date.slice(0, 7);
                 cell.dataset.count = String(day.count);
+                cell.dataset.col = String(weekIdx);
+                cell.dataset.row = String(rowIdx);
                 const label = formatContributionLabel(day);
                 cell.dataset.label = label;
                 cell.setAttribute("aria-label", label);
@@ -949,12 +1225,41 @@
         }, { passive: true });
         grid.addEventListener("mouseover", (e) => inspectCell(e.target, e));
         grid.addEventListener("focusin", (e) => inspectCell(e.target, null));
+        const triggerHeatmapRipple = (originCell) => {
+            if (reducedMotion || !originCell) return;
+            const originCol = Number(originCell.dataset.col);
+            const originRow = Number(originCell.dataset.row);
+            if (!Number.isFinite(originCol) || !Number.isFinite(originRow)) return;
+
+            for (let i = 0; i < allCells.length; i++) {
+                const target = allCells[i];
+                const col = Number(target.dataset.col);
+                const row = Number(target.dataset.row);
+                const wave = computeHeatmapRipple(originCol, originRow, col, row, 5.2);
+                if (!wave) continue;
+
+                target.classList.remove("is-ripple-wave");
+                target.style.setProperty("--ripple-delay", `${wave.delayMs}ms`);
+                target.style.setProperty("--ripple-scale", String(wave.scale));
+                void target.offsetWidth;
+                target.classList.add("is-ripple-wave");
+                target.addEventListener(
+                    "animationend",
+                    () => {
+                        target.classList.remove("is-ripple-wave");
+                    },
+                    { once: true }
+                );
+            }
+        };
+
         grid.addEventListener("click", (e) => {
             const cell = inspectCell(e.target, e);
             if (!cell) return;
             if (selectedCell) selectedCell.classList.remove("selected");
             selectedCell = cell;
             cell.classList.add("selected");
+            triggerHeatmapRipple(cell);
         });
 
         grid.addEventListener("mouseleave", () => {
@@ -973,7 +1278,7 @@
         calScroll.appendChild(calFrame);
         calBlock.appendChild(calScroll);
 
-        // Monthly Commit Cadence Bars (using --heat-0..--heat-4 tokens)
+        // Monthly Commit Cadence Bars (using --heat-0..--heat-4 tokens + staggered spring growth)
         const monthlyTotals = Array.isArray(contributions.monthlyTotals) ? contributions.monthlyTotals : [];
         if (monthlyTotals.length > 0) {
             const maxMonth = monthlyTotals.reduce((m, item) => Math.max(m, item.total), 1);
@@ -982,7 +1287,7 @@
             monthlyStrip.setAttribute("role", "group");
             monthlyStrip.setAttribute("aria-label", `Monthly commit totals for ${activeYear}`);
 
-            monthlyTotals.forEach((m) => {
+            monthlyTotals.forEach((m, monthIdx) => {
                 const barBtn = document.createElement("button");
                 barBtn.type = "button";
                 barBtn.className = "gh-month-bar-btn";
@@ -999,6 +1304,7 @@
                 fill.dataset.level = String(m.level);
                 const pct = m.total > 0 ? Math.max(14, Math.round((m.total / maxMonth) * 100)) : 8;
                 fill.style.height = `${pct}%`;
+                fill.style.setProperty("--bar-delay", `${180 + monthIdx * 38}ms`);
 
                 const lbl = document.createElement("span");
                 lbl.className = "gh-month-bar-lbl";
@@ -1165,6 +1471,8 @@
             evaluatePullDirection,
             pickActiveSection,
             computeMagneticOffset,
+            computeCardTilt,
+            computeHeatmapRipple,
             computeTooltipCoords,
         };
     }
@@ -1432,6 +1740,8 @@
 
     function boot() {
         initLookRail();
+        initKineticHero();
+        initBotanicalParallax();
         initFocusTiles();
         initProjectsSeeMore();
         initMagneticTiles();

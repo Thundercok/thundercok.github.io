@@ -312,19 +312,26 @@ html.is-theme-switching .swirl-card:nth-of-type(4) > .card-content {
     .bloom-sticker,
     .floating-petal,
     .hero-card,
+    .hero-card::after,
     .hero-title,
+    .hero-char,
     .hero-copy,
     .hero-pills,
     .hero-right,
-    .nav-link {
+    .nav-link,
+    .gh-cell.is-ripple-wave {
         animation: none !important;
     }
     .reveal-pending,
     .gh-metric-pending,
-    .gh-block-pending {
+    .gh-block-pending,
+    .gh-week-pending {
         opacity: 1 !important;
         transform: none !important;
         transition: none !important;
+    }
+    .gh-month-bar-fill {
+        transform: scaleY(1) !important;
     }
     .ambient-click-glow {
         opacity: 0 !important;
@@ -616,7 +623,8 @@ button:focus-visible {
     width: auto;
     opacity: 0.88;
     transform-origin: 50% 0%;
-    will-change: transform;
+    translate: var(--vine-parallax-x, 0px) var(--vine-parallax-y, 0px);
+    will-change: transform, translate;
 }
 
 .vine-left {
@@ -1138,14 +1146,47 @@ button:focus-visible {
 
 /* Hero centerpiece card lets the authentic Tinyant marbled gouache ribbons glow & drift vividly */
 .hero-card {
-    animation: hero-card-rise 0.68s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: hero-card-rise 0.78s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Luminous watercolor-paper entrance sheen sweeping diagonally across hero card once on arrival */
+.hero-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(
+        112deg,
+        transparent 18%,
+        rgb(255 255 255 / 0.36) 44%,
+        rgb(var(--p-lavender) / 0.24) 52%,
+        transparent 74%
+    );
+    transform: translate3d(-125%, 0, 0);
+    animation: hero-sheen-sweep 1.25s cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards;
+}
+
+@keyframes hero-sheen-sweep {
+    0% {
+        opacity: 0;
+        transform: translate3d(-115%, 0, 0);
+    }
+    25% {
+        opacity: 0.85;
+    }
+    100% {
+        opacity: 0;
+        transform: translate3d(125%, 0, 0);
+    }
 }
 
 .hero-card .card-bg-swirl::before {
     inset: -5%;
     opacity: 0.95;
     will-change: transform;
-    animation: card-swirl-breathe 14s ease-in-out infinite alternate;
+    animation: card-swirl-breathe 12s ease-in-out infinite alternate;
 }
 
 .hero-card .card-bg-swirl::after {
@@ -1158,37 +1199,82 @@ button:focus-visible {
     );
 }
 
+/* Kinetic per-letter hero headline choreography */
 .hero-title {
-    animation: hero-item-rise 0.58s cubic-bezier(0.22, 1, 0.36, 1) 70ms both;
+    animation: hero-item-rise 0.54s cubic-bezier(0.22, 1, 0.36, 1) 40ms both;
+}
+
+.hero-title.is-kinetic {
+    animation: none;
+}
+
+.hero-char {
+    display: inline-block;
+    transform-origin: 50% 82%;
+    will-change: transform, opacity;
+    animation: hero-char-spring 0.68s cubic-bezier(0.34, 1.56, 0.64, 1) var(--char-delay, 0ms) both;
+    transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), color 0.18s ease;
+    cursor: default;
+}
+
+.hero-char-space {
+    width: 0.28em;
+}
+
+.hero-char.is-char-hop {
+    animation: hero-char-hop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    color: rgb(var(--p-violet));
+}
+
+@keyframes hero-char-spring {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 26px, 0) rotate(-6deg) scale(0.76);
+    }
+    68% {
+        opacity: 1;
+        transform: translate3d(0, -4px, 0) rotate(1.5deg) scale(1.04);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    }
+}
+
+@keyframes hero-char-hop {
+    0%   { transform: translate3d(0, 0, 0) scale(1); }
+    38%  { transform: translate3d(0, -9px, 0) rotate(-5deg) scale(1.14); }
+    72%  { transform: translate3d(0, 2px, 0) rotate(2deg) scale(0.96); }
+    100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); }
 }
 
 .hero-copy {
-    animation: hero-item-rise 0.58s cubic-bezier(0.22, 1, 0.36, 1) 140ms both;
+    animation: hero-item-rise 0.64s cubic-bezier(0.22, 1, 0.36, 1) 220ms both;
 }
 
 .hero-pills {
-    animation: hero-item-rise 0.58s cubic-bezier(0.22, 1, 0.36, 1) 210ms both;
+    animation: hero-item-rise 0.64s cubic-bezier(0.22, 1, 0.36, 1) 310ms both;
 }
 
 .hero-right {
-    animation: hero-item-rise 0.62s cubic-bezier(0.22, 1, 0.36, 1) 180ms both;
+    animation: hero-item-rise 0.68s cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
 }
 
 @keyframes hero-card-rise {
     0% {
         opacity: 0;
-        transform: translate3d(0, 18px, 0) scale(0.985);
+        transform: perspective(1100px) translate3d(0, 26px, 0) rotateX(2.2deg) scale(0.975);
     }
     100% {
         opacity: 1;
-        transform: translate3d(0, 0, 0) scale(1);
+        transform: perspective(1100px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
     }
 }
 
 @keyframes hero-item-rise {
     0% {
         opacity: 0;
-        transform: translate3d(0, 12px, 0);
+        transform: translate3d(0, 16px, 0);
     }
     100% {
         opacity: 1;
@@ -1200,29 +1286,29 @@ button:focus-visible {
 .reveal-pending,
 .project-tile.reveal-pending {
     opacity: 0;
-    transform: translate3d(0, 20px, 0);
+    transform: perspective(900px) translate3d(0, 26px, 0) rotateX(-4deg) scale(0.97);
     will-change: transform, opacity;
 }
 
 .reveal-pending.is-revealed,
 .project-tile.reveal-pending.is-revealed {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: perspective(900px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
     will-change: auto;
     transition:
-        opacity 0.56s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
-        transform 0.62s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+        opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms),
+        transform 0.68s cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
 }
 
 /* Crisp tactile swap pop on hero focus badge, note, and choice tiles */
 .is-focus-pop {
-    animation: focus-swap-pop 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: focus-swap-pop 0.38s cubic-bezier(0.34, 1.45, 0.64, 1) both;
 }
 
 @keyframes focus-swap-pop {
     0% {
-        opacity: 0.35;
-        transform: translate3d(0, 7px, 0) scale(0.98);
+        opacity: 0.25;
+        transform: translate3d(0, 9px, 0) scale(0.96);
     }
     100% {
         opacity: 1;
@@ -1231,12 +1317,12 @@ button:focus-visible {
 }
 
 .choice-tile.is-tile-bounce {
-    animation: choice-tile-bounce 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    animation: choice-tile-bounce 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 @keyframes choice-tile-bounce {
-    0%   { transform: translateY(0) scale(0.95); }
-    55%  { transform: translateY(-3px) scale(1.03); }
+    0%   { transform: translateY(0) scale(0.93); }
+    52%  { transform: translateY(-4px) scale(1.045); }
     100% { transform: translateY(0) scale(1); }
 }
 
@@ -1330,19 +1416,45 @@ button:focus-visible {
         0 0 12px rgb(var(--sticker-halo) / 0.86);
 }
 
-/* Frosted translucent glass tiles letting the marbled gouache glow through */
+/* Frosted translucent glass tiles with sliding spring active pill indicator */
 .choice-tiles {
+    position: relative;
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
 }
 
+.choice-indicator {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 0;
+    border-radius: 15px;
+    border: 1.5px solid rgb(var(--p-violet) / 0.72);
+    background: rgb(var(--tile-bg) / 0.90);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow:
+        inset 0 1px 0 var(--tile-sheen),
+        0 0 0 3px rgb(var(--p-violet) / 0.16),
+        0 10px 22px -6px rgb(var(--p-shadow) / 0.18);
+    pointer-events: none;
+    will-change: transform, width, height;
+    transition:
+        transform 0.44s cubic-bezier(0.34, 1.46, 0.64, 1),
+        width 0.36s cubic-bezier(0.34, 1.46, 0.64, 1),
+        height 0.36s cubic-bezier(0.34, 1.46, 0.64, 1),
+        opacity 0.2s ease;
+}
+
 .choice-tile {
+    position: relative;
+    z-index: 1;
     appearance: none;
     height: 58px;
     border-radius: 15px;
     border: 1px solid rgb(var(--card-border) / 0.24);
-    background: rgb(var(--tile-bg) / 0.62);
+    background: rgb(var(--tile-bg) / 0.56);
     backdrop-filter: blur(8px);
     -webkit-backdrop-filter: blur(8px);
     box-shadow:
@@ -1352,12 +1464,12 @@ button:focus-visible {
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: transform 0.15s var(--ease), background-color 0.15s var(--ease), box-shadow 0.15s var(--ease), border-color 0.15s var(--ease);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s var(--ease), box-shadow 0.18s var(--ease), border-color 0.18s var(--ease);
 }
 
 .choice-tile:hover {
-    transform: translateY(-2px);
-    background: rgb(var(--tile-bg) / 0.78);
+    transform: translateY(-2.5px) scale(1.02);
+    background: rgb(var(--tile-bg) / 0.76);
     border-color: rgb(var(--p-violet) / 0.42);
 }
 
@@ -1368,6 +1480,14 @@ button:focus-visible {
         inset 0 1px 0 var(--tile-sheen),
         0 0 0 2.5px rgb(var(--p-violet) / 0.16),
         0 8px 18px -4px rgb(var(--p-shadow) / 0.14);
+}
+
+.choice-tiles.has-indicator .choice-tile.active {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
 }
 
 .tile-sticker {
@@ -1459,10 +1579,14 @@ button:focus-visible {
     --mag-x: 0px;
     --mag-y: 0px;
     --mag-lift: 0px;
+    --tilt-x: 0deg;
+    --tilt-y: 0deg;
+    --spot-x: 50%;
+    --spot-y: 50%;
     position: relative;
     isolation: isolate;
     contain: layout style;
-    background: rgb(var(--tile-bg) / 0.78);
+    background: rgb(var(--tile-bg) / 0.80);
     border: 1px solid rgb(var(--card-border) / 0.18);
     border-radius: 16px;
     box-shadow:
@@ -1472,26 +1596,57 @@ button:focus-visible {
     display: flex;
     flex-direction: column;
     gap: 8px;
+    transform-style: preserve-3d;
     backface-visibility: hidden;
-    transform: translate3d(var(--mag-x), calc(var(--mag-y) + var(--mag-lift)), 0);
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translate3d(var(--mag-x), calc(var(--mag-y) + var(--mag-lift)), 0);
+    transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Pure GPU-composited hover surface & elevation glow (opacity-only, zero repaint during magnetic glide) */
+/* Pure GPU-composited hover surface & elevation glow */
 .project-tile::before {
     content: "";
     position: absolute;
     inset: -1px;
     z-index: -1;
     border-radius: inherit;
-    border: 1px solid rgb(var(--p-violet) / 0.34);
-    background: rgb(var(--tile-bg) / 0.92);
+    border: 1px solid rgb(var(--p-violet) / 0.42);
+    background: rgb(var(--tile-bg) / 0.94);
     box-shadow:
         inset 0 1px 0 var(--tile-sheen),
-        0 10px 22px -6px rgb(var(--p-shadow) / 0.13);
+        0 18px 34px -10px rgb(var(--p-shadow) / 0.22),
+        0 0 0 1px rgb(var(--p-violet) / 0.12);
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.18s var(--ease);
+    transition: opacity 0.22s var(--ease);
+}
+
+/* Cursor-tracking watercolor spotlight & specular top-edge sheen */
+.project-tile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+        radial-gradient(
+            260px circle at var(--spot-x) var(--spot-y),
+            rgb(var(--p-lavender) / 0.28) 0%,
+            rgb(var(--p-pink) / 0.14) 38%,
+            transparent 72%
+        ),
+        radial-gradient(
+            180px ellipse at var(--spot-x) 0%,
+            rgb(255 255 255 / 0.44) 0%,
+            transparent 70%
+        );
+    opacity: 0;
+    transition: opacity 0.22s var(--ease);
+}
+
+.project-tile > * {
+    position: relative;
+    z-index: 1;
 }
 
 .project-tile:hover,
@@ -1503,7 +1658,9 @@ button:focus-visible {
 
 .project-tile:hover::before,
 .project-tile.is-magnetic::before,
-.project-tile:focus-within::before {
+.project-tile:focus-within::before,
+.project-tile:hover::after,
+.project-tile.is-magnetic::after {
     will-change: opacity;
 }
 
@@ -1512,11 +1669,13 @@ button:focus-visible {
 }
 
 .project-tile:hover {
-    --mag-lift: -2px;
+    --mag-lift: -4px;
 }
 
 .project-tile:hover::before,
-.project-tile.is-magnetic::before {
+.project-tile.is-magnetic::before,
+.project-tile:hover::after,
+.project-tile.is-magnetic::after {
     opacity: 1;
 }
 
@@ -1583,14 +1742,14 @@ button:focus-visible {
     font-size: 11.8px;
     font-weight: 700;
     color: rgb(var(--p-ink));
-    transition: background-color 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease), transform 0.14s var(--ease);
+    transition: background-color 0.14s var(--ease), color 0.14s var(--ease), border-color 0.14s var(--ease), transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .mini-pill:hover {
     background: rgb(var(--p-violet));
     border-color: rgb(var(--p-violet));
     color: rgb(var(--p-on-accent));
-    transform: translateY(-1px);
+    transform: translateY(-2px) scale(1.06);
 }
 
 /* === COLLAPSIBLE EXPERIMENTAL PROJECTS ("SEE MORE") INSIDE .project-grid === */
@@ -1600,8 +1759,8 @@ button:focus-visible {
     grid-template-rows: 0fr;
     opacity: 0;
     transition:
-        grid-template-rows 0.36s cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 0.28s var(--ease);
+        grid-template-rows 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.32s var(--ease);
 }
 
 .project-more-panel[hidden] {
@@ -1618,20 +1777,20 @@ button:focus-visible {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
-    padding: 4px 2px 6px;
+    padding: 8px 4px 10px;
 }
 
 .project-tile-exp {
     opacity: 0;
-    transform: translate3d(0, 14px, 0);
+    transform: perspective(900px) translate3d(0, 24px, 0) rotateX(-8deg) scale(0.95);
     transition:
-        opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1) var(--exp-delay, 0ms),
-        transform 0.38s cubic-bezier(0.22, 1, 0.36, 1) var(--exp-delay, 0ms);
+        opacity 0.46s cubic-bezier(0.22, 1, 0.36, 1) var(--exp-delay, 0ms),
+        transform 0.54s cubic-bezier(0.34, 1.38, 0.64, 1) var(--exp-delay, 0ms);
 }
 
 .project-more-panel.is-open .project-tile-exp {
     opacity: 1;
-    transform: translate3d(var(--mag-x), calc(var(--mag-y) + var(--mag-lift)), 0);
+    transform: perspective(900px) rotateX(var(--tilt-x)) rotateY(var(--tilt-y)) translate3d(var(--mag-x), calc(var(--mag-y) + var(--mag-lift)), 0);
 }
 
 .project-more-panel.is-open .project-tile-exp.is-magnetic {
@@ -2046,6 +2205,21 @@ button:focus-visible {
     gap: 2px;
 }
 
+/* Sweeping left-to-right column ink-wave entrance on reveal */
+.gh-week.gh-week-pending {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.88);
+    will-change: transform, opacity;
+}
+
+.gh-calendar-block.is-revealed .gh-week.gh-week-pending {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    transition:
+        opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1) var(--week-delay, 0ms),
+        transform 0.44s cubic-bezier(0.34, 1.48, 0.64, 1) var(--week-delay, 0ms);
+}
+
 .gh-cell-empty {
     width: 10.5px;
     height: 10.5px;
@@ -2059,7 +2233,7 @@ button:focus-visible {
     padding: 0;
     border-radius: 2.5px;
     cursor: pointer;
-    transition: transform 0.12s var(--ease), opacity 0.16s var(--ease);
+    transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.16s var(--ease), box-shadow 0.16s ease;
 }
 
 .gh-cell.is-dimmed {
@@ -2068,11 +2242,33 @@ button:focus-visible {
 
 .gh-cell:hover,
 .gh-cell.selected {
-    transform: scale(1.28);
+    transform: scale(1.38);
     outline: 1.8px solid rgb(var(--p-ink));
     outline-offset: 1px;
+    box-shadow: 0 3px 10px -2px rgb(var(--p-violet) / 0.42);
     opacity: 1;
     z-index: 2;
+}
+
+/* Radial shockwave ripple radiating across adjacent heatmap cells on click */
+.gh-cell.is-ripple-wave {
+    animation: gh-cell-ripple 0.56s cubic-bezier(0.34, 1.56, 0.64, 1) var(--ripple-delay, 0ms) both;
+}
+
+@keyframes gh-cell-ripple {
+    0% {
+        transform: scale(1);
+        filter: brightness(1);
+    }
+    42% {
+        transform: scale(var(--ripple-scale, 1.36)) translateY(-1.5px);
+        filter: brightness(1.22);
+        box-shadow: 0 3px 10px -1px rgb(var(--p-violet) / 0.45);
+    }
+    100% {
+        transform: scale(1);
+        filter: brightness(1);
+    }
 }
 
 .gh-cell[data-level="0"] { background: var(--heat-0); }
@@ -2102,22 +2298,22 @@ button:focus-visible {
     align-items: center;
     gap: 4px;
     cursor: pointer;
-    transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.15s var(--ease);
+    transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease), transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 .gh-month-bar-btn:hover {
-    background: rgb(var(--p-lavender) / 0.18);
-    transform: translateY(-1px);
+    background: rgb(var(--p-lavender) / 0.22);
+    transform: translateY(-2.5px) scale(1.04);
 }
 
 .gh-month-bar-btn.is-active {
-    background: rgb(var(--p-violet) / 0.14);
-    border-color: rgb(var(--p-violet) / 0.38);
+    background: rgb(var(--p-violet) / 0.16);
+    border-color: rgb(var(--p-violet) / 0.42);
 }
 
 .gh-month-bar-track {
     width: 14px;
-    height: 26px;
+    height: 28px;
     border-radius: 4px;
     background: rgb(var(--p-ink) / 0.06);
     display: flex;
@@ -2129,7 +2325,13 @@ button:focus-visible {
 .gh-month-bar-fill {
     width: 100%;
     border-radius: 3px;
-    transition: height 0.32s var(--ease);
+    transform-origin: center bottom;
+    transform: scaleY(0.06);
+    transition: transform 0.56s cubic-bezier(0.34, 1.48, 0.64, 1) var(--bar-delay, 0ms);
+}
+
+.gh-calendar-block.is-revealed .gh-month-bar-fill {
+    transform: scaleY(1);
 }
 
 .gh-month-bar-fill[data-level="0"] { background: var(--heat-0); }
