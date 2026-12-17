@@ -51,7 +51,11 @@ const pageFor = (p) => {
         <meta property="og:url" content="${esc(url)}" />
         <meta property="article:published_time" content="${esc(p.date)}" />
         <meta property="article:section" content="${esc(p.category)}" />
-        <meta name="twitter:card" content="summary" />
+        <meta property="og:image" content="https://thundercok.github.io/assets/images/card-swirl-light.jpg" />
+        <meta property="og:image:width" content="1376" />
+        <meta property="og:image:height" content="768" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:image" content="https://thundercok.github.io/assets/images/card-swirl-light.jpg" />
         <link rel="canonical" href="${esc(url)}" />
         <link rel="alternate" type="application/rss+xml" title="huy huỳnh — writing &amp; field notes" href="${SITE}/feed.xml" />
         <script type="application/ld+json">${ld}</script>
