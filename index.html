@@ -1,905 +1,158 @@
 <!doctype html>
-<html lang="en" data-look="purpl">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>huy huỳnh — blog, cs lab &amp; intelligent systems</title>
-        <meta name="description" content="Huy Huỳnh's personal blog, interactive CS lab, and research notebook — local-first models, agent harnesses, C audio DSP, formal reasoning, and optimization." />
-        <meta name="theme-color" content="#fdf7eb" />
-        <meta name="color-scheme" content="light dark" />
-        <meta property="og:title" content="huy huỳnh — blog, cs lab &amp; intelligent systems" />
-        <meta property="og:description" content="Personal blog, interactive CS lab, and research notebook on local-first models, agent harnesses, C audio DSP, and formal reasoning." />
-        <meta property="og:type" content="website" />
-        <meta property="og:url" content="https://thundercok.github.io/" />
-        <meta property="og:image" content="https://thundercok.github.io/assets/images/card-swirl-light.jpg" />
-        <meta property="og:image:width" content="1376" />
-        <meta property="og:image:height" content="768" />
-        <meta name="twitter:card" content="summary_large_image" />
-        <meta name="twitter:image" content="https://thundercok.github.io/assets/images/card-swirl-light.jpg" />
-        <link rel="canonical" href="https://thundercok.github.io/" />
-        <link rel="alternate" type="application/rss+xml" title="huy huỳnh — writing &amp; field notes" href="https://thundercok.github.io/feed.xml" />
-        <script type="application/ld+json">
-        {
-            "@context": "https://schema.org",
-            "@type": "Person",
-            "name": "Huy Huỳnh",
-            "url": "https://thundercok.github.io/",
-            "sameAs": ["https://github.com/Thundercok"],
-            "jobTitle": "Computer science student",
-            "knowsAbout": ["local-first LLMs", "agent harnesses", "combinatorial optimization", "formal reasoning", "C audio DSP"]
-        }
-        </script>
-        <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%232b1a3d'/><path d='M32 12L52 32L32 52L12 32Z' fill='none' stroke='%23b9b5f0' stroke-width='4.5'/><circle cx='32' cy='32' r='6' fill='%23ebb2d3'/></svg>" />
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>huy huỳnh</title>
+<meta name="description" content="Huy Huỳnh — cs student, local models, agent harnesses, solvers and pocket audio players." />
+<meta name="theme-color" content="#f4effa" />
+<meta name="color-scheme" content="light dark" />
+<meta property="og:title" content="huy huỳnh" />
+<meta property="og:description" content="cs student, local models, agent harnesses, solvers and pocket audio players." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://thundercok.github.io/" />
+<link rel="canonical" href="https://thundercok.github.io/" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%232a1b3d'/><path d='M32 12L52 32L32 52L12 32Z' fill='none' stroke='%23b9b5f0' stroke-width='4.5'/><circle cx='32' cy='32' r='6' fill='%23ebb2d3'/></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Gaegu:wght@400;700&display=swap" />
+<link rel="stylesheet" href="style.css" />
+<script>
+  /* theme before first paint: saved choice, else OS setting */
+  (function () {
+    var t = localStorage.getItem("theme");
+    if (t !== "day" && t !== "night") t = matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
+    document.documentElement.dataset.theme = t;
+    document.documentElement.classList.add("js");
+  })();
+</script>
+<script src="ink.js" defer></script>
+<script src="main.js" defer></script>
+</head>
+<body>
+<canvas id="ink" aria-hidden="true"></canvas>
 
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-        <link
-            href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Gaegu:wght@700&family=IBM+Plex+Mono:wght@400;500&family=Nunito:wght@600;700;800&display=swap"
-            rel="stylesheet"
-        />
-        <link rel="stylesheet" href="css/styles.css?v=19.1" />
-    </head>
-    <body>
-        <!-- GPU-ACCELERATED FLUID SILK, ISO-CONTOURS & CURL STREAMLINE FIELD -->
-        <div class="ambient-backdrop" id="ambient-backdrop" data-testid="ambient-backdrop" aria-hidden="true">
-            <canvas class="ambient-canvas" id="ambient-canvas"></canvas>
-            <canvas class="field-canvas" id="field-canvas"></canvas>
-            <div class="ambient-click-glow" id="ambient-click-glow"></div>
-            <div class="ambient-click-layer" id="ambient-click-layer"></div>
-            <div class="ambient-wash"></div>
+<!-- hand-drawn line boil: main.js re-seeds this every few frames -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="boil" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence id="boil-noise" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" />
+    <feDisplacementMap in="SourceGraphic" scale="3" />
+  </filter>
+</svg>
+
+<main>
+  <header class="title">
+    <h1 aria-label="huy">
+      <span class="ltr" data-l="h">h</span><span class="ltr" data-l="u">u</span><span class="ltr" data-l="y">y</span>
+    </h1>
+    <p class="tape">huy huỳnh · saigon ⇄ taipei</p>
+    <i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i>
+  </header>
+
+  <section class="panel" aria-label="projects">
+    <div class="bar">
+      <span class="bar-name">projects <small>by huy</small></span>
+      <div class="seg" role="group" aria-label="theme">
+        <button type="button" data-set-theme="day" aria-label="day">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></svg>
+        </button>
+        <button type="button" data-set-theme="night" aria-label="night">
+          <svg viewBox="0 0 24 24"><path d="M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10z" /></svg>
+        </button>
+      </div>
+      <div class="bar-right">
+        <button type="button" class="chip" id="sound" aria-pressed="false">♪ off</button>
+        <a class="chip" href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+      </div>
+    </div>
+
+    <!--
+      Each <li> is one sticker. To add a project, copy a block.
+      data-icon picks a doodle from main.js. The .say part is what the dialogue box says.
+    -->
+    <ul class="stickers">
+      <li class="stk" data-icon="rat">
+        <button type="button"><span class="ico"></span><span class="lbl">rat <small>building</small></span></button>
+        <div class="say">
+          <p>local-first agent harness: contextual bandit routing, parallel git worktree races, deterministic verification.</p>
+          <p class="links"><a href="https://github.com/Thundercok/recursive-agentic-tasking">code ↗</a></p>
         </div>
-
-        <!-- TOP-LEVEL COMPOSITOR LAYERS FOR THEME WAVE & CLICK RIPPLES (ABOVE CARDS) -->
-        <div class="wc-theme-wave-layer" id="wc-theme-wave-layer" aria-hidden="true"></div>
-        <div class="wc-ripple-layer" id="wc-ripple-layer" aria-hidden="true"></div>
-
-
-
-        <!-- RIGHT-EDGE VERTICAL STICKER NOTE -->
-        <div class="edge-note" aria-hidden="true">huy huỳnh · saigon &amp; taipei</div>
-
-        <!-- SLEEK STICKY CREAM HEADER (3-zone Top Bar Contract) -->
-        <header class="site-header">
-            <div class="header-inner">
-                <a href="#top" class="brand sticker-word">huy</a>
-
-                <div class="header-right">
-                    <nav class="site-nav" aria-label="Main navigation">
-                        <a href="#writing" class="nav-link" data-section="writing">writing</a>
-                        <a href="#lab" class="nav-link" data-section="lab">lab</a>
-                        <a href="#work" class="nav-link" data-section="work">work</a>
-                        <a href="#activity" class="nav-link" data-section="activity">activity</a>
-                        <a href="#about" class="nav-link" data-section="about">about</a>
-                    </nav>
-
-                    <div class="header-actions">
-                        <a
-                            href="https://github.com/Thundercok"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            class="pill-btn pill-violet"
-                        >
-                            <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">
-                                <path fill="currentColor" d="M10 2a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.35c-2.23.48-2.7-1.08-2.7-1.08-.36-.93-.89-1.18-.89-1.18-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.71 1.23 1.88.87 2.34.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.22 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.88 3.75-3.66 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 10 2Z" />
-                            </svg>
-                            <span>github</span>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <!-- FLOATING LEFT-EDGE VERTICAL 4-MODE LOOK RAIL -->
-        <aside class="look-rail" role="group" aria-label="Page look">
-            <button type="button" class="rail-btn active" data-look-set="purpl" aria-pressed="true" aria-label="Purpl look" title="purpl">
-                <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                    <circle cx="10" cy="10" r="4" fill="currentColor" />
-                </svg>
-            </button>
-            <button type="button" class="rail-btn" data-look-set="day" aria-pressed="false" aria-label="Day look" title="day">
-                <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                    <circle cx="10" cy="10" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7" />
-                    <path d="M10 2.6v1.9M10 15.5v1.9M2.6 10h1.9M15.5 10h1.9M4.8 4.8l1.3 1.3M13.9 13.9l1.3 1.3M15.2 4.8l-1.3 1.3M6.1 13.9l-1.3 1.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                </svg>
-            </button>
-            <button type="button" class="rail-btn" data-look-set="dusk" aria-pressed="false" aria-label="Dusk look" title="dusk">
-                <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                    <path d="M3.2 13.5h13.6M6 13.5a4 4 0 0 1 8 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
-                    <path d="M10 5.6v1.7M5.6 8l1.1 1.1M14.4 8l-1.1 1.1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                </svg>
-            </button>
-            <button type="button" class="rail-btn" data-look-set="night" aria-pressed="false" aria-label="Night look" title="night">
-                <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true">
-                    <path d="M14.6 12.4A5.5 5.5 0 0 1 7.6 5.4a5.7 5.7 0 1 0 7 7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-                </svg>
-            </button>
-        </aside>
-
-        <!-- FLOATING WATERCOLOR FLUID PHYSICS CONTROL PANEL -->
-        <aside class="fluid-dock" id="fluid-controls" data-no-ripple="true" aria-label="Watercolor fluid controls">
-            <div class="fluid-panel" id="fluid-panel" hidden>
-                <div class="fluid-panel-head">
-                    <span class="fluid-panel-title">field physics</span>
-                    <button type="button" class="fluid-close-btn" id="fluid-panel-close" aria-label="Close fluid panel">×</button>
-                </div>
-
-                <div class="fluid-field">
-                    <span class="fluid-label">hamiltonian regime</span>
-                    <div class="fluid-preset-grid" role="group" aria-label="Fluid simulation physics preset">
-                        <button type="button" class="fluid-preset-btn active" data-fluid-preset="silk" aria-pressed="true">laminar silk</button>
-                        <button type="button" class="fluid-preset-btn" data-fluid-preset="vortex" aria-pressed="false">kármán vortex</button>
-                        <button type="button" class="fluid-preset-btn" data-fluid-preset="wet" aria-pressed="false">capillary ink</button>
-                        <button type="button" class="fluid-preset-btn" data-fluid-preset="mist" aria-pressed="false">harmonic field</button>
-                    </div>
-                </div>
-
-                <div class="fluid-field">
-                    <div class="fluid-slider-head">
-                        <label class="fluid-label" for="fluid-speed-range">advection speed</label>
-                        <span class="fluid-speed-val" id="fluid-speed-val">1.0×</span>
-                    </div>
-                    <input
-                        type="range"
-                        id="fluid-speed-range"
-                        class="fluid-range"
-                        min="0.4"
-                        max="2.2"
-                        step="0.1"
-                        value="1.0"
-                        aria-label="Advection speed"
-                    />
-                </div>
-
-                <div class="fluid-actions">
-                    <button type="button" class="fluid-action-btn" id="fluid-splash-btn">pulse field</button>
-                    <button type="button" class="fluid-action-btn" id="fluid-clear-btn">reset</button>
-                </div>
-            </div>
-
-            <button
-                type="button"
-                class="fluid-toggle-btn"
-                id="fluid-panel-toggle"
-                aria-expanded="false"
-                aria-controls="fluid-panel"
-                title="Adjust watercolor fluid physics"
-            >
-                <svg viewBox="0 0 20 20" width="15" height="15" aria-hidden="true">
-                    <path d="M10 2.6C7.2 6.5 4.8 9.2 4.8 12.1a5.2 5.2 0 1 0 10.4 0c0-2.9-2.4-5.6-5.2-9.5Z" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" />
-                    <path d="M7.8 12.6a2.3 2.3 0 0 0 2.4 2.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-                </svg>
-                <span>fluid</span>
-            </button>
-        </aside>
-
-        <main id="top" class="page">
-            <!-- HERO CARD -->
-            <section id="hero" data-spy-section="hero" class="swirl-card hero-card" aria-label="Introduction">
-                <div class="card-content">
-                    <div class="hero-grid">
-                        <div class="hero-left">
-                            <div>
-                                <h1 class="sticker-heading hero-title">hi, i'm huy</h1>
-                                <p class="hero-copy">
-                                    dabbling in computer black magic — cs student at ton duc thang u (exchanged in taipei) shrinking language models into static browsers, racing coding agents in git worktrees, hacking pocket linux audio players in c, and testing whether models actually follow their own reasoning.
-                                </p>
-                            </div>
-                            <div class="hero-pills">
-                                <a href="#writing" class="pill-btn pill-violet" id="hero-read-latest">
-                                    <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
-                                        <path d="M3.5 4.2h11M3.5 8.8h11M3.5 13.4h7.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                                    </svg>
-                                    <span>read essays</span>
-                                </a>
-                                <a href="#lab" class="pill-btn pill-white">
-                                    <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
-                                        <path d="M6.5 3.5h5M7.5 3.5v4.2L4.2 13.4a1.3 1.3 0 0 0 1.1 2h7.4a1.3 1.3 0 0 0 1.1-2L10.5 7.7V3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-                                    </svg>
-                                    <span>cs lab</span>
-                                </a>
-                                <button type="button" class="pill-btn pill-white" id="hero-cmdk-btn" aria-label="Open quick jump command palette">
-                                    <span class="kbd-hint" aria-hidden="true">⌘K</span>
-                                    <span>jump</span>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="hero-right">
-                            <div class="hero-right-top">
-                                <div class="focus-top-label">
-                                    <span class="tiny-caps">currently obsessed with</span>
-                                    <span class="sticker-num-sm" id="focus-badge">agents</span>
-                                </div>
-
-                                <div class="choice-tiles" role="tablist" aria-label="Focus areas">
-                                    <button type="button" role="tab" class="choice-tile active" data-focus="agents" aria-selected="true">
-                                        <span class="tile-sticker">agents</span>
-                                    </button>
-                                    <button type="button" role="tab" class="choice-tile" data-focus="systems" aria-selected="false">
-                                        <span class="tile-sticker">systems</span>
-                                    </button>
-                                    <button type="button" role="tab" class="choice-tile" data-focus="reasoning" aria-selected="false">
-                                        <span class="tile-sticker">reasoning</span>
-                                    </button>
-                                </div>
-
-                                <p id="focus-note" class="focus-note" aria-live="polite">
-                                    routing tasks across coding agent CLIs via contextual bandits, parallel git worktree races, and deterministic verifiers in RAT.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- PERSONAL BLOG / WRITING SECTION -->
-            <section id="writing" data-spy-section="writing" class="swirl-card" aria-labelledby="writing-heading">
-                <div class="card-content">
-                    <div class="section-head">
-                        <div>
-                            <h2 id="writing-heading" class="sticker-heading">writing &amp; field notes</h2>
-                            <p class="section-hint" id="blog-subtitle">essays, lab logs &amp; half-baked ideas</p>
-                        </div>
-                        <button type="button" id="blog-new-btn" class="pill-btn pill-violet">
-                            <svg viewBox="0 0 18 18" width="13" height="13" aria-hidden="true">
-                                <path d="M9 3.5v11M3.5 9h11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
-                            </svg>
-                            <span>write post</span>
-                        </button>
-                    </div>
-
-                    <div class="blog-toolbar">
-                        <div class="blog-filters" role="group" aria-label="Filter essays by topic">
-                            <button type="button" class="blog-filter-btn active" data-blog-cat="all" aria-pressed="true">all</button>
-                            <button type="button" class="blog-filter-btn" data-blog-cat="reasoning" aria-pressed="false">reasoning</button>
-                            <button type="button" class="blog-filter-btn" data-blog-cat="optimization" aria-pressed="false">optimization</button>
-                            <button type="button" class="blog-filter-btn" data-blog-cat="systems" aria-pressed="false">systems</button>
-                            <button type="button" class="blog-filter-btn" data-blog-cat="notes" aria-pressed="false">notes</button>
-                        </div>
-
-                        <label class="blog-search-wrap">
-                            <span class="sr-only">Search essays</span>
-                            <svg viewBox="0 0 18 18" width="14" height="14" aria-hidden="true">
-                                <circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.6" />
-                                <path d="m12 12 3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
-                            </svg>
-                            <input
-                                type="search"
-                                id="blog-search-input"
-                                class="blog-search-input"
-                                placeholder="search essays…"
-                                autocomplete="off"
-                            />
-                        </label>
-                    </div>
-
-                    <div id="blog-list-root" class="blog-list-root" data-state="loading">
-                        <div class="blog-status" role="status" aria-live="polite">loading essays…</div>
-                    </div>
-
-                    <div id="blog-pagination" class="blog-pagination" hidden>
-                        <div class="blog-page-meta">
-                            <span id="blog-page-count" class="blog-page-count"></span>
-                            <div class="blog-page-bar" aria-hidden="true">
-                                <div id="blog-page-fill" class="blog-page-fill"></div>
-                            </div>
-                        </div>
-                        <div class="blog-page-actions">
-                            <button type="button" id="blog-load-more-btn" class="pill-btn pill-white">
-                                <span id="blog-load-more-label">load more essays</span>
-                            </button>
-                            <button type="button" id="blog-show-less-btn" class="pill-btn pill-white" hidden>
-                                show fewer
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- INTERACTIVE CS BLACK MAGIC LAB -->
-            <section id="lab" data-spy-section="lab" class="swirl-card lab-card" aria-labelledby="lab-heading">
-                <div class="card-content">
-                    <div class="section-head lab-head">
-                        <div>
-                            <h2 id="lab-heading" class="sticker-heading">cs black magic lab</h2>
-                            <p class="section-hint">interactive demos of real algorithms running inside my repos</p>
-                        </div>
-                        <div class="lab-tabs" role="tablist" aria-label="Interactive computer science demos">
-                            <button type="button" role="tab" class="lab-tab-btn active" data-lab-tab="vrptw" aria-selected="true" aria-controls="lab-panel-vrptw">vrptw solver</button>
-                            <button type="button" role="tab" class="lab-tab-btn" data-lab-tab="iching" aria-selected="false" aria-controls="lab-panel-iching">i ching z₂⁶</button>
-                            <button type="button" role="tab" class="lab-tab-btn" data-lab-tab="biquad" aria-selected="false" aria-controls="lab-panel-biquad">fixed-point eq</button>
-                        </div>
-                    </div>
-
-                    <!-- TAB 1: LIVE VRPTW ALNS + 2-OPT CANVAS -->
-                    <div class="lab-panel" id="lab-panel-vrptw" role="tabpanel" data-lab-panel="vrptw">
-                        <div class="lab-split">
-                            <div class="lab-canvas-wrap" data-no-ripple="true">
-                                <canvas id="vrptw-canvas" class="lab-canvas" width="640" height="360" aria-label="Interactive VRPTW route optimization canvas"></canvas>
-                                <span class="lab-canvas-hint">click canvas to drop a customer with a time window</span>
-                            </div>
-                            <div class="lab-sidebar">
-                                <div class="lab-blurb">
-                                    <h3 class="lab-panel-title">alns ruin-and-recreate + time-window slack</h3>
-                                    <p>Live browser toy modeled on <strong>vrptw-neural-hybrid-optimizer</strong>: clusters customers under capacity &amp; hard time windows, then minimizes fleet size first and travel distance second via ruin-and-recreate + 2-opt.</p>
-                                </div>
-                                <dl class="lab-stats">
-                                    <div class="lab-stat">
-                                        <dt>fleet</dt>
-                                        <dd id="vrptw-stat-fleet">—</dd>
-                                    </div>
-                                    <div class="lab-stat">
-                                        <dt>distance</dt>
-                                        <dd id="vrptw-stat-dist">—</dd>
-                                    </div>
-                                    <div class="lab-stat">
-                                        <dt>iters</dt>
-                                        <dd id="vrptw-stat-iter">0</dd>
-                                    </div>
-                                    <div class="lab-stat">
-                                        <dt>nodes</dt>
-                                        <dd id="vrptw-stat-nodes">0</dd>
-                                    </div>
-                                </dl>
-                                <div class="lab-controls">
-                                    <button type="button" class="pill-btn pill-violet" id="vrptw-toggle-btn">run solver</button>
-                                    <button type="button" class="pill-btn pill-white" id="vrptw-ruin-btn">ruin &amp; repair</button>
-                                    <button type="button" class="pill-btn pill-white" id="vrptw-reset-btn">new instance</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- TAB 2: I CHING 6-BIT BOOLEAN LATTICE ORACLE -->
-                    <div class="lab-panel" id="lab-panel-iching" role="tabpanel" data-lab-panel="iching" hidden>
-                        <div class="lab-split">
-                            <div class="lab-lattice-stage" data-no-ripple="true">
-                                <svg id="iching-hypercube-svg" class="lab-svg" viewBox="0 0 560 320" aria-label="6-bit Boolean hypercube projection for I Ching states"></svg>
-                                <div class="iching-legend">
-                                    <span>64 states in Z₂⁶</span>
-                                    <span aria-hidden="true">·</span>
-                                    <span id="iching-hamming-readout">hamming distance: 0</span>
-                                </div>
-                            </div>
-                            <div class="lab-sidebar">
-                                <div class="lab-blurb">
-                                    <h3 class="lab-panel-title">deterministic Z₂⁶ hexagram oracle</h3>
-                                    <p>Directly from <strong>archetype-symbolic-reasoning</strong>: click any line to flip a bit or toggle changing-line masks to compute the exact nuclear hexagram (<em>Hỗ Quái</em>) and XOR transition.</p>
-                                </div>
-                                <div class="iching-editor" id="iching-line-editor" aria-label="Hexagram bit editor"></div>
-                                <div class="iching-readouts" id="iching-readouts"></div>
-                                <div class="lab-controls">
-                                    <button type="button" class="pill-btn pill-violet" id="iching-cast-btn">cast yarrow bits</button>
-                                    <button type="button" class="pill-btn pill-white" id="iching-clear-mask-btn">clear mask</button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- TAB 3: FIXED-POINT RBJ BIQUAD PARAMETRIC EQ -->
-                    <div class="lab-panel" id="lab-panel-biquad" role="tabpanel" data-lab-panel="biquad" hidden>
-                        <div class="lab-split">
-                            <div class="lab-canvas-wrap" data-no-ripple="true">
-                                <canvas id="biquad-canvas" class="lab-canvas" width="640" height="360" aria-label="5-band RBJ biquad frequency response Bode plot"></canvas>
-                                <div class="biquad-status-row">
-                                    <span id="biquad-peak-readout" class="biquad-readout">peak: 0.0 dB · bit-exact bypass</span>
-                                    <span id="biquad-clip-warn" class="biquad-clip-warn" hidden>headroom &gt; 0 dB — lower preamp</span>
-                                </div>
-                            </div>
-                            <div class="lab-sidebar">
-                                <div class="lab-blurb">
-                                    <h3 class="lab-panel-title">5-band fixed-point RBJ biquads</h3>
-                                    <p>The exact cookbook transfer function from <strong>tempotec-v1-multitool</strong> (<code>player/src/eq.c</code>): Q28/Q30 fixed-point coefficients, bit-exact bypass when flat, and live headroom clipping guard.</p>
-                                </div>
-                                <div class="biquad-presets" role="group" aria-label="EQ presets">
-                                    <button type="button" class="mini-pill active" data-eq-preset="flat">flat</button>
-                                    <button type="button" class="mini-pill" data-eq-preset="bass">bass</button>
-                                    <button type="button" class="mini-pill" data-eq-preset="vshape">v-shape</button>
-                                    <button type="button" class="mini-pill" data-eq-preset="vocal">vocal</button>
-                                    <button type="button" class="mini-pill" data-eq-preset="warm">warm</button>
-                                </div>
-                                <div class="biquad-sliders" id="biquad-sliders"></div>
-                                <div class="biquad-q-box" id="biquad-q-readout"></div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- WORK CARD -->
-            <section id="work" data-spy-section="work" class="swirl-card" aria-labelledby="work-heading">
-                <div class="card-content">
-                    <div class="section-head">
-                        <div>
-                            <h2 id="work-heading" class="sticker-heading">systems &amp; research threads</h2>
-                            <p class="section-hint">synced with my real github repositories (@Thundercok)</p>
-                        </div>
-                    </div>
-
-                    <p class="research-intro">Everything I build orbits one stubborn habit: keep inference small, local, and inspectable, and put deterministic verifiers between probabilistic models and real-world side effects.</p>
-
-                    <div class="project-grid">
-                        <div class="thread-heading">
-                            <h3>01 · actively building</h3>
-                            <p>Local-first agent harnesses, in-browser small language models, Rust terminal clients, and pocket Linux audio hardware.</p>
-                        </div>
-                        <article class="project-tile">
-                            <div class="project-top">
-                                <h3 class="project-name">rat — recursive agentic tasking</h3>
-                                <span class="tag-note">building · dec 2026</span>
-                            </div>
-                            <p class="project-blurb">local-first agent harness with contextual bandit routing, parallel git worktree races, deterministic verification, and a terminal + web desk.</p>
-                            <div class="project-bottom">
-                                <span class="project-tech">python · bandit · worktrees</span>
-                                <div class="project-links">
-                                    <a href="https://github.com/Thundercok/recursive-agentic-tasking" target="_blank" rel="noopener noreferrer" class="project-link">code ↗</a>
-                                </div>
-                            </div>
-                        </article>
-
-                        <article class="project-tile">
-                            <div class="project-top">
-                                <h3 class="project-name">agent-p · describe to flip</h3>
-                                <span class="tag-note">building · browser slm</span>
-                            </div>
-                            <p class="project-blurb">static web PDF reader powered by in-browser SmolLM2-135M + MiniLM-L6 Int8 vectors for ~80ms semantic page flips and highlight-to-ask — zero API keys.</p>
-                            <div class="project-bottom">
-                                <span class="project-tech">typescript · smollm2 · webgpu</span>
-                                <div class="project-links">
-                                    <a href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener noreferrer" class="project-link">code ↗</a>
-                                    <a href="https://thundercok.github.io/agent-p/" target="_blank" rel="noopener noreferrer" class="project-link">try live ↗</a>
-                                </div>
-                            </div>
-                        </article>
-
-                        <article class="project-tile">
-                            <div class="project-top">
-                                <h3 class="project-name">aio messenger cli</h3>
-                                <span class="tag-note">building · rust direct mode</span>
-                            </div>
-                            <p class="project-blurb">keyboard-driven ratatui terminal client with a direct Rust Messenger connector over local JSON-lines (no Matrix required) and manual Chrome login.</p>
-                            <div class="project-bottom">
-                                <span class="project-tech">rust · ratatui · jsonl</span>
-                                <div class="project-links">
-                                    <a href="https://github.com/Thundercok/aio-messenger-cli" target="_blank" rel="noopener noreferrer" class="project-link">code ↗</a>
-                                </div>
-                            </div>
-                        </article>
-
-                        <article class="project-tile">
-                            <div class="project-top">
-                                <h3 class="project-name">tempotec v1 pocket linux lab</h3>
-                                <span class="tag-note">prototype · c + alsa</span>
-                            </div>
-                            <p class="project-blurb">root firmware lab &amp; standalone C music player (FLAC/MP3/WAV/AIFF, dual-CS43131 DAC, fixed-point zero-heap 5-band parametric EQ) for the TempoTec V1.</p>
-                            <div class="project-bottom">
-                                <span class="project-tech">c · alsa · fixed-point dsp</span>
-                                <div class="project-links">
-                                    <a href="https://github.com/Thundercok/tempotec-v1-multitool" target="_blank" rel="noopener noreferrer" class="project-link">code ↗</a>
-                                </div>
-                            </div>
-                        </article>
-
-                        <div class="thread-heading">
-                            <h3>02 · formal reasoning, optimization &amp; audits</h3>
-                            <p>Pre-registered counterfactual studies, deterministic symbolic kernels, equal-time routing reruns, and selective abstention.</p>
-                        </div>
-                        <article class="project-tile">
-                            <div class="project-top">
-                                <h3 class="project-name">archetype symbolic reasoning</h3>
-                                <span class="tag-note">research · mcp oracle</span>
-                            </div>
-                            <p class="project-blurb">deterministic Python kernels &amp; MCP server encoding I Ching (Z₂⁶ lattice), Tarot, and Lenormand to measure state accuracy and citation precision.</p>
-                            <div class="project-bottom">
-                                <span class="project-tech">python · mcp · formal logic</span>
-                                <div class="project-links">
-                                    <a href="https://github.com/Thundercok/archetype-symbolic-reasoning" target="_blank" rel="noopener noreferrer" class="project-link">code ↗</a>
-                                </div>
-                            </div>
-                        </article>
-
-                        <article class="project-tile">
-                            <div class="project-top">
-                                <h3 class="project-name">structured multi-step reasoning</h3>
-                                <span class="tag-note">kbs submitted · eacl 2027 srw</span>
-                            </div>
-                            <p class="project-blurb">pre-registered H1–H7 counterfactual trace studies &amp; SLSC state-centric reasoning on Qwen3-8B, including sealed GSM8K and GSM-Plus replications.</p>
-                            <div class="project-bottom">
-                                <span class="project-tech">mlx · qwen3 · preregistered</span>
-                                <div class="project-links">
-                                    <a href="https://github.com/Thundercok/structured-multi-step-reasoning" target="_blank" rel="noopener noreferrer" class="project-link">code ↗</a>
-                                    <a href="https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora" target="_blank" rel="noopener noreferrer" class="project-link">weights ↗</a>
-                                </div>
-                            </div>
-                        </article>
-
-                        <article class="project-tile">
-                            <div class="project-top">
-                                <h3 class="project-name">vrptw neural hybrid optimizer</h3>
-                                <span class="tag-note">frozen · under review</span>
-                            </div>
-                            <p class="project-blurb">tri-level Dueling DDQN + ALNS + HiGHS MILP solver with Numba O(1) time-slack kernels and honest 74-instance equal-time wall-clock evaluation.</p>
-                            <div class="project-bottom">
-                                <span class="project-tech">pytorch · numba · highs</span>
-                                <div class="project-links">
-                                    <a href="https://github.com/Thundercok/vrptw-neural-hybrid-optimizer" target="_blank" rel="noopener noreferrer" class="project-link">code ↗</a>
-                                    <a href="https://vrptw-research-optimization.vercel.app" target="_blank" rel="noopener noreferrer" class="project-link">demo ↗</a>
-                                </div>
-                            </div>
-                        </article>
-
-                        <article class="project-tile">
-                            <div class="project-top">
-                                <h3 class="project-name">verified document intake</h3>
-                                <span class="tag-note">frozen · vbcp-numdate</span>
-                            </div>
-                            <p class="project-blurb">deterministic Vietnamese administrative field verifiers (CCCD, MST, amount-in-words, province mergers) with explicit accept/abstain gates.</p>
-                            <div class="project-bottom">
-                                <span class="project-tech">typescript · calibration</span>
-                                <div class="project-links">
-                                    <a href="https://github.com/Thundercok/verified-document-intake" target="_blank" rel="noopener noreferrer" class="project-link">code ↗</a>
-                                </div>
-                            </div>
-                        </article>
-
-                        <div class="project-more-panel" id="experimental-projects" data-expanded="false" hidden>
-                            <div class="project-more-inner">
-                                <div class="thread-heading">
-                                    <h3>03 · optics, vision &amp; archived experiments</h3>
-                                    <p>Completed side apps, exploratory ML safety benchmarks, Swift HCI prototypes, and early scaffolds.</p>
-                                </div>
-
-                                <article class="project-tile project-tile-exp">
-                                    <div class="project-top">
-                                        <h3 class="project-name">beauty ai consultant</h3>
-                                        <span class="tag-note">completed · pwa</span>
-                                    </div>
-                                    <p class="project-blurb">100% browser-static MediaPipe + Planckian Grey-Edge + finite-layer Kubelka–Munk lipstick try-on — built to stop guessing makeup gifts.</p>
-                                    <div class="project-bottom">
-                                        <span class="project-tech">react 19 · mediapipe · optics</span>
-                                        <div class="project-links">
-                                            <a href="https://github.com/Thundercok/beauty-ai-consultant" target="_blank" rel="noopener noreferrer" class="project-link">code ↗</a>
-                                        </div>
-                                    </div>
-                                </article>
-
-                                <article class="project-tile project-tile-exp">
-                                    <div class="project-top">
-                                        <h3 class="project-name">kirkification omdp</h3>
-                                        <span class="tag-note">exploratory · diffusion</span>
-                                    </div>
-                                    <p class="project-blurb">measuring Organic Memetic Data Pollution in latent diffusion via 468-landmark Quickhull Facial Proportion Ratio and ArcFace leakage.</p>
-                                    <div class="project-bottom">
-                                        <span class="project-tech">pytorch · diffusers · mediapipe</span>
-                                        <div class="project-links">
-                                            <a href="https://github.com/Thundercok/kirkification-omdp" target="_blank" rel="noopener noreferrer" class="project-link">code ↗</a>
-                                        </div>
-                                    </div>
-                                </article>
-
-                                <article class="project-tile project-tile-exp">
-                                    <div class="project-top">
-                                        <h3 class="project-name">gestureflow</h3>
-                                        <span class="tag-note">prototype · swift</span>
-                                    </div>
-                                    <p class="project-blurb">hands-free macOS controller built on Apple Vision 21-point hand pose landmarks (Air Scroll, Spatial Zoom, Air Cursor, App Switcher).</p>
-                                    <div class="project-bottom">
-                                        <span class="project-tech">swift · apple vision</span>
-                                        <div class="project-links">
-                                            <a href="https://github.com/Thundercok/multimodal-intent-inference" target="_blank" rel="noopener noreferrer" class="project-link">code ↗</a>
-                                        </div>
-                                    </div>
-                                </article>
-
-                                <article class="project-tile project-tile-exp">
-                                    <div class="project-top">
-                                        <h3 class="project-name">agent harness &amp; music-mcp</h3>
-                                        <span class="tag-note">frozen / scaffold</span>
-                                    </div>
-                                    <p class="project-blurb">frozen Google PLE harness + 40 archived Gemma 4 SWE runs (wip-agent-harness), alongside an early MIR MCP scaffold (music-mcp).</p>
-                                    <div class="project-bottom">
-                                        <span class="project-tech">python · evals · mcp</span>
-                                        <div class="project-links">
-                                            <a href="https://github.com/Thundercok/wip-agent-harness" target="_blank" rel="noopener noreferrer" class="project-link">harness ↗</a>
-                                            <a href="https://github.com/Thundercok/music-mcp" target="_blank" rel="noopener noreferrer" class="project-link">music-mcp ↗</a>
-                                        </div>
-                                    </div>
-                                </article>
-                            </div>
-                        </div>
-
-                        <div class="project-more-bar">
-                            <button
-                                type="button"
-                                id="projects-see-more-btn"
-                                class="pill-btn pill-white project-more-btn"
-                                aria-expanded="false"
-                                aria-controls="experimental-projects"
-                            >
-                                <span class="project-more-label">see more</span>
-                                <span class="project-more-count">4 more projects</span>
-                                <svg class="project-more-chevron" viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
-                                    <path d="M4 6.2 8 10.2 12 6.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                                </svg>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- LIVE GITHUB ACTIVITY CARD -->
-            <section id="activity" data-spy-section="activity" class="swirl-card" aria-labelledby="activity-heading">
-                <div class="gh-ptr-tray" id="gh-ptr-tray" data-ptr-state="idle" aria-live="polite">
-                    <span class="gh-ptr-icon" aria-hidden="true">
-                        <svg viewBox="0 0 18 18" width="15" height="15">
-                            <path d="M9 3.5v9.5M5.2 9.6 9 13.4l3.8-3.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                        </svg>
-                    </span>
-                    <span class="gh-ptr-label" id="gh-ptr-label">pull down to refresh</span>
-                </div>
-                <div class="card-content gh-ptr-body" id="gh-ptr-body">
-                    <div class="gh-ptr-grip" id="gh-ptr-grip" aria-hidden="true">
-                        <span class="gh-ptr-grip-bar"></span>
-                        <span class="gh-ptr-grip-hint">swipe down to refresh</span>
-                    </div>
-                    <div class="section-head">
-                        <div>
-                            <h2 id="activity-heading" class="sticker-heading">github lately</h2>
-                            <p class="section-hint" id="gh-subtitle">live from @Thundercok</p>
-                        </div>
-                        <button type="button" id="gh-refresh-btn" class="pill-btn pill-white" aria-label="Refresh GitHub stats">
-                            refresh
-                        </button>
-                    </div>
-
-                    <div id="gh-activity-root" class="gh-activity" data-state="loading">
-                        <div class="gh-loading" role="status" aria-live="polite">
-                            fetching live github stats…
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- QUICK BIO CARD -->
-            <section id="about" data-spy-section="about" class="swirl-card" aria-labelledby="about-heading">
-                <div class="card-content">
-                    <div class="section-head">
-                        <div>
-                            <h2 id="about-heading" class="sticker-heading">quick bio</h2>
-                            <p class="section-hint">the short version</p>
-                        </div>
-                    </div>
-
-                    <dl class="bio-list">
-                        <div class="bio-row">
-                            <dt>school</dt>
-                            <dd>cs @ ton duc thang university (saigon) · exchange @ chinese culture university (taipei, 2026)</dd>
-                        </div>
-                        <div class="bio-row">
-                            <dt>thesis</dt>
-                            <dd>hybrid gnn + ddqn + alns for vrptw, advised by ts. hồ thị linh</dd>
-                        </div>
-                        <div class="bio-row">
-                            <dt>tools</dt>
-                            <dd>python, c, rust, typescript, swift, pytorch, mlx, numba, alsa, mediapipe, apple vision, bun</dd>
-                        </div>
-                        <div class="bio-row">
-                            <dt>bits</dt>
-                            <dd>ielts 7.5 · 2nd place itzone contest · vice lead @ vườn ươm nhà nấm · press ⌘K anytime</dd>
-                        </div>
-                    </dl>
-                </div>
-            </section>
-        </main>
-
-        <!-- FROSTED VELLUM FOOTER -->
-        <footer class="meadow-footer">
-            <div class="footer-grid">
-                <div class="footer-col-brand">
-                    <a href="#top" class="brand sticker-word">huy</a>
-                    <p class="footer-copy">
-                        <span>© 2026 huy huỳnh</span>
-                    </p>
-                </div>
-
-                <div class="footer-col">
-                    <span class="footer-label">SITE</span>
-                    <a href="#writing">writing</a>
-                    <a href="#lab">cs lab</a>
-                    <a href="#work">work</a>
-                    <a href="#activity">activity</a>
-                    <a href="#about">about</a>
-                </div>
-
-                <div class="footer-col">
-                    <span class="footer-label">FIND ME</span>
-                    <a href="mailto:cathuys69@gmail.com?subject=Hello%20Huy%20%E2%80%94%20from%20your%20blog">email</a>
-                    <a href="https://github.com/Thundercok" target="_blank" rel="noopener noreferrer">github (@Thundercok)</a>
-                    <a href="https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora" target="_blank" rel="noopener noreferrer">huggingface</a>
-                </div>
-            </div>
-        </footer>
-
-        <!-- BLOG ESSAY READER MODAL -->
-        <div
-            class="overlay-backdrop"
-            id="blog-reader-modal"
-            data-no-ripple="true"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="reader-title"
-            hidden
-        >
-            <div class="reader-sheet">
-                <div class="reader-progress-track" aria-hidden="true">
-                    <div class="reader-progress-fill" id="reader-progress-fill"></div>
-                </div>
-                <div class="reader-topbar">
-                    <div class="reader-meta-line" id="reader-meta"></div>
-                    <div class="reader-topbar-actions">
-                        <button type="button" class="mini-pill" id="reader-copy-btn">copy link</button>
-                        <button type="button" class="mini-pill reader-delete-btn" id="reader-delete-btn" hidden>delete</button>
-                        <button type="button" class="modal-close-btn" id="reader-close-btn" aria-label="Close essay">×</button>
-                    </div>
-                </div>
-                <article class="reader-scroll" id="reader-scroll">
-                    <h2 class="sticker-heading reader-title" id="reader-title"></h2>
-                    <p class="reader-summary" id="reader-summary"></p>
-                    <div class="reader-body" id="reader-body"></div>
-                    <nav class="reader-nav" aria-label="Adjacent essays">
-                        <button type="button" class="reader-nav-btn" id="reader-prev-btn" hidden></button>
-                        <button type="button" class="reader-nav-btn reader-nav-next" id="reader-next-btn" hidden></button>
-                    </nav>
-                </article>
-            </div>
+      </li>
+      <li class="stk" data-icon="book">
+        <button type="button"><span class="ico"></span><span class="lbl">agent-p <small>live</small></span></button>
+        <div class="say">
+          <p>static pdf reader running SmolLM2-135M + MiniLM-L6 in the browser. ~80ms semantic page flips, no api keys.</p>
+          <p class="links"><a href="https://github.com/Thundercok/agent-p">code ↗</a><a href="https://thundercok.github.io/agent-p/">try it ↗</a></p>
         </div>
-
-        <!-- BLOG POST COMPOSER MODAL -->
-        <div
-            class="overlay-backdrop"
-            id="blog-composer-modal"
-            data-no-ripple="true"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="composer-heading"
-            hidden
-        >
-            <div class="composer-sheet">
-                <div class="reader-topbar">
-                    <h2 class="composer-title" id="composer-heading">write a new essay</h2>
-                    <button type="button" class="modal-close-btn" id="composer-close-btn" aria-label="Close composer">×</button>
-                </div>
-                <form id="blog-composer-form" class="composer-form" novalidate>
-                    <div class="composer-row">
-                        <label class="composer-field composer-field-grow">
-                            <span>title</span>
-                            <input type="text" id="post-title-input" maxlength="140" required placeholder="What did you discover today?" />
-                        </label>
-                        <label class="composer-field composer-field-cat">
-                            <span>topic</span>
-                            <select id="post-category-input">
-                                <option value="reasoning">reasoning</option>
-                                <option value="optimization">optimization</option>
-                                <option value="systems">systems</option>
-                                <option value="notes" selected>notes</option>
-                            </select>
-                        </label>
-                    </div>
-
-                    <label class="composer-field">
-                        <span>short summary <small>(optional — auto-generated from opening paragraph)</small></span>
-                        <input type="text" id="post-summary-input" maxlength="280" placeholder="One or two sentences framing the post…" />
-                    </label>
-
-                    <div class="composer-editor-head">
-                        <span class="composer-field-label">body <small>(supports ## headings, - lists, &gt; quotes, ```code```)</small></span>
-                        <div class="composer-tabs" role="tablist" aria-label="Editor view">
-                            <button type="button" role="tab" class="composer-tab active" data-composer-tab="write" aria-selected="true">write</button>
-                            <button type="button" role="tab" class="composer-tab" data-composer-tab="preview" aria-selected="false">preview</button>
-                        </div>
-                    </div>
-
-                    <textarea
-                        id="post-body-input"
-                        class="composer-textarea"
-                        rows="10"
-                        required
-                        placeholder="Write your field notes in plain Markdown…"
-                    ></textarea>
-                    <div id="post-preview-pane" class="composer-preview reader-body" hidden></div>
-
-                    <div class="composer-footer">
-                        <span class="composer-error" id="composer-error" role="alert"></span>
-                        <div class="composer-actions">
-                            <button type="button" class="pill-btn pill-white" id="composer-cancel-btn">cancel</button>
-                            <button type="submit" class="pill-btn pill-violet" id="composer-submit-btn">publish post</button>
-                        </div>
-                    </div>
-                </form>
-            </div>
+      </li>
+      <li class="stk" data-icon="chat">
+        <button type="button"><span class="ico"></span><span class="lbl">aio cli <small>building</small></span></button>
+        <div class="say">
+          <p>keyboard-driven ratatui terminal client for Messenger, with a direct rust connector over local json-lines.</p>
+          <p class="links"><a href="https://github.com/Thundercok/aio-messenger-cli">code ↗</a></p>
         </div>
-
-        <!-- HIDDEN DOOM SHAREWARE (1993) EASTER EGG MODAL -->
-        <div
-            class="overlay-backdrop doom-backdrop"
-            id="doom-modal"
-            data-no-ripple="true"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="doom-modal-title"
-            hidden
-        >
-            <div class="doom-cabinet" id="doom-cabinet">
-                <div class="doom-topbar">
-                    <div class="doom-heading">
-                        <span class="doom-title" id="doom-modal-title">DOOM Shareware (1993)</span>
-                        <span class="doom-subtitle">E1M1 · Knee-Deep in the Dead</span>
-                    </div>
-                    <div class="doom-topbar-actions">
-                        <button type="button" class="doom-ctrl-btn" id="doom-fullscreen-btn">fullscreen</button>
-                        <button type="button" class="doom-ctrl-btn" id="doom-restart-btn">restart</button>
-                        <button type="button" class="doom-close-btn" id="doom-close-btn" aria-label="Exit DOOM">×</button>
-                    </div>
-                </div>
-
-                <div class="doom-stage" id="doom-stage">
-                    <div class="doom-viewport" id="doom-viewport"></div>
-                    <div class="doom-status" id="doom-status" role="status" aria-live="polite">
-                        <span class="doom-status-title" id="doom-status-title">booting dosbox &amp; loading doom1.wad…</span>
-                        <span class="doom-status-sub" id="doom-status-sub">fetching shareware episode 1 from /assets/doom/</span>
-                        <button type="button" class="doom-ctrl-btn" id="doom-retry-btn" hidden>retry launch</button>
-                    </div>
-                </div>
-
-                <div class="doom-controls-bar">
-                    <span><strong>Arrows / WASD</strong> move</span>
-                    <span><strong>Ctrl</strong> fire</span>
-                    <span><strong>Space</strong> use / open</span>
-                    <span><strong>Shift</strong> run</span>
-                    <span><strong>1–7</strong> weapons</span>
-                    <span><strong>Enter</strong> menu</span>
-                    <span><strong>Esc</strong> exit</span>
-                </div>
-            </div>
+      </li>
+      <li class="stk" data-icon="player">
+        <button type="button"><span class="ico"></span><span class="lbl">tempotec <small>prototype</small></span></button>
+        <div class="say">
+          <p>root firmware lab + standalone c music player for the TempoTec V1. fixed-point, zero-heap 5-band eq.</p>
+          <p class="links"><a href="https://github.com/Thundercok/tempotec-v1-multitool">code ↗</a></p>
         </div>
-
-        <!-- FUZZY COMMAND PALETTE MODAL (⌘K / /) -->
-        <div
-            class="overlay-backdrop"
-            id="cmdk-modal"
-            data-no-ripple="true"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Quick jump command palette"
-            hidden
-        >
-            <div class="cmdk-sheet">
-                <div class="cmdk-input-bar">
-                    <svg viewBox="0 0 18 18" width="16" height="16" aria-hidden="true">
-                        <circle cx="8" cy="8" r="5.2" fill="none" stroke="currentColor" stroke-width="1.65" />
-                        <path d="m12.1 12.1 3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" />
-                    </svg>
-                    <input
-                        type="search"
-                        id="cmdk-input"
-                        class="cmdk-input"
-                        placeholder="jump to an essay, repo, lab demo, theme, or type doom…"
-                        autocomplete="off"
-                        spellcheck="false"
-                    />
-                    <button type="button" class="modal-close-btn" id="cmdk-close-btn" aria-label="Close command palette">×</button>
-                </div>
-                <div class="cmdk-list" id="cmdk-list" role="listbox" aria-label="Search results"></div>
-                <div class="cmdk-footer">
-                    <span><strong>↑↓</strong> select</span>
-                    <span><strong>↵</strong> open</span>
-                    <span><strong>esc</strong> close</span>
-                </div>
-            </div>
+      </li>
+      <li class="stk" data-icon="hexagram">
+        <button type="button"><span class="ico"></span><span class="lbl">archetype <small>research</small></span></button>
+        <div class="say">
+          <p>deterministic python kernels + mcp server for I Ching (Z₂⁶ lattice), tarot and lenormand. measures state accuracy and citation precision.</p>
+          <p class="links"><a href="https://github.com/Thundercok/archetype-symbolic-reasoning">code ↗</a></p>
         </div>
+      </li>
+      <li class="stk" data-icon="steps">
+        <button type="button"><span class="ico"></span><span class="lbl">reasoning <small>eacl srw</small></span></button>
+        <div class="say">
+          <p>pre-registered counterfactual edits on Qwen3-8B reasoning traces. sealed GSM8K and GSM-Plus replications.</p>
+          <p class="links"><a href="https://github.com/Thundercok/structured-multi-step-reasoning">code ↗</a><a href="https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora">weights ↗</a></p>
+        </div>
+      </li>
+      <li class="stk" data-icon="route">
+        <button type="button"><span class="ico"></span><span class="lbl">vrptw <small>in review</small></span></button>
+        <div class="say">
+          <p>tri-level dueling DDQN + ALNS + HiGHS solver for vehicle routing with time windows. equal-time wall-clock eval on 74 instances.</p>
+          <p class="links"><a href="https://github.com/Thundercok/vrptw-neural-hybrid-optimizer">code ↗</a><a href="https://vrptw-research-optimization.vercel.app">demo ↗</a><a href="papers/VRPTW-VI.pdf">paper (vi) ↗</a></p>
+        </div>
+      </li>
+      <li class="stk" data-icon="doc">
+        <button type="button"><span class="ico"></span><span class="lbl">doc intake <small>frozen</small></span></button>
+        <div class="say">
+          <p>deterministic verifiers for vietnamese admin fields (CCCD, MST, amount-in-words) with explicit accept / abstain gates.</p>
+          <p class="links"><a href="https://github.com/Thundercok/verified-document-intake">code ↗</a></p>
+        </div>
+      </li>
+    </ul>
 
-        <script src="js/ambient.js?v=19.0" defer></script>
-        <script src="js/core.js?v=19.0" defer></script>
-        <script src="js/lab.js?v=19.0" defer></script>
-    </body>
+    <dl class="facts">
+      <div><dt>school</dt><dd>cs @ ton duc thang u, saigon</dd></div>
+      <div><dt>exchange</dt><dd>chinese culture u, taipei '26</dd></div>
+      <div><dt>tools</dt><dd>python · c · rust · ts · swift</dd></div>
+    </dl>
+  </section>
+
+  <!-- intro lines: the dialogue box steps through these, one per click -->
+  <ol class="intro" hidden>
+    <li>hi, i'm huy.</li>
+    <li>cs student at ton duc thang university in saigon, on exchange in taipei this year.</li>
+    <li>thesis: hybrid gnn + ddqn + alns for vrptw.</li>
+    <li>click a sticker to see what it is.</li>
+  </ol>
+
+  <div class="dialog" id="dialog">
+    <span class="who">huy</span>
+    <p class="line" aria-hidden="true"></p>
+    <p class="sr" aria-live="polite"></p>
+    <p class="links" id="dialog-links"></p>
+    <span class="more" aria-hidden="true">▼</span>
+  </div>
+
+  <footer>© 2026 huy huỳnh · <a href="https://github.com/Thundercok">@Thundercok</a></footer>
+</main>
+</body>
 </html>

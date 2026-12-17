@@ -1,4 +1,2 @@
 User-agent: *
 Allow: /
-
-Sitemap: https://thundercok.github.io/sitemap.xml
