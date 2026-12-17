@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>huy huỳnh — writing &amp; field notes</title>
+    <link>https://thundercok.github.io/</link>
+    <description>Essays and lab notes on local-first models, agent harnesses, C audio DSP, formal reasoning, and optimization.</description>
+    <language>en</language>
+    <lastBuildDate>Thu, 17 Dec 2026 00:00:00 GMT</lastBuildDate>
+    <atom:link href="https://thundercok.github.io/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Describe to Flip: running SmolLM2-135M + MiniLM-L6 inside a static PDF reader</title>
+      <link>https://thundercok.github.io/essays/agent-p-describe-to-flip-smollm2-in-browser/</link>
+      <guid isPermaLink="true">https://thundercok.github.io/essays/agent-p-describe-to-flip-smollm2-in-browser/</guid>
+      <pubDate>Thu, 17 Dec 2026 00:00:00 GMT</pubDate>
+      <category>systems</category>
+      <description>Rebuilding Agent-P to test how far I can shrink a language model inside a zero-backend browser PDF workbench — 80ms semantic page flips, Int8 vector caching, and live local summaries.</description>
+    </item>
+    <item>
+      <title>RAT: contextual bandit routing &amp; parallel git worktree races across CLI agents</title>
+      <link>https://thundercok.github.io/essays/rat-recursive-agentic-tasking-bandit-worktrees/</link>
+      <guid isPermaLink="true">https://thundercok.github.io/essays/rat-recursive-agentic-tasking-bandit-worktrees/</guid>
+      <pubDate>Wed, 16 Dec 2026 00:00:00 GMT</pubDate>
+      <category>systems</category>
+      <description>Splitting RAT (Recursive Agentic Tasking) into its own agent harness: learned bandit lane routing, throwaway .rat_worktrees/ execution, deterministic verification, and /check auto-fix loops.</description>
+    </item>
+    <item>
+      <title>Turning a pocket DAP into a Linux lab &amp; writing a C music player from scratch</title>
+      <link>https://thundercok.github.io/essays/tempotec-v1-pocket-linux-c-player/</link>
+      <guid isPermaLink="true">https://thundercok.github.io/essays/tempotec-v1-pocket-linux-c-player/</guid>
+      <pubDate>Tue, 15 Dec 2026 00:00:00 GMT</pubDate>
+      <category>systems</category>
+      <description>Backing up seven NAND partitions on a TempoTec Variations V1, writing a standalone C ALSA player (FLAC/MP3/WAV/AIFF), and engineering a fixed-point, zero-heap 5-band parametric EQ.</description>
+    </item>
+    <item>
+      <title>What happened when I opened the sealed GSM8K test set once</title>
+      <link>https://thundercok.github.io/essays/sealed-gsm8k-and-trace-reliance/</link>
+      <guid isPermaLink="true">https://thundercok.github.io/essays/sealed-gsm8k-and-trace-reliance/</guid>
+      <pubDate>Sat, 12 Dec 2026 00:00:00 GMT</pubDate>
+      <category>reasoning</category>
+      <description>Pre-registered counterfactual edits on Qwen3-8B in structured-multi-step-reasoning: why plain SFT makes models ignore their own steps, and why counterfactual SFT failed to replicate on GSM-Plus.</description>
+    </item>
+    <item>
+      <title>What a strict wall-clock rerun actually showed for my hybrid DDQN + ALNS VRPTW solver</title>
+      <link>https://thundercok.github.io/essays/strict-wall-clock-rerun-vrptw-ddqn-alns/</link>
+      <guid isPermaLink="true">https://thundercok.github.io/essays/strict-wall-clock-rerun-vrptw-ddqn-alns/</guid>
+      <pubDate>Wed, 09 Dec 2026 00:00:00 GMT</pubDate>
+      <category>optimization</category>
+      <description>Matching 10s, 60s, and 300s wall-clock cutoffs across 74 Solomon &amp; Homberger VRPTW instances against ALNS-Base, PyVRP-ILS, and NeuroLKH — and why reporting null intervals matters.</description>
+    </item>
+    <item>
+      <title>Kubelka–Munk lipstick physics in the browser (so I stop guessing makeup gifts)</title>
+      <link>https://thundercok.github.io/essays/kubelka-munk-makeup-optics-in-browser/</link>
+      <guid isPermaLink="true">https://thundercok.github.io/essays/kubelka-munk-makeup-optics-in-browser/</guid>
+      <pubDate>Sun, 06 Dec 2026 00:00:00 GMT</pubDate>
+      <category>systems</category>
+      <description>Building beauty-ai-consultant: 100% browser-static MediaPipe face landmarks, Planckian Grey-Edge white balance, CIELAB chromophore sampling, and finite-layer Kubelka–Munk virtual try-on.</description>
+    </item>
+    <item>
+      <title>The Kirkification Effect: measuring memetic facial drift in latent diffusion models</title>
+      <link>https://thundercok.github.io/essays/kirkification-omdp-memetic-diffusion-drift/</link>
+      <guid isPermaLink="true">https://thundercok.github.io/essays/kirkification-omdp-memetic-diffusion-drift/</guid>
+      <pubDate>Wed, 02 Dec 2026 00:00:00 GMT</pubDate>
+      <category>reasoning</category>
+      <description>Designing controlled diffusion experiments and 468-landmark Quickhull geometry in kirkification-omdp to quantify whether meme-distorted faces paired with neutral captions shift generated proportions.</description>
+    </item>
+    <item>
+      <title>Treating the I Ching as a 6-bit Boolean lattice for neuro-symbolic LLM grounding</title>
+      <link>https://thundercok.github.io/essays/iching-boolean-lattice-neuro-symbolic-mcp/</link>
+      <guid isPermaLink="true">https://thundercok.github.io/essays/iching-boolean-lattice-neuro-symbolic-mcp/</guid>
+      <pubDate>Sat, 28 Nov 2026 00:00:00 GMT</pubDate>
+      <category>reasoning</category>
+      <description>Inside archetype-symbolic-reasoning: encoding I Ching, Tarot, and Lenormand as deterministic Python kernels &amp; MCP tools to measure State Accuracy, Constraint Violation Rate, and Citation Precision.</description>
+    </item>
+    <item>
+      <title>Deterministic abstention for Vietnamese administrative forms (VBCP-NumDate)</title>
+      <link>https://thundercok.github.io/essays/verified-document-intake-abstention-gates/</link>
+      <guid isPermaLink="true">https://thundercok.github.io/essays/verified-document-intake-abstention-gates/</guid>
+      <pubDate>Thu, 19 Nov 2026 00:00:00 GMT</pubDate>
+      <category>systems</category>
+      <description>Inside verified-document-intake: deterministic verifiers for CCCD IDs, MST tax codes, Vietnamese amount-in-words consistency, province-merger mappings, and explicit accept/abstain gates.</description>
+    </item>
+    <item>
+      <title>Direct-mode Rust Messenger, air-scrolling hands, and 40 SWE-harness iterations</title>
+      <link>https://thundercok.github.io/essays/direct-mode-terminal-chats-gestureflow-and-harnesses/</link>
+      <guid isPermaLink="true">https://thundercok.github.io/essays/direct-mode-terminal-chats-gestureflow-and-harnesses/</guid>
+      <pubDate>Sun, 15 Nov 2026 00:00:00 GMT</pubDate>
+      <category>notes</category>
+      <description>Field notes across three side builds on my GitHub: ditching Matrix for a direct Rust Messenger connector in aio-messenger-cli, shipping GestureFlow, and archiving 40 Gemma 4 harness runs.</description>
+    </item>
+  </channel>
+</rss>
