@@ -7,6 +7,8 @@
     const MAX_CLICK_BLOOMS = 5;
     const MAX_SHADER_CLICKS = 6;
     const MAX_TRAIL_NODES = 12;
+    // Reduce Motion: fluid still drifts and responds to clicks, at this fraction of normal speed
+    const REDUCED_MOTION_TIME_SCALE = 0.3;
 
     const LOOK_WAVE_TINTS = {
         purpl: {
@@ -1152,7 +1154,6 @@
         }
 
         function pushShock(u, v, rgb, strength = 1.0) {
-            if (reducedMotion) return;
             shocks.push({
                 u: Math.min(0.99, Math.max(0.01, u)),
                 v: Math.min(0.99, Math.max(0.01, v)),
@@ -1164,7 +1165,6 @@
         }
 
         function pushTrail(u, v, speed, rgb) {
-            if (reducedMotion) return;
             trails.push({
                 u: Math.min(0.99, Math.max(0.01, u)),
                 v: Math.min(0.99, Math.max(0.01, v)),
@@ -1194,10 +1194,6 @@
             shocks.length = 0;
             trails.length = 0;
             if (streamlineOverlay) streamlineOverlay.reset();
-            if (renderer && reducedMotion) {
-                renderer.render(elapsedSec, pointerState, currentPalette, shocks, trails, fluidConfig);
-                frameCount += 1;
-            }
         }
 
         function setPreset(presetId, persist = true) {
@@ -1240,22 +1236,15 @@
             if (streamlineOverlay) {
                 streamlineOverlay.resize(viewportW, viewportH, window.devicePixelRatio || 1);
             }
-            if (reducedMotion) {
-                if (renderer) renderer.render(elapsedSec, pointerState, currentPalette, shocks, trails, fluidConfig);
-                if (streamlineOverlay) {
-                    streamlineOverlay.render(elapsedSec, 0.016, pointerState, currentPalette, shocks, fluidConfig, true);
-                }
-                frameCount += 1;
-            }
         }
 
         function syncTargetPalette(snapImmediately = false) {
             targetPalette = readThemePalette();
-            if (snapImmediately || reducedMotion) {
+            if (snapImmediately) {
                 currentPalette = clonePalette(targetPalette);
                 if (renderer) renderer.render(elapsedSec, pointerState, currentPalette, shocks, trails, fluidConfig);
                 if (streamlineOverlay) {
-                    streamlineOverlay.render(elapsedSec, 0.016, pointerState, currentPalette, shocks, fluidConfig, reducedMotion);
+                    streamlineOverlay.render(elapsedSec, 0.016, pointerState, currentPalette, shocks, fluidConfig, false);
                 }
                 frameCount += 1;
             }
@@ -1263,13 +1252,14 @@
 
         function tick(ts) {
             rafId = null;
-            if (!renderer || document.hidden || reducedMotion) {
+            if (!renderer || document.hidden) {
                 lastTs = 0;
                 return;
             }
 
             if (lastTs === 0) lastTs = ts;
-            const dt = Math.min(0.04, Math.max(0.004, (ts - lastTs) / 1000));
+            const timeScale = reducedMotion ? REDUCED_MOTION_TIME_SCALE : 1;
+            const dt = Math.min(0.04, Math.max(0.004, (ts - lastTs) / 1000)) * timeScale;
             lastTs = ts;
             elapsedSec += dt;
 
@@ -1311,14 +1301,6 @@
 
         function startLoop() {
             if (!renderer || document.hidden) return;
-            if (reducedMotion) {
-                renderer.render(elapsedSec, pointerState, currentPalette, shocks, trails, fluidConfig);
-                if (streamlineOverlay) {
-                    streamlineOverlay.render(elapsedSec, 0.016, pointerState, currentPalette, shocks, fluidConfig, true);
-                }
-                frameCount += 1;
-                return;
-            }
             if (rafId === null) {
                 lastTs = 0;
                 rafId = window.requestAnimationFrame(tick);
@@ -1348,12 +1330,7 @@
         if (reducedMotionQuery.addEventListener) {
             reducedMotionQuery.addEventListener("change", (e) => {
                 reducedMotion = e.matches;
-                if (reducedMotion) {
-                    stopLoop();
-                    syncTargetPalette(true);
-                } else {
-                    startLoop();
-                }
+                startLoop();
             });
         }
 
@@ -1387,7 +1364,7 @@
         resizeCanvas();
         if (renderer) {
             // Prime 14 streamline steps upfront so ribbons are immediately visible on frame 1
-            if (streamlineOverlay && !reducedMotion) {
+            if (streamlineOverlay) {
                 for (let k = 0; k < 14; k += 1) {
                     streamlineOverlay.render(elapsedSec + k * 0.016, 0.016, pointerState, currentPalette, shocks, fluidConfig, false);
                 }
