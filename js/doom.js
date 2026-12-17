@@ -1,4 +1,4 @@
-// DOOM Shareware (1993) Easter Egg — Lazy-loaded js-dos v8 + same-origin /api/doom-bundle
+// DOOM Shareware (1993) Easter Egg — Lazy-loaded js-dos v8 + same-origin static bundle
 // Triggerable via typing "iddqd", Konami Code (↑↑↓↓←→←→BA), or clicking the hidden footer ✿ button
 (() => {
     "use strict";
@@ -6,7 +6,7 @@
     const JS_DOS_JS_URL = "https://v8.js-dos.com/latest/js-dos.js";
     const JS_DOS_CSS_URL = "https://v8.js-dos.com/latest/js-dos.css";
     const JS_DOS_EMULATORS_PREFIX = "https://v8.js-dos.com/latest/emulators/";
-    const DOOM_BUNDLE_URL = "/api/doom-bundle";
+    const DOOM_BUNDLE_URL = "/assets/doom/doom-shareware.jsdos";
 
     const KONAMI_SEQ = [
         "arrowup",
@@ -170,7 +170,7 @@
             setStatus(
                 true,
                 "booting dosbox & loading doom1.wad…",
-                "downloading 1993 DOOM Shareware (Episode 1) from /api/doom-bundle",
+                "downloading 1993 DOOM Shareware (Episode 1) from /assets/doom/doom-shareware.jsdos",
                 false
             );
 
