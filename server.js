@@ -20,7 +20,6 @@ const BLOCKED_ROOT_FILES = new Set([
   '/server.js',
   '/package.json',
   '/package-lock.json',
-  '/metadata.json',
 ]);
 
 const COMPRESSIBLE_TYPES = {
