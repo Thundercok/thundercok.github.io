@@ -2499,12 +2499,25 @@
 
         async function loadPosts() {
             try {
-                const res = await fetch("/api/posts", { headers: { Accept: "application/json" } });
-                const data = await res.json();
-                if (!res.ok || !Array.isArray(data.posts)) {
-                    throw new Error("Could not load essays.");
+                let posts;
+                try {
+                    const res = await fetch("/api/posts", { headers: { Accept: "application/json" } });
+                    const data = await res.json();
+                    if (!res.ok || !Array.isArray(data.posts)) {
+                        throw new Error("Could not load essays.");
+                    }
+                    posts = data.posts;
+                } catch {
+                    // Static hosts (GitHub Pages) have no API: read the committed snapshot, read-only.
+                    const res = await fetch("data/posts.json", { headers: { Accept: "application/json" } });
+                    const list = res.ok ? await res.json() : null;
+                    if (!Array.isArray(list)) {
+                        throw new Error("Could not load essays.");
+                    }
+                    posts = list;
+                    if (newPostBtn) newPostBtn.hidden = true;
                 }
-                allPosts = data.posts;
+                allPosts = posts;
                 resetPagination();
                 renderPosts();
 

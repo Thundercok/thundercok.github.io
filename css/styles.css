@@ -59,7 +59,7 @@
     --aura-4:            rgba(248, 204, 146, 0.44);
     --canvas-grain-alpha: 0.045;
     --canvas-dark-mode:   0;
-    --card-swirl-art:    url("../src/assets/images/card_swirl_light_1796466604822.jpg");
+    --card-swirl-art:    url("../assets/images/card-swirl-light.jpg");
     --card-swirl-filter: none;
     --tile-sheen:        rgb(255 255 255 / 0.84);
     --card-inner-glow:      rgba(255, 255, 255, 0.72);
@@ -118,7 +118,7 @@
     --aura-4:            rgba(134, 226, 194, 0.48);
     --canvas-grain-alpha: 0.042;
     --canvas-dark-mode:   0;
-    --card-swirl-art:    url("../src/assets/images/card_swirl_light_1796466604822.jpg");
+    --card-swirl-art:    url("../assets/images/card-swirl-light.jpg");
     --card-swirl-filter: none;
 }
 
@@ -173,7 +173,7 @@
     --aura-4:            rgba(250, 204, 140, 0.46);
     --canvas-grain-alpha: 0.045;
     --canvas-dark-mode:   0;
-    --card-swirl-art:    url("../src/assets/images/card_swirl_light_1796466604822.jpg");
+    --card-swirl-art:    url("../assets/images/card-swirl-light.jpg");
     --card-swirl-filter: sepia(0.20) hue-rotate(326deg) saturate(1.14);
     --card-inner-glow:      rgba(255, 244, 246, 0.66);
     --card-inner-glow-soft: rgba(255, 232, 238, 0.22);
@@ -231,7 +231,7 @@
     --aura-4:            rgba(162, 124, 240, 0.42);
     --canvas-grain-alpha: 0.036;
     --canvas-dark-mode:   1;
-    --card-swirl-art:    url("../src/assets/images/card_swirl_night_1796466606432.jpg");
+    --card-swirl-art:    url("../assets/images/card-swirl-night.jpg");
     --card-swirl-filter: none;
     --tile-sheen:        rgb(255 255 255 / 0.12);
     --card-inner-glow:      rgba(208, 188, 255, 0.22);
