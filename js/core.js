@@ -10,17 +10,17 @@
     };
 
     const FOCUS_NOTES = {
-        routing: {
-            badge: "routing",
-            text: "developing learning-guided optimization methods, with DDQN + ALNS + MILP for vehicle routing.",
+        agents: {
+            badge: "agents",
+            text: "routing tasks across coding agent CLIs via contextual bandits, parallel git worktree races, and deterministic verifiers in RAT.",
         },
-        "ml-evals": {
-            badge: "ml evals",
-            text: "studying whether language models causally use their written reasoning steps, using controlled interventions and fine-tuning experiments.",
+        systems: {
+            badge: "systems",
+            text: "shrinking SmolLM2-135M + MiniLM-L6 into a static browser PDF reader, direct-mode Rust terminal chat, and fixed-point C audio DSP on a TempoTec V1.",
         },
-        local: {
-            badge: "local apps",
-            text: "building adaptive, reliable local-first systems with on-device models, evidence checks, and deterministic controls.",
+        reasoning: {
+            badge: "reasoning",
+            text: "pre-registered counterfactual trace studies on Qwen3-8B, deterministic I Ching Z₂⁶ MCP grounding, and honest equal-time VRPTW benchmarks.",
         },
     };
 
@@ -154,60 +154,6 @@
         });
     }
 
-    function initBotanicalParallax() {
-        const reducedMotion =
-            window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const vineLeft = document.querySelector(".vine-left");
-        const vineRight = document.querySelector(".vine-right");
-        if (reducedMotion || (!vineLeft && !vineRight)) return;
-
-        let targetScroll = window.scrollY || 0;
-        let curScroll = targetScroll;
-        let targetPtrX = 0;
-        let curPtrX = 0;
-        let rafId = null;
-
-        const step = () => {
-            rafId = null;
-            const ds = targetScroll - curScroll;
-            const dp = targetPtrX - curPtrX;
-            if (Math.abs(ds) < 0.25 && Math.abs(dp) < 0.02) {
-                curScroll = targetScroll;
-                curPtrX = targetPtrX;
-            } else {
-                curScroll += ds * 0.14;
-                curPtrX += dp * 0.12;
-                rafId = window.requestAnimationFrame(step);
-            }
-            const scrollShift = Math.max(-52, Math.min(52, -curScroll * 0.032));
-            if (vineLeft) {
-                vineLeft.style.setProperty("--vine-parallax-y", `${scrollShift.toFixed(1)}px`);
-                vineLeft.style.setProperty("--vine-parallax-x", `${(-curPtrX * 6).toFixed(1)}px`);
-            }
-            if (vineRight) {
-                vineRight.style.setProperty("--vine-parallax-y", `${(scrollShift * 0.78).toFixed(1)}px`);
-                vineRight.style.setProperty("--vine-parallax-x", `${(curPtrX * 6).toFixed(1)}px`);
-            }
-        };
-
-        const schedule = () => {
-            if (rafId === null) {
-                rafId = window.requestAnimationFrame(step);
-            }
-        };
-
-        window.addEventListener("scroll", () => {
-            targetScroll = window.scrollY || 0;
-            schedule();
-        }, { passive: true });
-
-        window.addEventListener("pointermove", (e) => {
-            if (e.pointerType === "touch") return;
-            const vw = Math.max(1, window.innerWidth || 1280);
-            targetPtrX = (e.clientX / vw - 0.5) * 2;
-            schedule();
-        }, { passive: true });
-    }
 
     function initFocusTiles() {
         const tilesWrap = document.querySelector(".choice-tiles");
@@ -296,8 +242,8 @@
             }
             if (countEl) {
                 countEl.textContent = willExpand
-                    ? "hide experiments"
-                    : `${expCount} experiments`;
+                    ? "hide archive"
+                    : `${expCount} more projects`;
             }
 
             if (hideTimer !== null) {
@@ -1461,6 +1407,110 @@
         return "pull";
     }
 
+    function filterBlogPosts(posts, category = "all", query = "") {
+        const list = Array.isArray(posts) ? posts : [];
+        const cat = String(category || "all").trim().toLowerCase();
+        const q = String(query || "").trim().toLowerCase();
+        return list.filter((p) => {
+            if (!p) return false;
+            if (cat && cat !== "all" && String(p.category || "").toLowerCase() !== cat) {
+                return false;
+            }
+            if (!q) return true;
+            const hay = `${p.title || ""} ${p.summary || ""} ${p.category || ""} ${p.body || ""}`.toLowerCase();
+            return hay.includes(q);
+        });
+    }
+
+    function paginateBlogPosts(posts, visibleCount = 5, pageStep = 4) {
+        const list = Array.isArray(posts) ? posts : [];
+        const total = list.length;
+        const limit = Math.max(1, Number(visibleCount) || 5);
+        const step = Math.max(1, Number(pageStep) || 4);
+        const shown = Math.min(total, limit);
+        const remaining = Math.max(0, total - shown);
+        return {
+            items: list.slice(0, shown),
+            shown,
+            total,
+            remaining,
+            nextBatch: Math.min(step, remaining),
+            hasMore: remaining > 0,
+            progressPct: total > 0 ? Math.round((shown / total) * 100) : 100,
+        };
+    }
+
+    function parseMarkdownBlocks(rawText) {
+        const lines = String(rawText || "").replace(/\r\n/g, "\n").split("\n");
+        const blocks = [];
+        let i = 0;
+
+        while (i < lines.length) {
+            const line = lines[i];
+            if (!line.trim()) {
+                i += 1;
+                continue;
+            }
+
+            if (line.trim().startsWith("```")) {
+                const lang = line.trim().slice(3).trim();
+                const codeLines = [];
+                i += 1;
+                while (i < lines.length && !lines[i].trim().startsWith("```")) {
+                    codeLines.push(lines[i]);
+                    i += 1;
+                }
+                if (i < lines.length) i += 1;
+                blocks.push({ type: "code", lang, text: codeLines.join("\n") });
+                continue;
+            }
+
+            const hMatch = line.match(/^(#{2,3})\s+(.+)$/);
+            if (hMatch) {
+                blocks.push({ type: hMatch[1].length === 2 ? "h2" : "h3", text: hMatch[2].trim() });
+                i += 1;
+                continue;
+            }
+
+            if (line.trim().startsWith(">")) {
+                const quoteLines = [];
+                while (i < lines.length && lines[i].trim().startsWith(">")) {
+                    quoteLines.push(lines[i].trim().replace(/^>\s?/, ""));
+                    i += 1;
+                }
+                blocks.push({ type: "quote", text: quoteLines.join(" ") });
+                continue;
+            }
+
+            if (/^\s*[-*]\s+/.test(line)) {
+                const items = [];
+                while (i < lines.length && /^\s*[-*]\s+/.test(lines[i])) {
+                    items.push(lines[i].replace(/^\s*[-*]\s+/, "").trim());
+                    i += 1;
+                }
+                blocks.push({ type: "list", items });
+                continue;
+            }
+
+            const paraLines = [];
+            while (
+                i < lines.length &&
+                lines[i].trim() &&
+                !lines[i].trim().startsWith("```") &&
+                !lines[i].trim().startsWith(">") &&
+                !/^(#{2,3})\s+/.test(lines[i]) &&
+                !/^\s*[-*]\s+/.test(lines[i])
+            ) {
+                paraLines.push(lines[i].trim());
+                i += 1;
+            }
+            if (paraLines.length > 0) {
+                blocks.push({ type: "p", text: paraLines.join(" ") });
+            }
+        }
+        return blocks;
+    }
+
     // Export pure helpers when imported in Node unit tests
     if (typeof module !== "undefined" && module.exports) {
         module.exports = {
@@ -1474,6 +1524,9 @@
             computeCardTilt,
             computeHeatmapRipple,
             computeTooltipCoords,
+            filterBlogPosts,
+            paginateBlogPosts,
+            parseMarkdownBlocks,
         };
     }
 
@@ -1674,8 +1727,8 @@
 
         targets.forEach((el) => {
             const rect = el.getBoundingClientRect();
-            // Never hide content already visible in the initial viewport
-            if (rect.top < vh * 0.94) return;
+            // Never hide content already visible in or above the initial viewport
+            if (rect.top < vh * 0.96) return;
 
             let siblingIdx = 0;
             if (el.classList.contains("project-tile") || el.classList.contains("bio-row")) {
@@ -1684,7 +1737,7 @@
                     : [];
                 siblingIdx = Math.max(0, siblings.indexOf(el)) % 4;
             }
-            el.style.setProperty("--reveal-delay", `${siblingIdx * 55}ms`);
+            el.style.setProperty("--reveal-delay", `${siblingIdx * 45}ms`);
             el.classList.add("reveal-pending");
             toObserve.push(el);
         });
@@ -1693,18 +1746,24 @@
 
         const pendingSet = new Set(toObserve);
 
+        const cleanupListeners = () => {
+            window.removeEventListener("scroll", onViewportCheck);
+            window.removeEventListener("resize", onViewportCheck);
+            window.removeEventListener("hashchange", onViewportCheck);
+        };
+
         const revealEl = (el) => {
             if (!pendingSet.has(el)) return;
             pendingSet.delete(el);
             el.classList.add("is-revealed");
             observer.unobserve(el);
-            // Clean up reveal classes after transition so magnetic tile transforms have full priority
+            // Clean up reveal classes after transition so interactive transforms stay clean
             window.setTimeout(() => {
                 el.classList.remove("reveal-pending", "is-revealed");
                 el.style.removeProperty("--reveal-delay");
-            }, 900);
+            }, 720);
             if (pendingSet.size === 0) {
-                window.removeEventListener("scroll", onScrollFallback);
+                cleanupListeners();
             }
         };
 
@@ -1712,37 +1771,765 @@
             (entries) => {
                 for (let i = 0; i < entries.length; i++) {
                     const entry = entries[i];
-                    if (entry.isIntersecting) {
+                    if (entry.isIntersecting || entry.boundingClientRect.top < (window.innerHeight || 900) + 140) {
                         revealEl(entry.target);
                     }
                 }
             },
             {
                 root: null,
-                rootMargin: "0px 0px 60px 0px",
+                rootMargin: "140px 0px 180px 0px",
                 threshold: 0.01,
             }
         );
 
-        const onScrollFallback = () => {
+        const onViewportCheck = () => {
             const viewH = window.innerHeight || 900;
             pendingSet.forEach((el) => {
                 const rect = el.getBoundingClientRect();
-                if (rect.top < viewH + 40 && rect.bottom > 0) {
+                // Reveal anything inside OR already scrolled above the viewport
+                if (rect.top < viewH + 180) {
                     revealEl(el);
                 }
             });
         };
 
         toObserve.forEach((el) => observer.observe(el));
-        window.addEventListener("scroll", onScrollFallback, { passive: true });
+        window.addEventListener("scroll", onViewportCheck, { passive: true });
+        window.addEventListener("resize", onViewportCheck, { passive: true });
+        window.addEventListener("hashchange", onViewportCheck, { passive: true });
+        window.requestAnimationFrame(onViewportCheck);
+    }
+
+    function initFluidControls() {
+        const dock = document.getElementById("fluid-controls");
+        const panel = document.getElementById("fluid-panel");
+        const toggleBtn = document.getElementById("fluid-panel-toggle");
+        const closeBtn = document.getElementById("fluid-panel-close");
+        const presetBtns = Array.from(document.querySelectorAll("[data-fluid-preset]"));
+        const speedRange = document.getElementById("fluid-speed-range");
+        const speedVal = document.getElementById("fluid-speed-val");
+        const splashBtn = document.getElementById("fluid-splash-btn");
+        const clearBtn = document.getElementById("fluid-clear-btn");
+
+        if (!dock || !panel || !toggleBtn) return;
+
+        let panelOpen = false;
+
+        function syncUiFromEngine() {
+            const cfg =
+                window.AmbientBackdrop && typeof window.AmbientBackdrop.getFluidConfig === "function"
+                    ? window.AmbientBackdrop.getFluidConfig()
+                    : { preset: "silk", mixSpeed: 1.0 };
+
+            presetBtns.forEach((btn) => {
+                const isActive = btn.getAttribute("data-fluid-preset") === cfg.preset;
+                btn.classList.toggle("active", isActive);
+                btn.setAttribute("aria-pressed", isActive ? "true" : "false");
+            });
+
+            if (speedRange) {
+                speedRange.value = String(cfg.mixSpeed);
+            }
+            if (speedVal) {
+                speedVal.textContent = `${Number(cfg.mixSpeed).toFixed(1)}×`;
+            }
+        }
+
+        function setPanelOpen(nextOpen) {
+            panelOpen = Boolean(nextOpen);
+            toggleBtn.setAttribute("aria-expanded", panelOpen ? "true" : "false");
+            toggleBtn.classList.toggle("is-active", panelOpen);
+            if (panelOpen) {
+                syncUiFromEngine();
+                panel.hidden = false;
+                window.requestAnimationFrame(() => {
+                    panel.classList.add("is-open");
+                });
+            } else {
+                panel.classList.remove("is-open");
+                window.setTimeout(() => {
+                    if (!panelOpen) panel.hidden = true;
+                }, 200);
+            }
+        }
+
+        toggleBtn.addEventListener("click", () => {
+            setPanelOpen(!panelOpen);
+        });
+
+        if (closeBtn) {
+            closeBtn.addEventListener("click", () => setPanelOpen(false));
+        }
+
+        document.addEventListener("pointerdown", (e) => {
+            if (panelOpen && !dock.contains(e.target)) {
+                setPanelOpen(false);
+            }
+        });
+
+        window.addEventListener("keydown", (e) => {
+            if (panelOpen && e.key === "Escape") {
+                setPanelOpen(false);
+                toggleBtn.focus();
+            }
+        });
+
+        presetBtns.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const presetId = btn.getAttribute("data-fluid-preset") || "silk";
+                if (window.AmbientBackdrop && typeof window.AmbientBackdrop.setPreset === "function") {
+                    window.AmbientBackdrop.setPreset(presetId, true);
+                    if (typeof window.AmbientBackdrop.splashNow === "function") {
+                        window.AmbientBackdrop.splashNow();
+                    }
+                }
+                syncUiFromEngine();
+            });
+        });
+
+        if (speedRange) {
+            const onSpeedChange = () => {
+                const val = parseFloat(speedRange.value);
+                if (window.AmbientBackdrop && typeof window.AmbientBackdrop.setMixSpeed === "function") {
+                    const updated = window.AmbientBackdrop.setMixSpeed(val, true);
+                    if (speedVal) speedVal.textContent = `${Number(updated.mixSpeed).toFixed(1)}×`;
+                } else if (speedVal && Number.isFinite(val)) {
+                    speedVal.textContent = `${val.toFixed(1)}×`;
+                }
+            };
+            speedRange.addEventListener("input", onSpeedChange);
+            speedRange.addEventListener("change", onSpeedChange);
+        }
+
+        if (splashBtn) {
+            splashBtn.addEventListener("click", () => {
+                if (window.AmbientBackdrop && typeof window.AmbientBackdrop.splashNow === "function") {
+                    window.AmbientBackdrop.splashNow();
+                }
+            });
+        }
+
+        if (clearBtn) {
+            clearBtn.addEventListener("click", () => {
+                if (window.AmbientBackdrop && typeof window.AmbientBackdrop.clearFluid === "function") {
+                    window.AmbientBackdrop.clearFluid();
+                }
+            });
+        }
+
+        syncUiFromEngine();
+    }
+
+    function appendInlineMarkdown(parent, text) {
+        const pattern = /(\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g;
+        let lastIdx = 0;
+        let match;
+        while ((match = pattern.exec(text)) !== null) {
+            if (match.index > lastIdx) {
+                parent.appendChild(document.createTextNode(text.slice(lastIdx, match.index)));
+            }
+            const token = match[0];
+            if (token.startsWith("**") && token.endsWith("**")) {
+                const strong = document.createElement("strong");
+                strong.textContent = token.slice(2, -2);
+                parent.appendChild(strong);
+            } else if (token.startsWith("*") && token.endsWith("*")) {
+                const em = document.createElement("em");
+                em.textContent = token.slice(1, -1);
+                parent.appendChild(em);
+            } else if (token.startsWith("`") && token.endsWith("`")) {
+                const code = document.createElement("code");
+                code.textContent = token.slice(1, -1);
+                parent.appendChild(code);
+            }
+            lastIdx = match.index + token.length;
+        }
+        if (lastIdx < text.length) {
+            parent.appendChild(document.createTextNode(text.slice(lastIdx)));
+        }
+    }
+
+    function renderMarkdownInto(container, markdown) {
+        container.textContent = "";
+        const blocks = parseMarkdownBlocks(markdown);
+        blocks.forEach((block) => {
+            if (block.type === "h2" || block.type === "h3") {
+                const el = document.createElement(block.type);
+                appendInlineMarkdown(el, block.text);
+                container.appendChild(el);
+            } else if (block.type === "quote") {
+                const bq = document.createElement("blockquote");
+                const p = document.createElement("p");
+                appendInlineMarkdown(p, block.text);
+                bq.appendChild(p);
+                container.appendChild(bq);
+            } else if (block.type === "code") {
+                const pre = document.createElement("pre");
+                const code = document.createElement("code");
+                code.textContent = block.text;
+                pre.appendChild(code);
+                container.appendChild(pre);
+            } else if (block.type === "list") {
+                const ul = document.createElement("ul");
+                block.items.forEach((item) => {
+                    const li = document.createElement("li");
+                    appendInlineMarkdown(li, item);
+                    ul.appendChild(li);
+                });
+                container.appendChild(ul);
+            } else if (block.type === "p") {
+                const p = document.createElement("p");
+                appendInlineMarkdown(p, block.text);
+                container.appendChild(p);
+            }
+        });
+    }
+
+    function initBlog() {
+        const listRoot = document.getElementById("blog-list-root");
+        const subtitleEl = document.getElementById("blog-subtitle");
+        const filterBtns = Array.from(document.querySelectorAll(".blog-filter-btn[data-blog-cat]"));
+        const searchInput = document.getElementById("blog-search-input");
+        const newPostBtn = document.getElementById("blog-new-btn");
+
+        const readerModal = document.getElementById("blog-reader-modal");
+        const readerScroll = document.getElementById("reader-scroll");
+        const readerProgress = document.getElementById("reader-progress-fill");
+        const readerMeta = document.getElementById("reader-meta");
+        const readerTitle = document.getElementById("reader-title");
+        const readerSummary = document.getElementById("reader-summary");
+        const readerBody = document.getElementById("reader-body");
+        const readerCloseBtn = document.getElementById("reader-close-btn");
+        const readerCopyBtn = document.getElementById("reader-copy-btn");
+        const readerDeleteBtn = document.getElementById("reader-delete-btn");
+        const readerPrevBtn = document.getElementById("reader-prev-btn");
+        const readerNextBtn = document.getElementById("reader-next-btn");
+
+        const composerModal = document.getElementById("blog-composer-modal");
+        const composerForm = document.getElementById("blog-composer-form");
+        const composerCloseBtn = document.getElementById("composer-close-btn");
+        const composerCancelBtn = document.getElementById("composer-cancel-btn");
+        const composerSubmitBtn = document.getElementById("composer-submit-btn");
+        const composerError = document.getElementById("composer-error");
+        const composerTabs = Array.from(document.querySelectorAll(".composer-tab[data-composer-tab]"));
+        const titleInput = document.getElementById("post-title-input");
+        const catInput = document.getElementById("post-category-input");
+        const summaryInput = document.getElementById("post-summary-input");
+        const bodyInput = document.getElementById("post-body-input");
+        const previewPane = document.getElementById("post-preview-pane");
+
+        const paginationEl = document.getElementById("blog-pagination");
+        const pageCountEl = document.getElementById("blog-page-count");
+        const pageFillEl = document.getElementById("blog-page-fill");
+        const loadMoreBtn = document.getElementById("blog-load-more-btn");
+        const loadMoreLabel = document.getElementById("blog-load-more-label");
+        const showLessBtn = document.getElementById("blog-show-less-btn");
+
+        if (!listRoot) return;
+
+        const INITIAL_DEFAULT_COUNT = 5;
+        const INITIAL_FILTERED_COUNT = 4;
+        const PAGE_STEP = 4;
+
+        let allPosts = [];
+        let activeCategory = "all";
+        let searchQuery = "";
+        let visibleCount = INITIAL_DEFAULT_COUNT;
+        let lastRenderedCount = 0;
+        let activeSlug = null;
+        let readerOpen = false;
+        let composerOpen = false;
+
+        function getInitialPageSize() {
+            return activeCategory === "all" && !searchQuery.trim()
+                ? INITIAL_DEFAULT_COUNT
+                : INITIAL_FILTERED_COUNT;
+        }
+
+        function resetPagination() {
+            visibleCount = getInitialPageSize();
+            lastRenderedCount = 0;
+        }
+
+        function buildMetaLine(post) {
+            const parts = [
+                post.category || "notes",
+                formatIsoDate(post.date),
+                `${post.readMinutes || 3} min read`,
+            ].filter(Boolean);
+            return parts.join(" · ");
+        }
+
+        function attachCardTilt(cardEl) {
+            const reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            const finePointer = window.matchMedia && window.matchMedia("(pointer: fine)").matches;
+            if (reducedMotion || !finePointer) return;
+
+            cardEl.addEventListener("pointermove", (e) => {
+                if (e.pointerType === "touch") return;
+                const rect = cardEl.getBoundingClientRect();
+                const tilt = computeCardTilt(e.clientX, e.clientY, rect, 4.5);
+                cardEl.style.setProperty("--tilt-x", `${tilt.rotateX}deg`);
+                cardEl.style.setProperty("--tilt-y", `${tilt.rotateY}deg`);
+                cardEl.style.setProperty("--spot-x", `${tilt.spotX}%`);
+                cardEl.style.setProperty("--spot-y", `${tilt.spotY}%`);
+            }, { passive: true });
+
+            cardEl.addEventListener("pointerleave", () => {
+                cardEl.style.setProperty("--tilt-x", "0deg");
+                cardEl.style.setProperty("--tilt-y", "0deg");
+            }, { passive: true });
+        }
+
+        function renderPosts() {
+            const filtered = filterBlogPosts(allPosts, activeCategory, searchQuery);
+            listRoot.textContent = "";
+            listRoot.dataset.state = "loaded";
+
+            if (subtitleEl) {
+                const count = allPosts.length;
+                subtitleEl.textContent = `${count} essay${count === 1 ? "" : "s"} & lab notes · click any post to read`;
+            }
+
+            if (filtered.length === 0) {
+                if (paginationEl) paginationEl.hidden = true;
+                const empty = document.createElement("div");
+                empty.className = "blog-empty";
+                const msg = document.createElement("p");
+                msg.textContent = "No essays match that filter yet.";
+                const resetBtn = document.createElement("button");
+                resetBtn.type = "button";
+                resetBtn.className = "pill-btn pill-white";
+                resetBtn.textContent = "show all essays";
+                resetBtn.addEventListener("click", () => {
+                    activeCategory = "all";
+                    searchQuery = "";
+                    if (searchInput) searchInput.value = "";
+                    filterBtns.forEach((b) => {
+                        const isAll = b.getAttribute("data-blog-cat") === "all";
+                        b.classList.toggle("active", isAll);
+                        b.setAttribute("aria-pressed", isAll ? "true" : "false");
+                    });
+                    resetPagination();
+                    renderPosts();
+                });
+                empty.append(msg, resetBtn);
+                listRoot.appendChild(empty);
+                return;
+            }
+
+            const showFeatured = activeCategory === "all" && !searchQuery.trim() && filtered.length > 0;
+            const page = paginateBlogPosts(filtered, visibleCount, PAGE_STEP);
+            const grid = document.createElement("div");
+            grid.className = "blog-grid";
+
+            page.items.forEach((post, idx) => {
+                const isLead = showFeatured && idx === 0;
+                const card = document.createElement("article");
+                card.className = isLead ? "blog-card blog-card-featured" : "blog-card";
+                if (lastRenderedCount > 0 && idx >= lastRenderedCount) {
+                    card.classList.add("is-newly-loaded");
+                    card.style.setProperty("--reveal-delay", `${(idx - lastRenderedCount) * 45}ms`);
+                }
+                card.dataset.postSlug = post.slug;
+
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "blog-card-trigger";
+                btn.setAttribute("aria-label", `Read essay: ${post.title}`);
+
+                const meta = document.createElement("div");
+                meta.className = "blog-card-meta";
+                meta.textContent = buildMetaLine(post);
+
+                const heading = document.createElement("h3");
+                heading.className = "blog-card-title";
+                heading.textContent = post.title;
+
+                const excerpt = document.createElement("p");
+                excerpt.className = "blog-card-summary";
+                excerpt.textContent = post.summary;
+
+                const foot = document.createElement("div");
+                foot.className = "blog-card-foot";
+                const readCta = document.createElement("span");
+                readCta.className = "blog-read-cta";
+                readCta.textContent = isLead ? "read featured essay →" : "read essay →";
+                foot.appendChild(readCta);
+
+                btn.append(meta, heading, excerpt, foot);
+                btn.addEventListener("click", () => openReader(post.slug));
+                card.appendChild(btn);
+                attachCardTilt(card);
+                grid.appendChild(card);
+            });
+
+            listRoot.appendChild(grid);
+            lastRenderedCount = page.shown;
+
+            // Update responsive pagination / load-more bar
+            const baseSize = getInitialPageSize();
+            if (paginationEl) {
+                const showBar = page.total > baseSize;
+                paginationEl.hidden = !showBar;
+                if (showBar) {
+                    if (pageCountEl) {
+                        pageCountEl.textContent = `showing ${page.shown} of ${page.total} essays`;
+                    }
+                    if (pageFillEl) {
+                        pageFillEl.style.transform = `scaleX(${(page.progressPct / 100).toFixed(4)})`;
+                    }
+                    if (loadMoreBtn) {
+                        loadMoreBtn.hidden = !page.hasMore;
+                    }
+                    if (loadMoreLabel && page.hasMore) {
+                        loadMoreLabel.textContent = `load ${page.nextBatch} more essay${page.nextBatch === 1 ? "" : "s"}`;
+                    }
+                    if (showLessBtn) {
+                        showLessBtn.hidden = page.shown <= baseSize;
+                    }
+                }
+            }
+        }
+
+        function updateReaderProgress() {
+            if (!readerScroll || !readerProgress) return;
+            const maxScroll = Math.max(1, readerScroll.scrollHeight - readerScroll.clientHeight);
+            const pct = Math.min(100, Math.max(0, (readerScroll.scrollTop / maxScroll) * 100));
+            readerProgress.style.transform = `scaleX(${(pct / 100).toFixed(4)})`;
+        }
+
+        function openReader(slug, pushHash = true) {
+            const idx = allPosts.findIndex((p) => p.slug === slug);
+            if (idx === -1 || !readerModal) return;
+            const post = allPosts[idx];
+            activeSlug = post.slug;
+
+            if (readerMeta) readerMeta.textContent = buildMetaLine(post);
+            if (readerTitle) readerTitle.textContent = post.title;
+            if (readerSummary) readerSummary.textContent = post.summary;
+            if (readerBody) renderMarkdownInto(readerBody, post.body);
+
+            if (readerDeleteBtn) {
+                readerDeleteBtn.hidden = Boolean(post.builtin);
+            }
+            if (readerCopyBtn) {
+                readerCopyBtn.textContent = "copy link";
+            }
+
+            const prevPost = idx > 0 ? allPosts[idx - 1] : null;
+            const nextPost = idx < allPosts.length - 1 ? allPosts[idx + 1] : null;
+            if (readerPrevBtn) {
+                if (prevPost) {
+                    readerPrevBtn.hidden = false;
+                    readerPrevBtn.textContent = `← ${prevPost.title}`;
+                    readerPrevBtn.onclick = () => openReader(prevPost.slug);
+                } else {
+                    readerPrevBtn.hidden = true;
+                    readerPrevBtn.onclick = null;
+                }
+            }
+            if (readerNextBtn) {
+                if (nextPost) {
+                    readerNextBtn.hidden = false;
+                    readerNextBtn.textContent = `${nextPost.title} →`;
+                    readerNextBtn.onclick = () => openReader(nextPost.slug);
+                } else {
+                    readerNextBtn.hidden = true;
+                    readerNextBtn.onclick = null;
+                }
+            }
+
+            readerOpen = true;
+            readerModal.hidden = false;
+            document.body.classList.add("has-modal-open");
+            if (readerScroll) readerScroll.scrollTop = 0;
+            updateReaderProgress();
+
+            window.requestAnimationFrame(() => {
+                readerModal.classList.add("is-open");
+            });
+
+            if (pushHash) {
+                try {
+                    window.history.replaceState(null, "", `#post/${encodeURIComponent(post.slug)}`);
+                } catch {
+                    // ignore history errors in sandboxed frames
+                }
+            }
+        }
+
+        function closeReader() {
+            if (!readerOpen || !readerModal) return;
+            readerOpen = false;
+            activeSlug = null;
+            readerModal.classList.remove("is-open");
+            document.body.classList.remove("has-modal-open");
+            window.setTimeout(() => {
+                if (!readerOpen) readerModal.hidden = true;
+            }, 220);
+            if (window.location.hash.startsWith("#post/")) {
+                try {
+                    window.history.replaceState(null, "", "#writing");
+                } catch {
+                    // ignore
+                }
+            }
+        }
+
+        function setComposerTab(tab) {
+            const isPreview = tab === "preview";
+            composerTabs.forEach((btn) => {
+                const active = btn.getAttribute("data-composer-tab") === tab;
+                btn.classList.toggle("active", active);
+                btn.setAttribute("aria-selected", active ? "true" : "false");
+            });
+            if (bodyInput) bodyInput.hidden = isPreview;
+            if (previewPane) {
+                previewPane.hidden = !isPreview;
+                if (isPreview) {
+                    const draft = bodyInput ? bodyInput.value.trim() : "";
+                    if (draft) {
+                        renderMarkdownInto(previewPane, draft);
+                    } else {
+                        previewPane.textContent = "Start writing to preview your essay here.";
+                    }
+                }
+            }
+        }
+
+        function openComposer() {
+            if (!composerModal) return;
+            composerOpen = true;
+            if (composerError) composerError.textContent = "";
+            setComposerTab("write");
+            composerModal.hidden = false;
+            document.body.classList.add("has-modal-open");
+            window.requestAnimationFrame(() => {
+                composerModal.classList.add("is-open");
+                if (titleInput) titleInput.focus();
+            });
+        }
+
+        function closeComposer() {
+            if (!composerOpen || !composerModal) return;
+            composerOpen = false;
+            composerModal.classList.remove("is-open");
+            document.body.classList.remove("has-modal-open");
+            window.setTimeout(() => {
+                if (!composerOpen) composerModal.hidden = true;
+            }, 220);
+        }
+
+        if (readerScroll) {
+            readerScroll.addEventListener("scroll", updateReaderProgress, { passive: true });
+        }
+        if (readerCloseBtn) {
+            readerCloseBtn.addEventListener("click", closeReader);
+        }
+        if (readerModal) {
+            readerModal.addEventListener("click", (e) => {
+                if (e.target === readerModal) closeReader();
+            });
+        }
+        if (readerCopyBtn) {
+            readerCopyBtn.addEventListener("click", () => {
+                if (!activeSlug) return;
+                const url = `${window.location.origin}${window.location.pathname}#post/${encodeURIComponent(activeSlug)}`;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(url).then(() => {
+                        readerCopyBtn.textContent = "copied!";
+                        window.setTimeout(() => {
+                            readerCopyBtn.textContent = "copy link";
+                        }, 1500);
+                    }).catch(() => {});
+                }
+            });
+        }
+        if (readerDeleteBtn) {
+            readerDeleteBtn.addEventListener("click", async () => {
+                if (!activeSlug) return;
+                const slugToDelete = activeSlug;
+                readerDeleteBtn.disabled = true;
+                try {
+                    const res = await fetch(`/api/posts/${encodeURIComponent(slugToDelete)}`, {
+                        method: "DELETE",
+                    });
+                    if (res.ok) {
+                        allPosts = allPosts.filter((p) => p.slug !== slugToDelete);
+                        closeReader();
+                        renderPosts();
+                    }
+                } finally {
+                    readerDeleteBtn.disabled = false;
+                }
+            });
+        }
+
+        if (newPostBtn) {
+            newPostBtn.addEventListener("click", openComposer);
+        }
+        if (composerCloseBtn) {
+            composerCloseBtn.addEventListener("click", closeComposer);
+        }
+        if (composerCancelBtn) {
+            composerCancelBtn.addEventListener("click", closeComposer);
+        }
+        if (composerModal) {
+            composerModal.addEventListener("click", (e) => {
+                if (e.target === composerModal) closeComposer();
+            });
+        }
+        composerTabs.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                setComposerTab(btn.getAttribute("data-composer-tab") || "write");
+            });
+        });
+
+        if (composerForm) {
+            composerForm.addEventListener("submit", async (e) => {
+                e.preventDefault();
+                if (composerError) composerError.textContent = "";
+                const payload = {
+                    title: titleInput ? titleInput.value.trim() : "",
+                    category: catInput ? catInput.value : "notes",
+                    summary: summaryInput ? summaryInput.value.trim() : "",
+                    body: bodyInput ? bodyInput.value.trim() : "",
+                };
+                if (payload.title.length < 3) {
+                    if (composerError) composerError.textContent = "Give your essay a title (at least 3 characters).";
+                    return;
+                }
+                if (payload.body.length < 15) {
+                    if (composerError) composerError.textContent = "Write a little more body text before publishing.";
+                    return;
+                }
+
+                if (composerSubmitBtn) {
+                    composerSubmitBtn.disabled = true;
+                    composerSubmitBtn.textContent = "publishing…";
+                }
+                try {
+                    const res = await fetch("/api/posts", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json", Accept: "application/json" },
+                        body: JSON.stringify(payload),
+                    });
+                    const data = await res.json();
+                    if (!res.ok || data.error) {
+                        throw new Error(data.error || `HTTP ${res.status}`);
+                    }
+                    allPosts = [data.post, ...allPosts];
+                    if (composerForm) composerForm.reset();
+                    closeComposer();
+                    activeCategory = "all";
+                    searchQuery = "";
+                    if (searchInput) searchInput.value = "";
+                    filterBtns.forEach((b) => {
+                        const isAll = b.getAttribute("data-blog-cat") === "all";
+                        b.classList.toggle("active", isAll);
+                        b.setAttribute("aria-pressed", isAll ? "true" : "false");
+                    });
+                    renderPosts();
+                    openReader(data.post.slug);
+                } catch (err) {
+                    if (composerError) {
+                        composerError.textContent = err instanceof Error ? err.message : "Could not publish post.";
+                    }
+                } finally {
+                    if (composerSubmitBtn) {
+                        composerSubmitBtn.disabled = false;
+                        composerSubmitBtn.textContent = "publish post";
+                    }
+                }
+            });
+        }
+
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener("click", () => {
+                visibleCount += PAGE_STEP;
+                renderPosts();
+            });
+        }
+
+        if (showLessBtn) {
+            showLessBtn.addEventListener("click", () => {
+                resetPagination();
+                renderPosts();
+                const writingSec = document.getElementById("writing");
+                if (writingSec) {
+                    writingSec.scrollIntoView({ behavior: "smooth", block: "start" });
+                }
+            });
+        }
+
+        filterBtns.forEach((btn) => {
+            btn.addEventListener("click", () => {
+                activeCategory = btn.getAttribute("data-blog-cat") || "all";
+                filterBtns.forEach((b) => {
+                    const isActive = b === btn;
+                    b.classList.toggle("active", isActive);
+                    b.setAttribute("aria-pressed", isActive ? "true" : "false");
+                });
+                resetPagination();
+                renderPosts();
+            });
+        });
+
+        if (searchInput) {
+            searchInput.addEventListener("input", () => {
+                searchQuery = searchInput.value || "";
+                resetPagination();
+                renderPosts();
+            });
+        }
+
+        window.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                if (readerOpen) closeReader();
+                if (composerOpen) closeComposer();
+            }
+        });
+
+        window.BlogApp = {
+            getPosts: () => allPosts.slice(),
+            openPost: (slug) => openReader(slug),
+        };
+
+        async function loadPosts() {
+            try {
+                const res = await fetch("/api/posts", { headers: { Accept: "application/json" } });
+                const data = await res.json();
+                if (!res.ok || !Array.isArray(data.posts)) {
+                    throw new Error("Could not load essays.");
+                }
+                allPosts = data.posts;
+                resetPagination();
+                renderPosts();
+
+                // Honor deep link hash (#post/<slug>)
+                if (window.location.hash.startsWith("#post/")) {
+                    const slug = decodeURIComponent(window.location.hash.slice(6));
+                    if (allPosts.some((p) => p.slug === slug)) {
+                        openReader(slug, false);
+                    }
+                }
+            } catch (err) {
+                listRoot.dataset.state = "error";
+                listRoot.textContent = err instanceof Error ? err.message : "Unable to load essays right now.";
+            }
+        }
+
+        loadPosts();
     }
 
     function boot() {
         initLookRail();
+        initFluidControls();
         initKineticHero();
-        initBotanicalParallax();
         initFocusTiles();
+        initBlog();
         initProjectsSeeMore();
         initMagneticTiles();
         initScrollSpy();

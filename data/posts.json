@@ -1,0 +1,57 @@
+[
+  {
+    "slug": "do-reasoning-models-read-their-own-scratchpad",
+    "title": "Do reasoning models actually read their own scratchpad?",
+    "category": "reasoning",
+    "date": "2026-12-08",
+    "readMinutes": 6,
+    "featured": true,
+    "builtin": true,
+    "summary": "Notes from trace-dose SFT experiments on Qwen3-8B: when written intermediate steps causally steer the final answer, and when they are just fluent post-hoc theater.",
+    "body": "When we fine-tune a small language model on long reasoning traces, benchmark accuracy almost always climbs. The harder question is whether the model actually depends on the words it just wrote, or whether the scratchpad merely gives the forward pass extra compute tokens while the real decision happened in the prompt representation.\n\n## Measuring causal reliance with trace-dose interventions\n\nIn my recent experiments on Qwen3-8B LoRA adapters, I stopped treating chain-of-thought as an all-or-nothing switch. Instead, we vary the *dose* of reasoning traces during SFT and then run controlled interventions at inference time:\n\n- **Truncation probes**: cutting the trace at 25%, 50%, and 75% and forcing an immediate answer.\n- **State corruption**: perturbing an intermediate numeric or logical variable mid-trace while keeping syntax fluent.\n- **Zero-trace vs. full-trace gap**: comparing models trained on mixed trace ratios under matched token budgets.\n\n> If you corrupt a critical intermediate state and the final answer refuses to budge, the model was never reading its own notes — it was reciting a shortcut.\n\n## What actually surprised me\n\nMedium-length, state-centric traces often beat verbose prose. When every line updates an explicit variable or constraint instead of narrating intuition, two things happen at once: accuracy holds steady at lower token counts, and sensitivity to state corruption jumps sharply.\n\n```python\n# Minimal intervention check for trace faithfulness\ndef faithfulness_delta(model, prompt, clean_trace, corrupted_trace):\n    clean_ans = model.complete(prompt + clean_trace + \"\\nAnswer:\")\n    corrupt_ans = model.complete(prompt + corrupted_trace + \"\\nAnswer:\")\n    return int(clean_ans != corrupt_ans)\n```\n\nI am still cleaning up the ablation tables for EACL 2027 SRW, but the takeaway already shapes how I build local tools: prefer compact, inspectable state transitions over walls of conversational reasoning."
+  },
+  {
+    "slug": "hybrid-ddqn-alns-vehicle-routing",
+    "title": "Why hybrid DDQN + ALNS beats pure neural solvers on tight time windows",
+    "category": "optimization",
+    "date": "2026-11-24",
+    "readMinutes": 7,
+    "featured": false,
+    "builtin": true,
+    "summary": "Lessons from combining graph attention embeddings, Double DQN operator selection, and MILP polishing on Solomon VRPTW instances.",
+    "body": "End-to-end neural routing models look magical on unconstrained Euclidean TSP. The moment you introduce hard customer time windows, vehicle capacities, and late-arrival infeasibility, pure autoregressive decoding starts leaking small violations that snowball across a tour.\n\n## Let each component do what it is good at\n\nInstead of forcing a single neural network to output an entire feasible route from scratch, my thesis splits the job across three layers:\n\n- **Graph encoder**: captures spatial clusters alongside slack in each customer's time window.\n- **DDQN policy**: chooses *which* destroy-and-repair neighborhood operator to apply next based on search stagnation and incumbent structure.\n- **ALNS + MILP polish**: guarantees hard feasibility on every move and closes the final 1–2% optimality gap on tight clusters.\n\n## Fast feedback loops matter more than deeper networks\n\nMoving the inner evaluation loop into Numba cut iteration latency by more than an order of magnitude. Once each episode ran in milliseconds, we could actually test reward shaping hypotheses in an afternoon instead of waiting overnight for a single seed.\n\n```python\n# Adaptive temperature + operator reward signal\ndelta = incumbent_cost - candidate_cost\nreward = max(0.0, delta / max(1e-6, incumbent_cost)) * 100.0\nif candidate_cost < best_global_cost:\n    reward += 2.5\n```\n\nThe broader lesson keeps repeating across my projects: learned policies shine brightest when they steer a rock-solid classical verifier rather than trying to replace it."
+  },
+  {
+    "slug": "local-first-assistants-that-abstain",
+    "title": "Designing local-first assistants that know when to abstain",
+    "category": "systems",
+    "date": "2026-10-19",
+    "readMinutes": 5,
+    "featured": false,
+    "builtin": true,
+    "summary": "Running OCR, hybrid retrieval, and MLX models offline on Apple Silicon — and why refusing to guess a blurry invoice field is a feature, not a failure.",
+    "body": "Most document extraction demos optimize for looking impressive on clean screenshots. In real workflows, a scanned receipt has a coffee crease right over the total, or an OCR pass misreads an 8 as a 3. A silent wrong answer costs ten times more than an honest \"I'm not sure.\"\n\n## Selective prediction over blind fluency\n\nWhen building *verified doc intake* and *rat* (my offline macOS assistant), I made abstention a first-class output state:\n\n- Every extracted field carries both an OCR token confidence and a cross-field consistency check (for example, line items summing to the subtotal).\n- Below a calibrated threshold, the pipeline flags the bounding box and asks a human instead of hallucinating a plausible number.\n- Local retrieval combines BM25 lexical hits with dense embeddings so exact filenames, error codes, and Vietnamese diacritics never get washed out.\n\n> Reliability on a laptop is mostly about making failure modes loud, local, and easy to inspect.\n\nRunning everything offline via MLX and MCP tools also forces healthy discipline: when you only have 16–24 GB of unified memory, every unnecessary context chunk and background daemon gets noticed immediately."
+  },
+  {
+    "slug": "notes-from-saigon-to-taipei",
+    "title": "Notes from an exchange semester: Saigon to Taipei",
+    "category": "notes",
+    "date": "2026-09-14",
+    "readMinutes": 4,
+    "featured": false,
+    "builtin": true,
+    "summary": "Changing cities mid-degree, trading iced condensed-milk coffee for oolong tea, and why I finally turned this portfolio into a real blog.",
+    "body": "Spending an exchange semester at Chinese Culture University up on Yangmingshan felt like stepping into a different tempo. Mornings in Taipei start cool and misty; Saigon starts bright, loud, and already moving at 6:30 a.m.\n\n## Why turn a portfolio into a blog?\n\nStatic project cards hide the best part of building things: the dead ends, the weird bugs at 2 a.m., and the half-formed intuitions that eventually turn into experiments. A repo link tells you where a thread landed, not why it was worth pulling in the first place.\n\nHere is what I plan to keep writing in this notebook:\n\n- Short research logs while experiments are still messy and inconclusive.\n- Notes on small macOS, Swift, and Python tools I actually use every day.\n- Occasional detours into graphics, optics, and playful software experiments (yes, even hiding retro games in web pages).\n\nIf you are reading this from Saigon, Taipei, or anywhere else, feel free to send an email — I always enjoy swapping notes on ML, solvers, or weird side projects."
+  },
+  {
+    "slug": "kubelka-munk-and-digital-watercolor",
+    "title": "Kubelka-Munk optics & why digital watercolor is harder than it looks",
+    "category": "systems",
+    "date": "2026-08-22",
+    "readMinutes": 5,
+    "featured": false,
+    "builtin": true,
+    "summary": "Subtractive pigment physics, capillary paper bleed, and how the live fluid canvas behind this blog approximates wet-on-wet paint in WebGL.",
+    "body": "When you blend yellow and blue in standard RGB, you get muddy gray instead of luminous green. Real pigments absorb and scatter specific wavelengths — something the Kubelka-Munk two-flux optical model captures remarkably well, which I first played with while building a browser shade-matching experiment.\n\n## Bringing wet-edge granulation to a live page backdrop\n\nFor this site's background canvas, full spectral simulation at 60 fps would be overkill, so I paired a compact 3-pass WebGL ping-pong fluid solver with a few painterly tricks:\n\n- **Curl-noise velocity advection**: keeps gentle organic currents flowing even when the cursor rests.\n- **Capillary paper diffusion**: blurs the dye buffer slightly each frame so strokes bloom outward like wet cotton paper.\n- **Backrun edge darkening**: computes the spatial gradient of pigment density in the display shader and deposits extra pigment along wet rims, mimicking how watercolor pools as it dries.\n\nTry opening the floating **fluid** panel in the bottom-left corner and switching between *silk wash*, *vortex ink*, and *wet paper* — changing just three physics parameters transforms the whole mood of the page."
+  }
+]

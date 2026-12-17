@@ -8,10 +8,13 @@ const {
   computeContributionMetrics,
   summarizeRepositories,
 } = require('./lib/github-stats');
+const { createBlogStore } = require('./lib/blog-store');
 
 const GITHUB_USERNAME = 'Thundercok';
 const CACHE_TTL_MS = 10 * 60 * 1000; // 10 minutes
 const FETCH_TIMEOUT_MS = 8000;
+const DOOM_BUNDLE_URL = 'https://cdn.dos.zone/custom/dos/doom.jsdos?anonymous=1';
+const DOOM_FETCH_TIMEOUT_MS = 25000;
 
 const BLOCKED_ROOT_FILES = new Set([
   '/server.js',
@@ -44,9 +47,9 @@ function sendCompressedJson(req, res, payload) {
   return res.send(body);
 }
 
-async function fetchWithTimeout(url, headers = {}) {
+async function fetchWithTimeout(url, headers = {}, timeoutMs = FETCH_TIMEOUT_MS) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const res = await fetch(url, {
       headers: {
@@ -111,10 +114,14 @@ async function fetchLiveGitHubStats(username = GITHUB_USERNAME) {
 
 function createApp(rootDir = __dirname) {
   const app = express();
+  const blogStore = createBlogStore(path.join(rootDir, 'data', 'posts.json'));
   let statsCache = null;
+  let doomBundleCache = null;
+  let doomBundleInFlight = null;
   const compressedAssetCache = new Map();
 
   app.disable('x-powered-by');
+  app.use(express.json({ limit: '64kb' }));
 
   app.use((req, res, next) => {
     const normalizedPath = req.path.toLowerCase();
@@ -122,6 +129,7 @@ function createApp(rootDir = __dirname) {
       BLOCKED_ROOT_FILES.has(normalizedPath) ||
       normalizedPath.startsWith('/node_modules') ||
       normalizedPath.startsWith('/lib') ||
+      normalizedPath.startsWith('/data') ||
       normalizedPath.includes('/.')
     ) {
       return res.status(404).send('Not found');
@@ -181,6 +189,76 @@ function createApp(rootDir = __dirname) {
         return req.method === 'HEAD' ? res.status(200).end() : res.send(compressed);
       });
     });
+  });
+
+  app.get('/api/posts', (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    return sendCompressedJson(req, res, { posts: blogStore.listPosts() });
+  });
+
+  app.post('/api/posts', (req, res) => {
+    const result = blogStore.addPost(req.body);
+    if (result.error) {
+      return res.status(400).json({ error: result.error });
+    }
+    return res.status(201).json({ post: result.post });
+  });
+
+  app.delete('/api/posts/:slug', (req, res) => {
+    const slug = String(req.params.slug || '').trim();
+    if (!slug) {
+      return res.status(400).json({ error: 'Missing post slug.' });
+    }
+    const result = blogStore.deletePost(slug);
+    if (result.error) {
+      return res.status(result.status || 400).json({ error: result.error });
+    }
+    return res.status(200).json({ removed: result.removed.slug });
+  });
+
+  app.get('/api/doom-bundle', async (req, res) => {
+    try {
+      if (!doomBundleCache) {
+        if (!doomBundleInFlight) {
+          doomBundleInFlight = fetchWithTimeout(DOOM_BUNDLE_URL, {}, DOOM_FETCH_TIMEOUT_MS)
+            .then((r) => r.arrayBuffer())
+            .then((buf) => Buffer.from(buf))
+            .finally(() => {
+              doomBundleInFlight = null;
+            });
+        }
+        doomBundleCache = await doomBundleInFlight;
+      }
+
+      const total = doomBundleCache.length;
+      res.set('Content-Type', 'application/zip');
+      res.set('Accept-Ranges', 'bytes');
+      res.set('Cache-Control', 'public, max-age=86400');
+
+      const rangeHeader = req.headers.range;
+      if (rangeHeader && typeof rangeHeader === 'string' && rangeHeader.startsWith('bytes=')) {
+        const [startStr, endStr] = rangeHeader.replace('bytes=', '').split('-');
+        const start = Math.max(0, parseInt(startStr, 10) || 0);
+        const end = endStr ? Math.min(total - 1, parseInt(endStr, 10)) : total - 1;
+        if (start > end || start >= total) {
+          res.status(416).set('Content-Range', `bytes */${total}`);
+          return res.end();
+        }
+        const chunk = doomBundleCache.subarray(start, end + 1);
+        res.status(206);
+        res.set('Content-Range', `bytes ${start}-${end}/${total}`);
+        res.set('Content-Length', String(chunk.length));
+        return res.send(chunk);
+      }
+
+      res.set('Content-Length', String(total));
+      return res.send(doomBundleCache);
+    } catch (err) {
+      console.error('[api/doom-bundle]', err.message);
+      return res.status(502).json({
+        error: 'Unable to load the DOOM Shareware bundle right now.',
+      });
+    }
   });
 
   app.get('/api/github-stats', async (req, res) => {
