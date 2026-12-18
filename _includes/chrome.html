@@ -1,12 +1,5 @@
 <canvas id="ink" aria-hidden="true"></canvas>
 
-<!-- hand-drawn line boil: main.js re-seeds this a few times a second -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="boil" x="-10%" y="-10%" width="120%" height="120%">
-    <feTurbulence id="boil-noise" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" />
-    <feDisplacementMap in="SourceGraphic" scale="3" />
-  </filter>
-</svg>
 
 <nav class="corner" aria-label="settings">
   <button type="button" class="knob" id="theme" aria-label="switch day / night">

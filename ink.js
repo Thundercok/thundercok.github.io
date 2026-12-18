@@ -2,7 +2,9 @@
    two passes: a small dye texture that the pointer paints into and a curl
    field carries around (ping-pong), then a full-screen pass that lays
    paper + slow pigment washes + the dye with darker pooled edges.
-   clicks drop a bloom and send a ripple. palette comes from the CSS vars. */
+   clicks drop a bloom and send a ripple. palette comes from the CSS vars.
+   reduced motion keeps the ink (it only moves with the pointer or slowly
+   on its own) but drops the ripple warp and the full-screen theme wipe. */
 (function () {
   var cv = document.getElementById("ink");
   var gl = cv && cv.getContext("webgl", { antialias: false, alpha: false });
@@ -31,7 +33,7 @@
     " vec4 c=texture2D(S,s)*.6+(texture2D(S,s+vec2(px.x,0.))+texture2D(S,s-vec2(px.x,0.))" +
     "  +texture2D(S,s+vec2(0.,px.y))+texture2D(S,s-vec2(0.,px.y)))*.1;" +
     " c=max(c*.991-vec4(.9/255.),0.);" +
-    " float k=g*E*.3;" +
+    " float k=g*E*.55;" +
     " vec2 db=(v-B.xy)*vec2(asp,1.);k+=exp(-dot(db,db)/.005)*B.z;" +
     " c+=vec4(C*k,k);" +
     " gl_FragColor=clamp(c,0.,1.);}";
@@ -48,15 +50,13 @@
     "  vec2 d=(tv-k.xy)*vec2(asp,1.);float r=length(d),w=k.z*.6;" +
     "  float env=exp(-k.z*1.5)*smoothstep(.14,0.,abs(r-w));float rp=sin((r-w)*38.)*env;" +
     "  tv-=d/max(r,1e-3)*rp*.012;caus+=abs(rp);}" +
-    " vec2 uv=tv*vec2(asp,1.);float t=T*.025;" +
+    " vec2 uv=tv*vec2(asp,1.);float t=T*.05;" +
     " vec2 q=vec2(fbm(uv*1.5+t),fbm(uv*1.5-t+5.2));" +
     " vec2 d=M-uv;float md=exp(-dot(d,d)*5.);" +
     " vec2 w=uv*1.25+1.5*q+d*md*.5;" +
     " vec3 c=PA;" +
-    " c=wash(c,P0,fbm(w+vec2(0.,t)),.55);" +
-    " c=wash(c,P1,fbm(w*1.1+vec2(3.1,-t)),.6);" +
-    " c=wash(c,P2,fbm(w*.9+vec2(-t,7.7)),.62);" +
-    " c=wash(c,P3,fbm(w*1.2+vec2(9.,t*.5)),.64);" +
+    " c=wash(c,P0,fbm(w+vec2(0.,t)),.5);" +
+    " c=wash(c,P1,fbm(w*1.1+vec2(3.1,-t)),.56);" +
     " vec4 y=texture2D(S,tv);float a=y.a;" +
     " if(a>.004){vec3 pg=y.rgb/a;" +
     "  vec2 o=vec2(.005,0.);" +
@@ -109,7 +109,7 @@
   }
 
   /* ---------- palette from CSS ---------- */
-  var KEYS = { PA: "--paper", P0: "--lilac", P1: "--pink", P2: "--mint", P3: "--butter" };
+  var KEYS = { PA: "--paper", P0: "--wash0", P1: "--wash1", P2: "--hot", P3: "--violet" };
   var pal;
   function hex(s) {
     s = s.trim().replace("#", "");
@@ -140,9 +140,9 @@
   var ptr = { x: -1, y: -1, vx: 0, vy: 0, e: 0, t: 0, seen: 0 };
   var bloom = null, ripples = [], hue = 0;
   function uvOf(e) { return [e.clientX / innerWidth, 1 - e.clientY / innerHeight]; }
-  function color(i) { var c = [pal.P0, pal.P1, pal.P2, pal.P3]; return c[((i % 4) + 4) % 4]; }
+  function color(i) { var c = [pal.P2, pal.P2, pal.P3]; return c[((i % 3) + 3) % 3]; }
 
-  if (!still) {
+  {
     addEventListener("pointermove", function (e) {
       var p = uvOf(e), now = performance.now(), dt = Math.max(8, now - ptr.t) / 1000;
       if (ptr.t && now - ptr.t < 120) {
@@ -158,6 +158,7 @@
       if (e.target.closest && e.target.closest("a,button,input,.dialog,[data-no-ink]")) return;
       var p = uvOf(e);
       bloom = [p[0], p[1], 0.9, ++hue];
+      if (still) return;
       ripples.push({ x: p[0], y: p[1], t0: performance.now() });
       if (ripples.length > 4) ripples.shift();
     });
@@ -165,17 +166,17 @@
 
   /* when nobody touches it for a while, a ghost brush wanders */
   function ghost(now) {
-    if (now - ptr.seen < 4000) return;
+    if (now - ptr.seen < 2500) return;
     var s = now / 1000, x = 0.5 + 0.38 * Math.sin(s * 0.23) * Math.cos(s * 0.11), y = 0.5 + 0.34 * Math.sin(s * 0.17 + 1.3);
     if (ptr.x >= 0) { ptr.vx = (x - ptr.x) * 30; ptr.vy = (y - ptr.y) * 30; }
-    ptr.x = x; ptr.y = y; ptr.e = Math.max(ptr.e, 0.35);
+    ptr.x = x; ptr.y = y; ptr.e = Math.max(ptr.e, 0.45);
   }
 
   /* ---------- frame ---------- */
   var t0 = performance.now(), last = 0, mouse = [-9, -9];
   function frame(now) {
     var T = (now - t0) / 1000 + 40;
-    if (!still) ghost(now);
+    ghost(now);
 
     /* step */
     gl.useProgram(step);
@@ -191,7 +192,7 @@
     var vmax = 3, vl = Math.hypot(ptr.vx, ptr.vy), vs = vl > vmax ? vmax / vl : 1;
     gl.uniform2f(step.u("P"), ptr.x, ptr.y);
     gl.uniform2f(step.u("V"), ptr.vx * vs, ptr.vy * vs);
-    gl.uniform1f(step.u("E"), still ? 0 : ptr.e);
+    gl.uniform1f(step.u("E"), ptr.e);
     var ci = Math.floor(now / 1400), cf = (now % 1400) / 1400, a = color(ci), b = color(ci + 1);
     gl.uniform3f(step.u("C"), a[0] + (b[0] - a[0]) * cf, a[1] + (b[1] - a[1]) * cf, a[2] + (b[2] - a[2]) * cf);
     if (bloom) {
@@ -234,6 +235,5 @@
   }
   addEventListener("resize", size);
   size();
-  if (still) frame(performance.now());
-  else requestAnimationFrame(loop);
+  requestAnimationFrame(loop);
 })();
