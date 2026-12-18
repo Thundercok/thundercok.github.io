@@ -15,7 +15,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;700&display=swap" />
-<link rel="stylesheet" href="{{ '/style.css' | relative_url }}" />
+{% assign rev = site.github.build_revision | default: "4" %}
+<link rel="stylesheet" href="{{ '/style.css' | relative_url }}?v={{ rev }}" />
 <script>
   /* theme before first paint: saved choice, else OS setting */
   (function () {
@@ -25,5 +26,5 @@
     document.documentElement.classList.add("js");
   })();
 </script>
-<script src="{{ '/ink.js' | relative_url }}" defer></script>
-<script src="{{ '/main.js' | relative_url }}" defer></script>
+<script src="{{ '/ink.js' | relative_url }}?v={{ rev }}" defer></script>
+<script src="{{ '/main.js' | relative_url }}?v={{ rev }}" defer></script>
