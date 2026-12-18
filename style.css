@@ -209,6 +209,15 @@ main {
   pointer-events: none;
 }
 
+/* live github stats chip */
+.gh { margin-top: auto; padding-top: 10px; font: .7rem/1.3 var(--mono); color: var(--soft); }
+.fact + .gh { margin-top: 0; padding-top: 4px; }
+.stk.on .gh { color: color-mix(in srgb, var(--paper) 65%, transparent); }
+
+/* a lone toy fills the row instead of leaving dead grid space */
+.toys .stk:only-child { grid-column: 1 / -1; }
+.toys .stk:only-child b { font-size: clamp(1.9rem, 4.2vw, 2.6rem); }
+
 /* drop-in as a shelf scrolls into view */
 .drop .stickers:not(.dropped) .stk { opacity: 0; }
 .drop .stickers.dropped .stk { animation: drop .45s cubic-bezier(.2, .9, .3, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }

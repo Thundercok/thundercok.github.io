@@ -120,6 +120,38 @@
     $$(".stickers").forEach(function (ul) { io.observe(ul); });
   }
 
+  /* ---------- live github stats on cards, one cached request ---------- */
+  function ago(iso) {
+    var d = Math.max(0, (Date.now() - new Date(iso)) / 864e5);
+    return d < 1 ? "today" : d < 30 ? Math.floor(d) + "d ago" : d < 365 ? Math.floor(d / 30) + "mo ago" : Math.floor(d / 365) + "y ago";
+  }
+  function paintStats(repos) {
+    var by = {};
+    repos.forEach(function (r) { by[r.name.toLowerCase()] = r; });
+    stks.forEach(function (li) {
+      var a = $$(".say .links a", li).filter(function (l) { return /github\.com\/Thundercok\//i.test(l.href); })[0];
+      if (!a) return;
+      var r = by[a.href.split("/").pop().toLowerCase()];
+      if (!r) return;
+      var bits = [r.language, r.stargazers_count ? "★ " + r.stargazers_count : "", "pushed " + ago(r.pushed_at)].filter(Boolean);
+      var s = document.createElement("span");
+      s.className = "gh";
+      s.textContent = bits.join(" · ");
+      $("button", li).appendChild(s);
+    });
+  }
+  try {
+    var cache = JSON.parse(localStorage.getItem("gh-repos") || "null");
+    if (cache && Date.now() - cache.t < 36e5) paintStats(cache.d);
+    else fetch("https://api.github.com/users/Thundercok/repos?per_page=100&sort=pushed")
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (d) {
+        var slim = d.map(function (r) { return { name: r.name, language: r.language, stargazers_count: r.stargazers_count, pushed_at: r.pushed_at }; });
+        localStorage.setItem("gh-repos", JSON.stringify({ t: Date.now(), d: slim }));
+        paintStats(slim);
+      }).catch(function () {});
+  } catch (e) {}
+
   /* ---------- status filters ---------- */
   var filterBtns = $$(".filter-btn");
   var projectShelves = $$(".shelf[data-shelf]");
