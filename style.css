@@ -236,17 +236,32 @@ main {
 .note-list time { flex: none; width: 5em; font: .8rem var(--mono); color: var(--soft); }
 .note-list span { font: 700 1.25rem var(--display); font-stretch: 85%; }
 
-/* ---------- facts strip ---------- */
-.facts {
+/* ---------- education & about lists ---------- */
+.info {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-  margin: 0;
-  padding-top: 16px;
-  border-top: 2px solid var(--ink);
+  grid-template-columns: repeat(2, 1fr);
+  gap: 28px;
 }
-.facts dt { font: 700 .7rem/1.4 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
-.facts dd { margin: 2px 0 0; font-size: .95rem; }
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font: 400 .88rem/1.5 var(--mono);
+  color: var(--text);
+}
+.plain-list li {
+  padding-left: 14px;
+  position: relative;
+}
+.plain-list li::before {
+  content: "–";
+  position: absolute;
+  left: 0;
+  color: var(--soft);
+}
 
 /* ---------- dialogue box ---------- */
 .intro[hidden] { display: none; }
@@ -404,7 +419,7 @@ footer a { color: inherit; }
   main { padding-top: 72px; gap: 32px; }
   .stickers, .toys .stickers { grid-template-columns: 1fr; }
   .stk[data-big] { grid-column: auto; }
-  .facts { grid-template-columns: 1fr; gap: 10px; }
+  .info { grid-template-columns: 1fr; gap: 24px; }
   .dialog { padding: 12px 12px; }
   .meter { width: 24px; height: 24px; }
   .ln { width: 72px; }
