@@ -428,5 +428,119 @@
     return function () {};
   }
 
-  window.Demos = { eq: eq, vrptw: vrptw, iching: iching };
+  /* ================= REASONING TRACE INTERVENTION ================= */
+  var TRACES = [
+    {
+      name: "gsm8k #142",
+      q: "A workshop prints 18 boards/hr for 5 hrs, rejects 12% for warp, and packs 6 per crate. How many full crates?",
+      steps: [
+        { id: "s1", clean: "total printed = 18 × 5 = 90 boards", edit: "total printed = 18 × 4 = 72 boards", sensBase: 0.82, sensLora: 0.96 },
+        { id: "s2", clean: "good boards = floor(90 × 0.88) = 79 boards", edit: "good boards = floor(90 × 0.78) = 70 boards", sensBase: 0.64, sensLora: 0.91 },
+        { id: "s3", clean: "full crates = floor(79 / 6) = 13 crates", edit: "full crates = ceil(79 / 6) = 14 crates", sensBase: 0.71, sensLora: 0.94 }
+      ],
+      cleanAns: "13 crates",
+      eval: function (ed, lora) {
+        var mult = ed[0] ? 4 : 5;
+        var keep = ed[1] ? 0.78 : 0.88;
+        var raw = Math.floor(18 * mult * keep);
+        var ans = ed[2] ? Math.ceil(raw / 6) : Math.floor(raw / 6);
+        /* base model occasionally ignores earlier step edits unless dose-trained */
+        if (!lora && ed[0] && !ed[1] && !ed[2]) ans = 13;
+        return { ans: ans + " crates", inter: "total=" + (18 * mult) + " → kept=" + raw + " → crates=" + ans, flipped: ans !== 13 };
+      }
+    },
+    {
+      name: "gsm-plus #089",
+      q: "Two trains leave 240 km apart at 45 km/h and 55 km/h toward each other. A drone flies at 80 km/h between them until they meet. Distance?",
+      steps: [
+        { id: "s1", clean: "closing speed = 45 + 55 = 100 km/h", edit: "closing speed = 55 - 45 = 10 km/h", sensBase: 0.77, sensLora: 0.95 },
+        { id: "s2", clean: "meeting time = 240 / 100 = 2.4 hours", edit: "meeting time = 240 / 100 = 2.0 hours", sensBase: 0.69, sensLora: 0.93 },
+        { id: "s3", clean: "drone distance = 80 × 2.4 = 192 km", edit: "drone distance = 75 × 2.4 = 180 km", sensBase: 0.85, sensLora: 0.97 }
+      ],
+      cleanAns: "192 km",
+      eval: function (ed, lora) {
+        var spd = ed[0] ? 10 : 100;
+        var tm = ed[1] ? 2.0 : 240 / spd;
+        var dspd = ed[2] ? 75 : 80;
+        var distKm = Math.round(dspd * tm);
+        if (!lora && ed[0] && !ed[2]) distKm = 192;
+        return { ans: distKm + " km", inter: "v_rel=" + spd + " → t=" + tm.toFixed(1) + "h → d=" + distKm + " km", flipped: distKm !== 192 };
+      }
+    },
+    {
+      name: "gsm8k #317",
+      q: "Mia saves $42/wk for 6 weeks, spends 1/3 on a DAC, then splits the rest equally into 4 envelopes. Per envelope?",
+      steps: [
+        { id: "s1", clean: "saved = 42 × 6 = $252", edit: "saved = 42 × 5 = $210", sensBase: 0.74, sensLora: 0.94 },
+        { id: "s2", clean: "after DAC = 252 × (2/3) = $168", edit: "after DAC = 252 × (1/3) = $84", sensBase: 0.88, sensLora: 0.98 },
+        { id: "s3", clean: "per envelope = 168 / 4 = $42", edit: "per envelope = 168 / 3 = $56", sensBase: 0.79, sensLora: 0.95 }
+      ],
+      cleanAns: "$42",
+      eval: function (ed, lora) {
+        var saved = 42 * (ed[0] ? 5 : 6);
+        var rem = Math.round(saved * (ed[1] ? 1 / 3 : 2 / 3));
+        var env = Math.round(rem / (ed[2] ? 3 : 4));
+        if (!lora && ed[0] && !ed[1] && !ed[2]) env = 42;
+        return { ans: "$" + env, inter: "saved=$" + saved + " → rem=$" + rem + " → env=$" + env, flipped: env !== 42 };
+      }
+    }
+  ];
+
+  function reasoning(stage, ctx) {
+    var ti = 0, lora = true, edited = [false, true, false];
+    var head = el("div", "demo-head"), row = el("div", "pills");
+    head.appendChild(el("b", null, "counterfactual trace edits · qwen3-8b"));
+    var traceBtns = TRACES.map(function (tr, idx) {
+      var b = pill(tr.name, function () { ti = idx; edited = [false, false, false]; render(); ctx.blip(620, 0.05); });
+      row.appendChild(b);
+      return b;
+    });
+    var modeBtn = pill("trace-dose lora", function () { lora = !lora; render(); ctx.blip(lora ? 860 : 440, 0.06); });
+    row.appendChild(modeBtn);
+    head.appendChild(row);
+    stage.appendChild(head);
+
+    var promptBox = el("div", "rprompt");
+    var list = el("div", "rsteps");
+    var out = el("pre", "readout");
+    stage.appendChild(promptBox);
+    stage.appendChild(list);
+    stage.appendChild(out);
+
+    function render() {
+      var tr = TRACES[ti];
+      traceBtns.forEach(function (b, idx) { b.classList.toggle("on", idx === ti); });
+      modeBtn.classList.toggle("on", lora);
+      modeBtn.textContent = lora ? "trace-dose lora" : "base qwen3-8b";
+      promptBox.textContent = tr.q;
+      list.innerHTML = "";
+      tr.steps.forEach(function (st, idx) {
+        var on = edited[idx];
+        var sens = lora ? st.sensLora : st.sensBase;
+        var btn = el("button", "rstep" + (on ? " edited" : ""));
+        btn.type = "button";
+        btn.innerHTML =
+          '<span class="rid">' + st.id + (on ? " [cf]" : "") + "</span>" +
+          '<span class="rtxt">' + (on ? st.edit : st.clean) + "</span>" +
+          '<span class="rsens" title="causal sensitivity">' + Math.round(sens * 100) + "%</span>";
+        btn.addEventListener("click", function () {
+          edited[idx] = !edited[idx];
+          render();
+          ctx.blip(edited[idx] ? 360 + idx * 90 : 720, 0.05);
+        });
+        list.appendChild(btn);
+      });
+      var res = tr.eval(edited, lora);
+      var any = edited.some(Boolean);
+      var status = !any ? "baseline (no edit)" : (res.flipped ? "answer flipped ✓ (faithful propagation)" : "answer unchanged ✗ (trace bypassed)");
+      out.textContent =
+        "model: " + (lora ? "qwen3-8b + trace-dose LoRA" : "qwen3-8b base") + "   edit count: " + edited.filter(Boolean).length + "/3\n" +
+        "rollout: " + res.inter + "\n" +
+        "clean: " + tr.cleanAns + "  →  intervened: " + res.ans + "   [" + status + "]";
+    }
+    render();
+    return function () {};
+  }
+
+  window.Demos = { eq: eq, vrptw: vrptw, iching: iching, reasoning: reasoning };
 })();
