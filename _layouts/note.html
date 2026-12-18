@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+{% include head.html %}
+</head>
+<body class="note-page">
+{% include chrome.html %}
+
+<main>
+  <a class="back" href="{{ '/' | relative_url }}">← huy</a>
+  <article class="sheet">
+    <header>
+      <h1 class="note-title">{{ page.title }}</h1>
+      <p class="tape"><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%b %-d, %Y" | downcase }}</time></p>
+    </header>
+    <div class="prose">
+{{ content }}
+    </div>
+  </article>
+  <footer>© {{ page.date | date: "%Y" }} huy huỳnh · <a href="{{ '/feed.xml' | relative_url }}">rss</a></footer>
+</main>
+</body>
+</html>

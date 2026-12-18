@@ -1,44 +1,13 @@
+---
+layout: null
+---
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>huy huỳnh</title>
-<meta name="description" content="Huy Huỳnh — cs student, local models, agent harnesses, solvers and pocket audio players." />
-<meta name="theme-color" content="#f4effa" />
-<meta name="color-scheme" content="light dark" />
-<meta property="og:title" content="huy huỳnh" />
-<meta property="og:description" content="cs student, local models, agent harnesses, solvers and pocket audio players." />
-<meta property="og:type" content="website" />
-<meta property="og:url" content="https://thundercok.github.io/" />
-<link rel="canonical" href="https://thundercok.github.io/" />
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%232a1b3d'/><path d='M32 12L52 32L32 52L12 32Z' fill='none' stroke='%23b9b5f0' stroke-width='4.5'/><circle cx='32' cy='32' r='6' fill='%23ebb2d3'/></svg>" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Gaegu:wght@400;700&display=swap" />
-<link rel="stylesheet" href="style.css" />
-<script>
-  /* theme before first paint: saved choice, else OS setting */
-  (function () {
-    var t = localStorage.getItem("theme");
-    if (t !== "day" && t !== "night") t = matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
-    document.documentElement.dataset.theme = t;
-    document.documentElement.classList.add("js");
-  })();
-</script>
-<script src="ink.js" defer></script>
-<script src="main.js" defer></script>
+{% include head.html %}
 </head>
 <body>
-<canvas id="ink" aria-hidden="true"></canvas>
-
-<!-- hand-drawn line boil: main.js re-seeds this every few frames -->
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <filter id="boil" x="-10%" y="-10%" width="120%" height="120%">
-    <feTurbulence id="boil-noise" type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="1" />
-    <feDisplacementMap in="SourceGraphic" scale="3" />
-  </filter>
-</svg>
+{% include chrome.html %}
 
 <main>
   <header class="title">
@@ -49,110 +18,191 @@
     <i class="spark s1"></i><i class="spark s2"></i><i class="spark s3"></i><i class="spark s4"></i>
   </header>
 
-  <section class="panel" aria-label="projects">
-    <div class="bar">
-      <span class="bar-name">projects <small>by huy</small></span>
-      <div class="seg" role="group" aria-label="theme">
-        <button type="button" data-set-theme="day" aria-label="day">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2" /></svg>
-        </button>
-        <button type="button" data-set-theme="night" aria-label="night">
-          <svg viewBox="0 0 24 24"><path d="M19 15A8 8 0 0 1 9 5a8 8 0 1 0 10 10z" /></svg>
-        </button>
-      </div>
-      <div class="bar-right">
-        <button type="button" class="chip" id="sound" aria-pressed="false">♪ off</button>
-        <a class="chip" href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
-      </div>
-    </div>
-
-    <!--
-      Each <li> is one sticker. To add a project, copy a block.
-      data-icon picks a doodle from main.js. The .say part is what the dialogue box says.
-    -->
+  <!--
+    Each <li> is one sticker. To add a project, copy a block.
+    data-icon picks a doodle from main.js; data-demo opens a live demo from demos.js.
+    The .say paragraphs are what the dialogue box says; .links become the choices.
+  -->
+  <section class="shelf" aria-labelledby="h-building">
+    <h2 class="marker" id="h-building">building</h2>
     <ul class="stickers">
       <li class="stk" data-icon="rat">
-        <button type="button"><span class="ico"></span><span class="lbl">rat <small>building</small></span></button>
+        <button type="button"><span class="ico"></span><span class="lbl">rat<small>building</small></span></button>
         <div class="say">
           <p>local-first agent harness: contextual bandit routing, parallel git worktree races, deterministic verification.</p>
-          <p class="links"><a href="https://github.com/Thundercok/recursive-agentic-tasking">code ↗</a></p>
+          <p class="links"><a href="https://github.com/Thundercok/recursive-agentic-tasking">code</a></p>
         </div>
       </li>
       <li class="stk" data-icon="book">
-        <button type="button"><span class="ico"></span><span class="lbl">agent-p <small>live</small></span></button>
+        <button type="button"><span class="ico"></span><span class="lbl">agent-p<small>live</small></span></button>
         <div class="say">
           <p>static pdf reader running SmolLM2-135M + MiniLM-L6 in the browser. ~80ms semantic page flips, no api keys.</p>
-          <p class="links"><a href="https://github.com/Thundercok/agent-p">code ↗</a><a href="https://thundercok.github.io/agent-p/">try it ↗</a></p>
+          <p class="links"><a href="https://thundercok.github.io/agent-p/">try it</a><a href="https://github.com/Thundercok/agent-p">code</a></p>
         </div>
       </li>
       <li class="stk" data-icon="chat">
-        <button type="button"><span class="ico"></span><span class="lbl">aio cli <small>building</small></span></button>
+        <button type="button"><span class="ico"></span><span class="lbl">aio cli<small>building</small></span></button>
         <div class="say">
-          <p>keyboard-driven ratatui terminal client for Messenger, with a direct rust connector over local json-lines.</p>
-          <p class="links"><a href="https://github.com/Thundercok/aio-messenger-cli">code ↗</a></p>
+          <p>one terminal client for Zalo, Messenger and iMessage. ratatui ui, direct rust connector over local json-lines.</p>
+          <p class="links"><a href="https://github.com/Thundercok/aio-messenger-cli">code</a></p>
         </div>
       </li>
-      <li class="stk" data-icon="player">
-        <button type="button"><span class="ico"></span><span class="lbl">tempotec <small>prototype</small></span></button>
+      <li class="stk" data-icon="player" data-demo="eq">
+        <button type="button"><span class="ico"></span><span class="lbl">tempotec<small>prototype</small></span></button>
         <div class="say">
-          <p>root firmware lab + standalone c music player for the TempoTec V1. fixed-point, zero-heap 5-band eq.</p>
-          <p class="links"><a href="https://github.com/Thundercok/tempotec-v1-multitool">code ↗</a></p>
+          <p>root firmware lab + standalone c music player for the TempoTec V1. fixed-point 5-band eq, no fpu needed.</p>
+          <p class="links"><a href="https://github.com/Thundercok/tempotec-v1-multitool">code</a></p>
         </div>
       </li>
-      <li class="stk" data-icon="hexagram">
-        <button type="button"><span class="ico"></span><span class="lbl">archetype <small>research</small></span></button>
+      <li class="stk" data-icon="music">
+        <button type="button"><span class="ico"></span><span class="lbl">music mcp<small>planning</small></span></button>
         <div class="say">
-          <p>deterministic python kernels + mcp server for I Ching (Z₂⁶ lattice), tarot and lenormand. measures state accuracy and citation precision.</p>
-          <p class="links"><a href="https://github.com/Thundercok/archetype-symbolic-reasoning">code ↗</a></p>
+          <p>mcp server that gives llms music tools: stem separation, transcription, beat / key / structure, compare.</p>
+          <p class="links"><a href="https://github.com/Thundercok/music-mcp">code</a></p>
         </div>
       </li>
-      <li class="stk" data-icon="steps">
-        <button type="button"><span class="ico"></span><span class="lbl">reasoning <small>eacl srw</small></span></button>
+      <li class="stk" data-icon="flask">
+        <button type="button"><span class="ico"></span><span class="lbl">ple harness<small>active</small></span></button>
         <div class="say">
-          <p>pre-registered counterfactual edits on Qwen3-8B reasoning traces. sealed GSM8K and GSM-Plus replications.</p>
-          <p class="links"><a href="https://github.com/Thundercok/structured-multi-step-reasoning">code ↗</a><a href="https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora">weights ↗</a></p>
+          <p>harness for Physical Engineering's Last Exam (Google Research PLE), plus a Kaggle generalist gaming agent track.</p>
+          <p class="links"><a href="https://github.com/Thundercok/wip-agent-harness">code</a></p>
         </div>
       </li>
-      <li class="stk" data-icon="route">
-        <button type="button"><span class="ico"></span><span class="lbl">vrptw <small>in review</small></span></button>
+      <li class="stk" data-icon="calc">
+        <button type="button"><span class="ico"></span><span class="lbl">santa 2026<small>kaggle</small></span></button>
         <div class="say">
-          <p>tri-level dueling DDQN + ALNS + HiGHS solver for vehicle routing with time windows. equal-time wall-clock eval on 74 instances.</p>
-          <p class="links"><a href="https://github.com/Thundercok/vrptw-neural-hybrid-optimizer">code ↗</a><a href="https://vrptw-research-optimization.vercel.app">demo ↗</a><a href="papers/VRPTW-VI.pdf">paper (vi) ↗</a></p>
-        </div>
-      </li>
-      <li class="stk" data-icon="doc">
-        <button type="button"><span class="ico"></span><span class="lbl">doc intake <small>frozen</small></span></button>
-        <div class="say">
-          <p>deterministic verifiers for vietnamese admin fields (CCCD, MST, amount-in-words) with explicit accept / abstain gates.</p>
-          <p class="links"><a href="https://github.com/Thundercok/verified-document-intake">code ↗</a></p>
+          <p>Kaggle Santa 2026: synthesizes short straight-line programs on a 48-register machine. c++ search, register scheduling, LNS superoptimizer. code is private until it ends.</p>
         </div>
       </li>
     </ul>
-
-    <dl class="facts">
-      <div><dt>school</dt><dd>cs @ ton duc thang u, saigon</dd></div>
-      <div><dt>exchange</dt><dd>chinese culture u, taipei '26</dd></div>
-      <div><dt>tools</dt><dd>python · c · rust · ts · swift</dd></div>
-    </dl>
   </section>
+
+  <section class="shelf" aria-labelledby="h-research">
+    <h2 class="marker" id="h-research">research</h2>
+    <ul class="stickers">
+      <li class="stk" data-icon="steps">
+        <button type="button"><span class="ico"></span><span class="lbl">reasoning<small>eacl srw</small></span></button>
+        <div class="say">
+          <p>pre-registered counterfactual edits on Qwen3-8B reasoning traces. sealed GSM8K and GSM-Plus replications.</p>
+          <p class="links"><a href="https://github.com/Thundercok/structured-multi-step-reasoning">code</a><a href="https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora">weights</a></p>
+        </div>
+      </li>
+      <li class="stk" data-icon="route" data-demo="vrptw">
+        <button type="button"><span class="ico"></span><span class="lbl">vrptw<small>in review</small></span></button>
+        <div class="say">
+          <p>tri-level dueling DDQN + ALNS + HiGHS solver for vehicle routing with time windows. equal-time wall-clock eval on 74 instances.</p>
+          <p class="links"><a href="https://github.com/Thundercok/vrptw-neural-hybrid-optimizer">code</a><a href="https://vrptw-research-optimization.vercel.app">demo site</a><a href="papers/VRPTW-VI.pdf">paper (vi)</a></p>
+        </div>
+      </li>
+      <li class="stk" data-icon="hexagram" data-demo="iching">
+        <button type="button"><span class="ico"></span><span class="lbl">archetype<small>research</small></span></button>
+        <div class="say">
+          <p>deterministic python kernels + mcp server for I Ching (Z₂⁶ lattice), tarot and lenormand. measures state accuracy and citation precision.</p>
+          <p class="links"><a href="https://github.com/Thundercok/archetype-symbolic-reasoning">code</a></p>
+        </div>
+      </li>
+      <li class="stk" data-icon="doc">
+        <button type="button"><span class="ico"></span><span class="lbl">doc intake<small>frozen</small></span></button>
+        <div class="say">
+          <p>deterministic verifiers for vietnamese admin fields (CCCD, MST, amount-in-words) with explicit accept / abstain gates.</p>
+          <p class="links"><a href="https://github.com/Thundercok/verified-document-intake">code</a></p>
+        </div>
+      </li>
+      <li class="stk" data-icon="face">
+        <button type="button"><span class="ico"></span><span class="lbl">kirkification<small>exploratory</small></span></button>
+        <div class="say">
+          <p>do meme-distorted faces in training data drift latent diffusion models? controlled data generation, training, eval and filtering.</p>
+          <p class="links"><a href="https://github.com/Thundercok/kirkification-omdp">code</a></p>
+        </div>
+      </li>
+      <li class="stk" data-icon="hand">
+        <button type="button"><span class="ico"></span><span class="lbl">gestureflow<small>archived</small></span></button>
+        <div class="say">
+          <p>hands-free desktop control on apple silicon: context-conditioned multimodal intent inference with a coreml causal sequence model.</p>
+          <p class="links"><a href="https://github.com/Thundercok/multimodal-intent-inference">code</a></p>
+        </div>
+      </li>
+      <li class="stk" data-icon="nodes">
+        <button type="button"><span class="ico"></span><span class="lbl">sccr<small>2027</small></span></button>
+        <div class="say">
+          <p>next up: llm reasoning as explicit, verified state transitions in an external runtime. split off from the reasoning repo.</p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="shelf" aria-labelledby="h-toys">
+    <h2 class="marker" id="h-toys">toys</h2>
+    <ul class="stickers">
+      <li class="stk" data-icon="lipstick">
+        <button type="button"><span class="ico"></span><span class="lbl">glowup<small>toy</small></span></button>
+        <div class="say">
+          <p>browser-local skin-tone analysis and lipstick / blush try-on with kubelka-munk optics and CIEDE2000. nothing gets uploaded.</p>
+          <p class="links"><a href="https://github.com/Thundercok/beauty-ai-consultant">code</a></p>
+        </div>
+      </li>
+      <li class="stk" data-icon="cat">
+        <button type="button"><span class="ico"></span><span class="lbl">commit cat<small>2026</small></span></button>
+        <div class="say">
+          <p>a cat drawn on my 2026 contribution graph, made only of real commits.</p>
+          <p class="links"><a href="https://github.com/Thundercok">see the graph</a></p>
+        </div>
+      </li>
+    </ul>
+  </section>
+
+  <section class="shelf notes" aria-labelledby="h-notes">
+    <h2 class="marker" id="h-notes">notes</h2>
+    {% if site.posts.size > 0 %}
+    <ul class="note-list">
+      {% for post in site.posts %}
+      <li><a href="{{ post.url | relative_url }}"><time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%b %-d" | downcase }}</time><span>{{ post.title }}</span></a></li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="empty"><span class="pencil" aria-hidden="true">✎</span> nothing written yet. first note soon.</p>
+    {% endif %}
+  </section>
+
+  <dl class="facts">
+    <div><dt>school</dt><dd>cs @ ton duc thang u, saigon</dd></div>
+    <div><dt>exchange</dt><dd>chinese culture u, taipei '26</dd></div>
+    <div><dt>tools</dt><dd>python · c · rust · ts · swift</dd></div>
+  </dl>
 
   <!-- intro lines: the dialogue box steps through these, one per click -->
   <ol class="intro" hidden>
     <li>hi, i'm huy.</li>
     <li>cs student at ton duc thang university in saigon, on exchange in taipei this year.</li>
     <li>thesis: hybrid gnn + ddqn + alns for vrptw.</li>
-    <li>click a sticker to see what it is.</li>
+    <li>poke a sticker. three of them have live demos.</li>
+    <li>the paper is wet, too. click it.</li>
   </ol>
 
   <div class="dialog" id="dialog">
-    <span class="who">huy</span>
-    <p class="line" aria-hidden="true"></p>
-    <p class="sr" aria-live="polite"></p>
-    <p class="links" id="dialog-links"></p>
+    <div class="stage" id="stage" hidden></div>
+    <div class="row">
+      <svg class="face" viewBox="0 0 80 80" aria-hidden="true">
+        <path class="hair" d="M14 44c-4-20 10-34 27-34s30 12 26 34c-2-6-4-9-7-11-9 3-25 3-38-2-4 3-6 7-8 13z" />
+        <ellipse class="skin" cx="40" cy="46" rx="23" ry="22" />
+        <path class="hair" d="M17 38c2-14 12-22 24-22s21 8 23 20c-6-5-10-11-12-15-3 6-9 9-14 9 2-3 2-5 1-7-5 6-13 10-22 15z" />
+        <g class="eyes"><ellipse cx="31" cy="48" rx="2.6" ry="3.6" /><ellipse cx="49" cy="48" rx="2.6" ry="3.6" /></g>
+        <g class="happy"><path d="M27.5 49q3.5-5 7 0M45.5 49q3.5-5 7 0" /></g>
+        <ellipse class="blush" cx="25" cy="55" rx="4" ry="2.4" /><ellipse class="blush" cx="55" cy="55" rx="4" ry="2.4" />
+        <path class="mouth-shut" d="M36.5 57q3.5 3 7 0" />
+        <ellipse class="mouth-open" cx="40" cy="58" rx="3.4" ry="3" />
+      </svg>
+      <div class="talk">
+        <span class="who">huy</span>
+        <p class="line" aria-hidden="true"></p>
+        <p class="sr" aria-live="polite"></p>
+        <div class="choices" id="choices"></div>
+      </div>
+    </div>
     <span class="more" aria-hidden="true">▼</span>
   </div>
 
-  <footer>© 2026 huy huỳnh · <a href="https://github.com/Thundercok">@Thundercok</a></footer>
+  <footer>© 2026 huy huỳnh · <a href="https://github.com/Thundercok">@Thundercok</a> · <a href="{{ '/feed.xml' | relative_url }}">rss</a></footer>
 </main>
 </body>
 </html>

@@ -1,0 +1,432 @@
+/* live demos, loaded the first time someone opens one.
+   each demo takes the stage element and returns a stop() function.
+   eq: the tempotec player's band math (player/src/eq.c), same tables + fixed point.
+   vrptw: ruin & recreate + 2-opt on a random instance with time windows.
+   iching: hexagrams as 6-bit states, moving lines as an xor mask. */
+(function () {
+  var root = document.documentElement;
+  function css(k) { return getComputedStyle(root).getPropertyValue(k).trim(); }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function pill(txt, fn) { var b = el("button", "pill", txt); b.type = "button"; b.addEventListener("click", fn); return b; }
+
+  /* canvas sized to its box, in css pixels */
+  function surface(host, h) {
+    var cv = el("canvas", "board"), g = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+    host.appendChild(cv);
+    var s = { cv: cv, g: g, w: 0, h: h };
+    s.fit = function () {
+      s.w = cv.clientWidth || 600;
+      cv.width = Math.round(s.w * dpr);
+      cv.height = Math.round(h * dpr);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    cv.style.height = h + "px";
+    return s;
+  }
+  function inkLine(g, w) { g.lineWidth = w; g.lineCap = g.lineJoin = "round"; }
+
+  /* ================= EQ ================= */
+  var FREQS = [20, 25, 32, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600,
+    2000, 2500, 3150, 4000, 5000, 6300, 8000, 10000, 12500, 16000, 20000];
+  var QS = [30, 50, 71, 100, 141, 200, 300, 400, 600];
+  var LS = 1, PK = 0, HS = 2, RATE = 48000;
+  var PRESETS = [ /* gains in half-dB, like eq_presets[] */
+    ["flat", [[100, 0], [250, 0], [1000, 0], [4000, 0], [10000, 0]]],
+    ["bass", [[100, 12], [250, 0], [1000, 0], [4000, 0], [10000, 0]]],
+    ["treble", [[100, 0], [250, 0], [1000, 0], [4000, 0], [10000, 8]]],
+    ["v-shape", [[100, 8], [250, 0], [1000, -4], [4000, 0], [10000, 8]]],
+    ["vocal", [[100, -4], [250, -2], [1000, 0], [2500, 6], [10000, 0]]],
+    ["warm", [[200, 4], [250, 0], [1000, 0], [4000, 0], [8000, -6]]]
+  ];
+
+  function rbj(type, cs, alpha, A, sa) {
+    var b0, b1, b2, a0, a1, a2, k = 2 * sa * alpha;
+    if (type === LS) {
+      b0 = A * ((A + 1) - (A - 1) * cs + k); b1 = 2 * A * ((A - 1) - (A + 1) * cs); b2 = A * ((A + 1) - (A - 1) * cs - k);
+      a0 = (A + 1) + (A - 1) * cs + k; a1 = -2 * ((A - 1) + (A + 1) * cs); a2 = (A + 1) + (A - 1) * cs - k;
+    } else if (type === HS) {
+      b0 = A * ((A + 1) + (A - 1) * cs + k); b1 = -2 * A * ((A - 1) + (A + 1) * cs); b2 = A * ((A + 1) + (A - 1) * cs - k);
+      a0 = (A + 1) - (A - 1) * cs + k; a1 = 2 * ((A - 1) - (A + 1) * cs); a2 = (A + 1) - (A - 1) * cs - k;
+    } else {
+      b0 = 1 + alpha * A; b1 = -2 * cs; b2 = 1 - alpha * A; a0 = 1 + alpha / A; a1 = -2 * cs; a2 = 1 - alpha / A;
+    }
+    return [b0 / a0, b1 / a0, b2 / a0, a1 / a0, a2 / a0];
+  }
+  /* eq_design(): gain in half-dB, shelves capped at Q 2 */
+  function design(b) {
+    if (!b.hd) return null;
+    var f = Math.min(b.f, 0.45 * RATE), q = b.type !== PK ? Math.min(b.q, 200) : b.q;
+    var w = 2 * Math.PI * f / RATE;
+    return rbj(b.type, Math.cos(w), Math.sin(w) / (2 * q / 100), Math.pow(10, b.hd / 80), Math.pow(10, b.hd / 160));
+  }
+  /* to_fixed(): round half away from zero, refuse anything that would not fit an int32 */
+  function fixed(v, q) {
+    var s = v * Math.pow(2, q);
+    s = s < 0 ? s - 0.5 : s + 0.5;
+    return Math.abs(s) >= 2147483647 ? null : Math.trunc(s);
+  }
+  function mag2(c, w) {
+    var cs = Math.cos(w), sn = Math.sin(w), c2 = 2 * cs * cs - 1, s2 = 2 * sn * cs;
+    var nr = c[0] + c[1] * cs + c[2] * c2, ni = c[1] * sn + c[2] * s2;
+    var dr = 1 + c[3] * cs + c[4] * c2, di = c[3] * sn + c[4] * s2;
+    return (nr * nr + ni * ni) / (dr * dr + di * di);
+  }
+  function hex32(v) { return v == null ? "overflow" : (v < 0 ? "-0x" : " 0x") + Math.abs(v).toString(16).toUpperCase().padStart(8, "0"); }
+  function nearest(arr, v) { var bi = 0; arr.forEach(function (x, i) { if (Math.abs(Math.log(x / v)) < Math.abs(Math.log(arr[bi] / v))) bi = i; }); return bi; }
+
+  function eq(stage, ctx) {
+    var types = [LS, PK, PK, PK, HS], tname = ["peak", "low shelf", "high shelf"];
+    var bands = types.map(function (t) { return { type: t, f: 1000, hd: 0, q: t === PK ? 100 : 71 }; });
+    var sel = 0, drag = false, colors;
+    var head = el("div", "demo-head"), row = el("div", "pills");
+    head.appendChild(el("b", null, "5-band eq · tempotec player"));
+    PRESETS.forEach(function (p) { row.appendChild(pill(p[0], function () { load(p); ctx.blip(600, 0.05); })); });
+    var listen = pill("▶ listen", function () { audio.on ? audio.stop() : audio.start(); });
+    row.appendChild(listen);
+    head.appendChild(row);
+    stage.appendChild(head);
+    var s = surface(stage, 190);
+    s.cv.tabIndex = 0;
+    s.cv.setAttribute("aria-label", "eq curve. 1 to 5 pick a band, arrows move it, shift + up/down changes Q");
+    var out = el("pre", "readout");
+    stage.appendChild(out);
+
+    function load(p) {
+      p[1].forEach(function (fg, i) { bands[i].f = fg[0]; bands[i].hd = fg[1]; bands[i].q = types[i] === PK ? 100 : 71; });
+      changed();
+    }
+    function preHd() { return -Math.max(0, Math.max.apply(null, bands.map(function (b) { return b.hd; }))); }
+
+    var fx = function (f) { return 14 + (s.w - 28) * Math.log(f / 20) / Math.log(1000); };
+    var fy = function (db) { return s.h / 2 - db * (s.h / 2 - 16) / 13; };
+    var xf = function (x) { return 20 * Math.pow(1000, (x - 14) / (s.w - 28)); };
+
+    function draw() {
+      var g = s.g, w = s.w, h = s.h, ink = css("--ink"), tx = css("--text");
+      colors = [css("--butter"), css("--pink"), css("--mint"), css("--lilac"), css("--violet")];
+      g.clearRect(0, 0, w, h);
+      g.fillStyle = css("--card"); g.fillRect(0, 0, w, h);
+      g.strokeStyle = css("--soft"); inkLine(g, 1); g.setLineDash([3, 5]);
+      [100, 1000, 10000].forEach(function (f) { g.beginPath(); g.moveTo(fx(f), 6); g.lineTo(fx(f), h - 6); g.stroke(); });
+      [-12, -6, 6, 12].forEach(function (d) { g.beginPath(); g.moveTo(6, fy(d)); g.lineTo(w - 6, fy(d)); g.stroke(); });
+      g.setLineDash([]); g.strokeStyle = tx; g.globalAlpha = .5;
+      g.beginPath(); g.moveTo(6, fy(0)); g.lineTo(w - 6, fy(0)); g.stroke(); g.globalAlpha = 1;
+      g.fillStyle = css("--soft"); g.font = "12px ui-monospace, monospace";
+      [["100", 100], ["1k", 1000], ["10k", 10000]].forEach(function (l) { g.fillText(l[0], fx(l[1]) + 3, h - 8); });
+
+      var cs = bands.map(design), pre2 = Math.pow(10, preHd() / 40);
+      /* each band's own bump, then the total (with preamp) on top */
+      cs.forEach(function (c, i) {
+        if (!c) return;
+        g.beginPath(); g.moveTo(6, fy(0));
+        for (var x = 6; x <= w - 6; x += 3) g.lineTo(x, fy(10 * Math.log10(mag2(c, 2 * Math.PI * xf(x) / RATE))));
+        g.lineTo(w - 6, fy(0)); g.closePath();
+        g.fillStyle = colors[i]; g.globalAlpha = i === sel ? .65 : .35; g.fill(); g.globalAlpha = 1;
+      });
+      g.beginPath();
+      for (var x = 6; x <= w - 6; x += 2) {
+        var m = pre2, wv = 2 * Math.PI * xf(x) / RATE;
+        cs.forEach(function (c) { if (c) m *= mag2(c, wv); });
+        var y = fy(Math.max(-13, Math.min(13, 10 * Math.log10(m))));
+        x === 6 ? g.moveTo(x, y) : g.lineTo(x, y);
+      }
+      g.strokeStyle = css("--rim"); inkLine(g, 7); g.stroke();
+      g.strokeStyle = ink === "#0f0a1a" ? tx : ink; inkLine(g, 3); g.stroke();
+
+      bands.forEach(function (b, i) {
+        var X = fx(b.f), Y = fy(b.hd / 2);
+        g.beginPath(); g.arc(X, Y, i === sel ? 11 : 8.5, 0, 7);
+        g.fillStyle = colors[i]; g.fill(); g.strokeStyle = "#2a1b3d"; inkLine(g, 2.5); g.stroke();
+        g.fillStyle = "#2a1b3d"; g.font = "bold 12px ui-monospace, monospace"; g.textAlign = "center";
+        g.fillText(i + 1, X, Y + 4); g.textAlign = "left";
+      });
+
+      var b = bands[sel], c = cs[sel], gn = (b.hd >= 0 ? "+" : "") + (b.hd / 2).toFixed(1);
+      var lines = ["band " + (sel + 1) + " · " + tname[b.type] + " · " + b.f + " Hz · Q " + (Math.min(b.q, b.type === PK ? 600 : 200) / 100).toFixed(2) + " · " + gn + " dB" +
+        "   preamp " + (preHd() / 2).toFixed(1) + " dB"];
+      if (!c) lines.push("0 dB: band skipped, no multiply");
+      else {
+        var q = [fixed(c[0], 28), fixed(c[1] / c[0], 30), fixed(c[2] / c[0], 30), fixed(-c[3], 30), fixed(-c[4], 30)];
+        ["g     b0     Q28", "b1/b0        Q30", "b2/b0        Q30", "-a1          Q30", "-a2          Q30"].forEach(function (n, i) {
+          lines.push(n + "  " + hex32(q[i]) + "  " + (q[i] == null ? "" : String(q[i]).padStart(11)));
+        });
+      }
+      out.textContent = lines.join("\n");
+    }
+    function changed() { draw(); audio.update(); }
+
+    function pick(e) {
+      var r = s.cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, best = -1, bd = 26;
+      bands.forEach(function (b, i) { var d = Math.hypot(fx(b.f) - x, fy(b.hd / 2) - y); if (d < bd) { bd = d; best = i; } });
+      return { i: best, x: x, y: y };
+    }
+    function moveTo(p) {
+      var b = bands[sel];
+      b.f = FREQS[nearest(FREQS, Math.max(20, Math.min(20000, xf(p.x))))];
+      b.hd = Math.max(-24, Math.min(24, Math.round(((s.h / 2 - p.y) * 13 / (s.h / 2 - 16)) * 2)));
+      changed();
+    }
+    s.cv.addEventListener("pointerdown", function (e) {
+      var p = pick(e);
+      if (p.i >= 0) sel = p.i;
+      drag = true; s.cv.setPointerCapture(e.pointerId); moveTo(p); ctx.blip(500 + sel * 80, 0.04);
+    });
+    s.cv.addEventListener("pointermove", function (e) { if (drag) moveTo(pick(e)); });
+    s.cv.addEventListener("pointerup", function () { drag = false; });
+    s.cv.addEventListener("wheel", function (e) {
+      e.preventDefault();
+      var b = bands[sel], i = QS.indexOf(b.q);
+      b.q = QS[Math.max(0, Math.min(QS.length - 1, (i < 0 ? 3 : i) + (e.deltaY < 0 ? 1 : -1)))];
+      changed();
+    }, { passive: false });
+    s.cv.addEventListener("keydown", function (e) {
+      var b = bands[sel], k = e.key;
+      if (k >= "1" && k <= "5") sel = +k - 1;
+      else if (k === "ArrowLeft" || k === "ArrowRight") b.f = FREQS[Math.max(0, Math.min(30, FREQS.indexOf(b.f) + (k === "ArrowLeft" ? -1 : 1)))];
+      else if ((k === "ArrowUp" || k === "ArrowDown") && e.shiftKey) b.q = QS[Math.max(0, Math.min(8, QS.indexOf(b.q) + (k === "ArrowUp" ? 1 : -1)))];
+      else if (k === "ArrowUp" || k === "ArrowDown") b.hd = Math.max(-24, Math.min(24, b.hd + (k === "ArrowUp" ? 1 : -1)));
+      else return;
+      e.preventDefault(); e.stopPropagation(); changed();
+    });
+
+    /* listen: pink noise through the same coefficients, as IIR filters */
+    var audio = {
+      on: false, ac: null, src: null, chain: [],
+      start: function () {
+        var ac = this.ac = this.ac || new (window.AudioContext || window.webkitAudioContext)({ sampleRate: RATE });
+        var n = ac.sampleRate * 2, buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
+        var b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (var i = 0; i < n; i++) { /* paul kellet's pink filter */
+          var wn = Math.random() * 2 - 1;
+          b0 = .99886 * b0 + wn * .0555179; b1 = .99332 * b1 + wn * .0750759; b2 = .969 * b2 + wn * .153852;
+          b3 = .8665 * b3 + wn * .3104856; b4 = .55 * b4 + wn * .5329522; b5 = -.7616 * b5 - wn * .016898;
+          d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + wn * .5362) * .06; b6 = wn * .115926;
+        }
+        this.src = ac.createBufferSource(); this.src.buffer = buf; this.src.loop = true;
+        this.on = true; listen.textContent = "■ stop"; this.update(); this.src.start();
+      },
+      update: function () {
+        if (!this.on) return;
+        var ac = this.ac, src = this.src;
+        src.disconnect(); this.chain.forEach(function (n) { n.disconnect(); });
+        var last = ac.createGain(); last.gain.value = Math.pow(10, preHd() / 40) * 0.5;
+        src.connect(last); this.chain = [last];
+        bands.map(design).forEach(function (c) {
+          if (!c) return;
+          var f = ac.createIIRFilter([c[0], c[1], c[2]], [1, c[3], c[4]]);
+          last.connect(f); last = f; this.chain.push(f);
+        }, this);
+        last.connect(ac.destination);
+      },
+      stop: function () {
+        if (!this.on) return;
+        this.on = false; listen.textContent = "▶ listen";
+        try { this.src.stop(); } catch (e) {}
+        this.chain.forEach(function (n) { n.disconnect(); }); this.chain = [];
+      }
+    };
+
+    var ro = new ResizeObserver(function () { s.fit(); draw(); });
+    ro.observe(s.cv);
+    load(PRESETS[3]);
+    document.addEventListener("themechange", draw);
+    return function () {
+      audio.stop(); ro.disconnect(); document.removeEventListener("themechange", draw);
+      if (audio.ac) audio.ac.close();
+    };
+  }
+
+  /* ================= VRPTW ================= */
+  function rng(seed) { return function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+  var CAP = 12;
+  function dist(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+  function evalRoute(r, N, D) {
+    var load = 0, t = 0, len = 0, prev = D;
+    for (var i = 0; i < r.length; i++) {
+      var c = N[r[i]];
+      load += c.dem; if (load > CAP) return null;
+      var tr = dist(prev, c); len += tr;
+      var arr = Math.max(c.ready, t + tr); if (arr > c.due) return null;
+      t = arr + c.svc; prev = c;
+    }
+    var back = dist(prev, D);
+    return t + back > D.due ? null : len + back;
+  }
+  function score(routes, N, D) {
+    var s = 0, v = 0;
+    for (var i = 0; i < routes.length; i++) { if (!routes[i].length) continue; var e = evalRoute(routes[i], N, D); if (e == null) return null; s += e; v++; }
+    return { v: v, d: s };
+  }
+  function better(a, b) { return a && (!b || a.v < b.v || (a.v === b.v && a.d < b.d - 1e-6)); }
+
+  /* one iteration: shaw-style ruin near a random seed, cheapest feasible reinsert
+     (tightest windows first), 2-opt each route. keep it only if it is better. */
+  function lns(routes, N, D, R) {
+    var ids = [].concat.apply([], routes);
+    var k = Math.max(2, Math.min(7, Math.floor(ids.length * 0.28)));
+    var seed = N[ids[Math.floor(R() * ids.length)]];
+    var near = ids.slice().sort(function (a, b) { return dist(N[a], seed) - dist(N[b], seed); });
+    var gone = [];
+    for (var i = 0; i < near.length && gone.length < k; i++) if (i === 0 || R() < 0.65) gone.push(near[i]);
+    var part = routes.map(function (r) { return r.filter(function (id) { return gone.indexOf(id) < 0; }); }).filter(function (r) { return r.length; });
+    gone.sort(function (a, b) { return (N[a].due - N[a].ready) - (N[b].due - N[b].ready); });
+    gone.forEach(function (id) {
+      var best = Infinity, at = null;
+      part.forEach(function (r, ri) {
+        var base = evalRoute(r, N, D);
+        for (var p = 0; p <= r.length; p++) {
+          var c = r.slice(); c.splice(p, 0, id);
+          var e = evalRoute(c, N, D);
+          if (e != null && e - base < best) { best = e - base; at = [ri, p]; }
+        }
+      });
+      if (at) part[at[0]].splice(at[1], 0, id); else part.push([id]);
+    });
+    part = part.map(function (r) {
+      var bd = evalRoute(r, N, D);
+      for (var i = 0; i < r.length - 1; i++) for (var j = i + 1; j < r.length; j++) {
+        var c = r.slice(0, i).concat(r.slice(i, j + 1).reverse(), r.slice(j + 1)), e = evalRoute(c, N, D);
+        if (e != null && e < bd - 1e-6) { r = c; bd = e; }
+      }
+      return r;
+    });
+    return { routes: part, gone: gone };
+  }
+
+  function vrptw(stage, ctx) {
+    var N, D, routes, best, iter, stale, gone = [], seed = 7, timer = null, R;
+    var head = el("div", "demo-head"), row = el("div", "pills"), stat = el("pre", "readout");
+    head.appendChild(el("b", null, "ruin &amp; recreate · 30 customers, time windows"));
+    var pause = pill("pause", function () { timer ? stop() : go(); });
+    row.appendChild(pause);
+    row.appendChild(pill("new map", function () { seed += 1; reset(); go(); ctx.blip(520, 0.06); }));
+    head.appendChild(row);
+    stage.appendChild(head);
+    var s = surface(stage, 230);
+    stage.appendChild(stat);
+
+    function reset() {
+      R = rng(seed * 2654435761);
+      D = { x: 50, y: 50, due: 1000 };
+      N = [];
+      for (var i = 0; i < 30; i++) {
+        var a = R() * 6.283, r = 12 + R() * 36, ready = Math.floor(R() * 520);
+        N.push({ x: 50 + Math.cos(a) * r * 0.95, y: 50 + Math.sin(a) * r * 0.9, dem: 1 + Math.floor(R() * 3), ready: ready, due: ready + 140 + Math.floor(R() * 220), svc: 8 });
+      }
+      routes = N.map(function (_, i) { return [i]; }); /* start silly: one truck each */
+      best = score(routes, N, D); iter = 0; stale = 0; gone = [];
+      draw();
+    }
+    function stepOnce() {
+      var t = lns(routes, N, D, R), sc = score(t.routes, N, D);
+      iter++; gone = t.gone;
+      if (better(sc, best)) { routes = t.routes; best = sc; stale = 0; ctx.blip(700 + Math.random() * 200, 0.04); }
+      else stale++;
+      draw();
+      if (stale > 120) { stop(); pause.textContent = "done ✓"; }
+    }
+    function go() { if (timer) return; pause.textContent = "pause"; timer = setInterval(stepOnce, ctx.still ? 400 : 140); }
+    function stop() { clearInterval(timer); timer = null; pause.textContent = "play"; }
+
+    function draw() {
+      var g = s.g, w = s.w, h = s.h, cols = [css("--violet"), css("--pink"), css("--mint"), css("--butter"), css("--lilac")];
+      var X = function (p) { return 14 + (p.x / 100) * (w - 28); }, Y = function (p) { return 14 + (p.y / 100) * (h - 28); };
+      g.fillStyle = css("--card"); g.fillRect(0, 0, w, h);
+      routes.forEach(function (r, ri) {
+        if (!r.length) return;
+        g.beginPath(); g.moveTo(X(D), Y(D));
+        r.forEach(function (id) { g.lineTo(X(N[id]), Y(N[id])); });
+        g.lineTo(X(D), Y(D));
+        g.strokeStyle = "#2a1b3d"; inkLine(g, 5); g.stroke();
+        g.strokeStyle = cols[ri % cols.length]; inkLine(g, 2.8); g.stroke();
+      });
+      N.forEach(function (c, i) {
+        var hot = gone.indexOf(i) >= 0;
+        g.beginPath(); g.arc(X(c), Y(c), hot ? 6.5 : 4.5, 0, 7);
+        g.fillStyle = hot ? css("--pink") : css("--card"); g.fill();
+        g.strokeStyle = "#2a1b3d"; inkLine(g, 2); g.stroke();
+      });
+      var dx = X(D), dy = Y(D);
+      g.beginPath(); g.moveTo(dx - 9, dy + 7); g.lineTo(dx - 9, dy - 2); g.lineTo(dx, dy - 10); g.lineTo(dx + 9, dy - 2); g.lineTo(dx + 9, dy + 7); g.closePath();
+      g.fillStyle = css("--butter"); g.fill(); g.strokeStyle = "#2a1b3d"; inkLine(g, 2.5); g.stroke();
+      stat.textContent = "iter " + String(iter).padStart(4) + "   trucks " + String(best.v).padStart(2) + "   distance " + best.d.toFixed(1) +
+        "   cap " + CAP + "   all windows met ✓";
+    }
+
+    var ro = new ResizeObserver(function () { s.fit(); draw(); });
+    ro.observe(s.cv);
+    reset();
+    if (!ctx.still) go(); else stop();
+    document.addEventListener("themechange", draw);
+    return function () { stop(); ro.disconnect(); document.removeEventListener("themechange", draw); };
+  }
+
+  /* ================= I CHING ================= */
+  var KW = [2, 24, 7, 19, 15, 36, 46, 11, 16, 51, 40, 54, 62, 55, 32, 34, 8, 3, 29, 60, 39, 63, 48, 5, 45, 17, 47, 58, 31, 49, 28, 43,
+    23, 27, 4, 41, 52, 22, 18, 26, 35, 21, 64, 38, 56, 30, 50, 14, 20, 42, 59, 61, 53, 37, 57, 9, 12, 25, 6, 10, 33, 13, 44, 1];
+  var TRI = ["☷ khôn · earth", "☳ chấn · thunder", "☵ khảm · water", "☱ đoài · lake", "☶ cấn · mountain", "☲ ly · fire", "☴ tốn · wind", "☰ càn · heaven"];
+  /* hỗ quái: lines 2-4 become the lower trigram, 3-5 the upper */
+  function nuclear(s) { var b = function (i) { return (s >> i) & 1; }; return b(1) | b(2) << 1 | b(3) << 2 | b(2) << 3 | b(3) << 4 | b(4) << 5; }
+  function pop(x) { var n = 0; while (x) { n += x & 1; x >>= 1; } return n; }
+
+  function iching(stage, ctx) {
+    var state = 0b101001, mask = 0b000100;
+    var head = el("div", "demo-head"), row = el("div", "pills");
+    head.appendChild(el("b", null, "hexagrams as Z₂⁶ · tap a line to flip, tap ○ to make it move"));
+    row.appendChild(pill("cast 3 coins ×6", cast));
+    row.appendChild(pill("clear", function () { mask = 0; paint(); }));
+    head.appendChild(row);
+    stage.appendChild(head);
+    var wrap = el("div", "hexes"), out = el("pre", "readout");
+    stage.appendChild(wrap); stage.appendChild(out);
+
+    function cast() {
+      /* 3 coins: 6 old yin, 7 young yang, 8 young yin, 9 old yang. old lines move. */
+      state = 0; mask = 0;
+      for (var i = 0; i < 6; i++) {
+        var v = 6; for (var c = 0; c < 3; c++) v += Math.random() < 0.5 ? 1 : 0;
+        if (v === 7 || v === 9) state |= 1 << i;
+        if (v === 6 || v === 9) mask |= 1 << i;
+      }
+      paint(true); ctx.blip(880, 0.08);
+    }
+    function hexagram(bits, label, live) {
+      var box = el("div", "hex"), n = KW[bits];
+      box.appendChild(el("span", "kw", String.fromCodePoint(0x4dc0 + n - 1) + " <small>#" + n + "</small>"));
+      var col = el("div", "lines");
+      for (var i = 5; i >= 0; i--) {
+        var yang = (bits >> i) & 1, mv = (mask >> i) & 1, ln = el(live ? "button" : "span", "ln" + (yang ? " yang" : " yin") + (live && mv ? " mv" : ""));
+        ln.innerHTML = "<i></i><i></i>";
+        if (live) {
+          ln.type = "button";
+          ln.setAttribute("aria-label", "line " + (i + 1) + (yang ? " yang" : " yin") + (mv ? ", moving" : ""));
+          (function (i) { ln.addEventListener("click", function () { state ^= 1 << i; paint(); ctx.blip(400 + i * 60, 0.04); }); })(i);
+          var m = el("button", "mvbtn" + (mv ? " on" : ""), mv ? "●" : "○");
+          m.type = "button"; m.setAttribute("aria-label", "line " + (i + 1) + " moving");
+          (function (i) { m.addEventListener("click", function () { mask ^= 1 << i; paint(); ctx.blip(300 + i * 60, 0.04); }); })(i);
+          var r = el("div", "lr"); r.appendChild(ln); r.appendChild(m); col.appendChild(r);
+        } else col.appendChild(ln);
+      }
+      box.appendChild(col);
+      box.appendChild(el("span", "cap", label));
+      return box;
+    }
+    function paint(anim) {
+      var tr = (state ^ mask) & 63, nu = nuclear(state);
+      wrap.innerHTML = "";
+      wrap.appendChild(hexagram(state, "primary", true));
+      wrap.appendChild(el("span", "op", "⊕ mask →"));
+      wrap.appendChild(hexagram(tr, "changed"));
+      wrap.appendChild(hexagram(nu, "nuclear"));
+      if (anim) wrap.classList.remove("cast"), void wrap.offsetWidth, wrap.classList.add("cast");
+      var bin = function (x) { return x.toString(2).padStart(6, "0"); };
+      out.textContent = "state " + bin(state) + "  ⊕  mask " + bin(mask) + "  =  " + bin(tr) + "     hamming " + pop(mask) + "\n" +
+        "upper " + TRI[state >> 3] + "   lower " + TRI[state & 7] + "\n" +
+        "nuclear: bits 1-3 → lower, bits 2-4 → upper  =  " + bin(nu);
+    }
+    paint();
+    return function () {};
+  }
+
+  window.Demos = { eq: eq, vrptw: vrptw, iching: iching };
+})();

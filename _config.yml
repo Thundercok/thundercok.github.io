@@ -1,0 +1,19 @@
+title: huy huỳnh
+description: cs student. local models, agent harnesses, solvers and pocket audio players.
+url: https://thundercok.github.io
+baseurl: ""
+author: huy huỳnh
+permalink: /notes/:title/
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter_opts:
+    disable: true
+plugins:
+  - jekyll-feed
+feed:
+  path: feed.xml
+defaults:
+  - scope: { path: "", type: posts }
+    values: { layout: note }
+exclude: [LICENSE, README.md, Gemfile, Gemfile.lock, node_modules]
