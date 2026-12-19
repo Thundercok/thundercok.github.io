@@ -1,25 +1,28 @@
 ---
-title: rat: bandit routing and parallel git worktrees
+title: rat: recursive tasking, token diet, and context control
 date: 2026-12-14
-tags: systems, ml, local-lm
-description: wrapping multiple coding agent clis behind a tiny local router, throwaway worktrees, and a deterministic test gate.
+tags: systems, agents, token-efficiency
+description: a local-first agent harness with bounded recursive decomposition, learned lane routing, and cache-aware context management.
 ---
 
-Having Claude Code, Gemini CLI, Antigravity lanes, and local Ollama models all installed on one machine turns simple tasks into manual dispatch—and letting an agent edit your live branch directly is asking for mangled diffs.
+**RAT** is a local-first coding-agent harness. It routes work to installed agent CLIs, runs tasks through isolated Git worktrees where appropriate, verifies outcomes, and keeps project chats and run records.
 
-**RAT** (`recursive-agentic-tasking`) treats existing CLIs as interchangeable workers behind four strict steps: route, run, verify, track.
+## Routing is a bandit, not a tiny local LLM
 
-## how a run executes
+RAT has a tier-aware routing policy and a contextual Thompson-sampling bandit that learns from turn outcomes and token cost. The default shadow mode records what the bandit would choose without overriding the normal route; learned mode is opt-in and only takes over after its warm-up observations. Ollama is one available local lane, not the router itself.
 
-- **tiny local router + LinUCB bandit:** extracts prompt features (diff size, file types, test failure trace) and picks a lane across cloud CLIs and zero-quota local `ollama` (`qwen3:4b-instruct`), with `--agent <name>` available whenever you want to pin a lane manually.
-- **throwaway `.rat_worktrees/`:** `rat run` never touches your main checkout. Parallel lanes can race on the same prompt inside isolated git worktrees; the verifier grades each patch and prints exact apply/cleanup commands.
-- **`/check <cmd>` retry loop:** runs your test command after a turn and hands the failing stderr back to the worker for one bounded fix pass.
+## Recursive task decomposition
 
-```sh
-rat -p myproject "add edge-case tests for the parser"
-git diff | rat run "audit this diff for off-by-one bugs"
-rat status
-rat history
-```
+The recursive solver treats a task as either a leaf to execute or a set of subtasks to split and solve recursively. It bounds depth, total nodes, and replans, and can pass earlier sibling results into later tasks. Nested-split tests have been added, but the real task-tree evaluation has not yet been rerun; this is implemented work, not a benchmark-validated claim.
 
-Quota readings, run transcripts, and bandit weights stay under `~/.local/state/rat` with project-scoped histories so separate repos never pollute each other.
+## Token and context controls
+
+- **Token Diet:** deduplication, multilingual slicing, repository radar, log compression, lean-skill stripping, local intercepts, and handoff compaction.
+- **Context lifecycle:** a cost model chooses whether to keep a stateful thread, cold-reset it, surgically reset it, or isolate a subchat, using cache warmth, expected call fanout, topic overlap, and chat health.
+- **Run ledger:** per-call records capture route reason, task tier, quota trust, token usage where available, and completion state.
+
+The resource-policy benchmark uses stubbed routes. Provider token/cost savings and routine-task answer quality have not yet been measured in live comparative runs. Cache reads are not counted as saved tokens in the Token Diet ledger.
+
+## Worktree boundary
+
+rat run and parallel races use throwaway Git worktrees when run inside a Git repository. Interactive shell turns normally edit the project folder directly; a build turn moves to a worktree only while another build turn is running in the same repository.
