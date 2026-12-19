@@ -4,46 +4,8 @@
 
 const PROJECTS = [
   {
-    slug: "agent-p",
-    index: "01",
-    title: "Agent-P",
-    subtitle: "Completed browser-first PDF reader with local hybrid retrieval",
-    category: "experiments",
-    status: "Completed · v1.0.0",
-    year: "2026",
-    featuredOnDesk: false,
-    artifactName: "Open Folio",
-    artifactLocation: "Desk · Left",
-    artifactKind: "folio",
-    plateLabel: "FIG. 01 — INT8 VECTOR FOLIO",
-    schematic: "int8",
-    demo: "agentp",
-    demoLabel: "Run the local Describe-to-Flip demo",
-    site: "",
-    repo: "https://github.com/Thundercok/agent-p",
-    noteSlug: "describe-to-flip-tiny-lm-in-a-browser",
-    tags: ["experiments", "browser", "local-retrieval", "completed"],
-    stack: ["TypeScript", "PDF.js", "IndexedDB", "potion-base-2M", "Tesseract.js", "SmolLM2-135M"],
-    monitorMeta: "typescript · pdf.js · local retrieval",
-    monitorDesc: "Completed browser-first PDF reader with local lexical and semantic retrieval.",
-    summary:
-      "Completed browser-first PDF reader combining local lexical search with a compact potion-base-2M semantic index, page-grounded explanations, on-demand OCR, and optional in-browser generation.",
-    problem:
-      "Find concepts and passages inside long PDFs without uploading private documents or requiring a cloud inference service for normal reading and retrieval.",
-    decisions: [
-      "Keep document reading and retrieval local, with lexical and semantic signals used together rather than depending on a remote search API.",
-      "Persist document and retrieval data in IndexedDB so the reading workflow can resume in the browser.",
-      "Make generative assistance an explicit optional action; use on-demand OCR only when a page lacks sufficient selectable text."
-    ],
-    implementation:
-      "PDF.js reader with local lexical and potion-base-2M semantic retrieval, IndexedDB persistence, page-grounded Highlight-to-Ask explanations, Tesseract.js OCR fallback, and optional SmolLM2-135M generation.",
-    results:
-      "The reproducible retrieval suite covers 12 open-access PDFs (556 pages) and 144 verified questions. The full hybrid pipeline does not consistently outperform the lexical-only configuration; no general retrieval-accuracy or latency advantage is claimed.",
-    bibtex: null
-  },
-  {
     slug: "vrptw",
-    index: "02",
+    index: "01",
     title: "VRPTW Hybrid Optimizer",
     subtitle: "Tri-level Dueling DDQN, ALNS, and HiGHS solver under equal wall-clock time",
     category: "research",
@@ -87,7 +49,7 @@ const PROJECTS = [
   },
   {
     slug: "tempotec",
-    index: "03",
+    index: "02",
     title: "TempoTec V1 Player & Firmware",
     subtitle: "Standalone C audio player with Q28/Q30 fixed-point 5-band EQ",
     category: "systems",
@@ -125,7 +87,7 @@ const PROJECTS = [
   },
   {
     slug: "reasoning",
-    index: "04",
+    index: "03",
     title: "Reasoning Trace Interventions",
     subtitle: "Pre-registered counterfactual edits on Qwen3-8B traces (EACL 2027 SRW)",
     category: "research",
@@ -168,7 +130,7 @@ const PROJECTS = [
   },
   {
     slug: "glowup",
-    index: "05",
+    index: "04",
     title: "GlowUp Optical Try-On",
     subtitle: "In-browser Kubelka-Munk lipstick physics and CIEDE2000 shade matching",
     category: "experiments",
@@ -206,7 +168,7 @@ const PROJECTS = [
   },
   {
     slug: "archetype",
-    index: "06",
+    index: "05",
     title: "Archetype Symbolic Kernels",
     subtitle: "Deterministic Python kernels and MCP oracle for I Ching (Z₂⁶) and Tarot",
     category: "research",
@@ -247,7 +209,7 @@ const PROJECTS = [
   },
   {
     slug: "rat",
-    index: "07",
+    index: "06",
     title: "RAT — Recursive Agentic Tasking",
     subtitle: "Recursive agent harness with learned routing, context control, and token-diet tooling",
     category: "systems",
@@ -283,7 +245,7 @@ const PROJECTS = [
   },
   {
     slug: "aio-cli",
-    index: "08",
+    index: "07",
     title: "AIO Messenger CLI",
     subtitle: "Keyboard-driven Rust terminal client focused on Facebook Messenger",
     category: "systems",
@@ -319,7 +281,7 @@ const PROJECTS = [
   },
   {
     slug: "doc-intake",
-    index: "09",
+    index: "08",
     title: "Verified Document Intake",
     subtitle: "Local workbench for selective verification of Vietnamese administrative-document fields",
     category: "research",
@@ -353,6 +315,45 @@ const PROJECTS = [
       "The latest recorded real-scan batch did not meet its pre-registered certification threshold: 382 accepts with one wrong accept, below the required 388 accepts. The repository explicitly disclaims production and legal certification.",
     bibtex: null
   }
+  {
+    slug: "agent-p",
+    index: "09",
+    title: "Agent-P",
+    subtitle: "Completed browser-first PDF reader with local hybrid retrieval",
+    category: "experiments",
+    status: "Completed · v1.0.0",
+    year: "2026",
+    featuredOnDesk: false,
+    artifactName: "Open Folio",
+    artifactLocation: "Desk · Left",
+    artifactKind: "folio",
+    plateLabel: "FIG. 01 — INT8 VECTOR FOLIO",
+    schematic: "int8",
+    demo: "agentp",
+    demoLabel: "Run the local Describe-to-Flip demo",
+    site: "",
+    repo: "https://github.com/Thundercok/agent-p",
+    noteSlug: "describe-to-flip-tiny-lm-in-a-browser",
+    tags: ["experiments", "browser", "local-retrieval", "completed"],
+    stack: ["TypeScript", "PDF.js", "IndexedDB", "potion-base-2M", "Tesseract.js", "SmolLM2-135M"],
+    monitorMeta: "typescript · pdf.js · local retrieval",
+    monitorDesc: "Completed browser-first PDF reader with local lexical and semantic retrieval.",
+    summary:
+      "Completed browser-first PDF reader combining local lexical search with a compact potion-base-2M semantic index, page-grounded explanations, on-demand OCR, and optional in-browser generation.",
+    problem:
+      "Find concepts and passages inside long PDFs without uploading private documents or requiring a cloud inference service for normal reading and retrieval.",
+    decisions: [
+      "Keep document reading and retrieval local, with lexical and semantic signals used together rather than depending on a remote search API.",
+      "Persist document and retrieval data in IndexedDB so the reading workflow can resume in the browser.",
+      "Make generative assistance an explicit optional action; use on-demand OCR only when a page lacks sufficient selectable text."
+    ],
+    implementation:
+      "PDF.js reader with local lexical and potion-base-2M semantic retrieval, IndexedDB persistence, page-grounded Highlight-to-Ask explanations, Tesseract.js OCR fallback, and optional SmolLM2-135M generation.",
+    results:
+      "The reproducible retrieval suite covers 12 open-access PDFs (556 pages) and 144 verified questions. The full hybrid pipeline does not consistently outperform the lexical-only configuration; no general retrieval-accuracy or latency advantage is claimed.",
+    bibtex: null
+  },
+
 ];
 
 const DESK_ARTIFACTS = PROJECTS.filter((p) => p.featuredOnDesk);
