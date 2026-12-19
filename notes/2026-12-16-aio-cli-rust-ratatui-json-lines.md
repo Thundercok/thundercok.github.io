@@ -1,32 +1,18 @@
 ---
-title: multiplexing zalo, messenger, and imessage in one rust tui
+title: aio messenger cli: a focused terminal client for facebook messenger
 date: 2026-12-16
-tags: systems, rust, tui
-description: decoupling flaky chat connectors from a 60fps ratatui terminal frontend over newline-delimited local json-lines.
+tags: systems, rust, terminal
+description: a keyboard-driven Rust terminal client with a separate direct Messenger connector and a legacy Matrix path.
 ---
 
-Keeping three Electron chat tabs open just to answer plain-text messages eats gigabytes of RAM and fractures keyboard focus. **aio cli** (`aio-messenger-cli`) pulls Zalo, Messenger, and local macOS iMessage threads into a single `ratatui` terminal UI.
+**AIO Messenger CLI** is currently focused on Facebook Messenger. Its direct mode connects to Messenger through a separate local JSON-lines connector and does not depend on Matrix, Synapse, or mautrix. The older Matrix route remains available as a separate legacy path.
 
-The hardest part is not drawing panes—it is preventing one flaky connector or stalled SQLite read from freezing keyboard input across every other chat.
+## Sign-in and session handling
 
-## newline-delimited local json-lines
+The first direct login opens Chrome so the user can sign in on Messenger's own site. The connector saves the session only after Messenger accepts it; it does not ask for a password or pasted cookies. The saved session stays local and should be treated as a secret.
 
-Instead of baking every protocol's session cookies, browser automation, or macOS `chat.db` polling into the UI process, each bridge speaks a flat `jsonl` stream over stdio or a local Unix socket:
+## Terminal workflow
 
-```rust
-#[derive(serde::Serialize, serde::Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
-pub enum WireEvent {
-    Message { platform: String, thread_id: String, sender: String, body: String, ts: i64 },
-    Typing  { platform: String, thread_id: String, active: bool },
-    Status  { platform: String, connected: bool, detail: String },
-}
-```
+The Rust terminal interface is keyboard-driven, with docked and full-screen modes, chat navigation, message history, reactions, edits, attachment handling, search, and connection diagnostics. Some account-dependent actions in the README are explicitly marked as not yet tested on a real account.
 
-The TUI runs an event loop with bounded channels:
-
-1. **Connector workers** parse incoming JSON lines, normalize timestamps and thread IDs, and push `WireEvent` frames into an `mpsc` channel.
-2. **State store** keeps a deduplicated ring buffer per thread so reconnect bursts never duplicate messages or stall redraws.
-3. **Render tick** only repaints when a key event or channel frame arrives, keeping idle CPU near zero.
-
-Separating the protocol glue from `ratatui` also makes debugging painless: replaying a captured `.jsonl` transcript reproduces any layout or scrolling bug deterministically without touching a live account.
+This repository does **not** currently claim Zalo or iMessage support. See the [current README](https://github.com/Thundercok/aio-messenger-cli) for install requirements and command details.
