@@ -168,7 +168,7 @@
         var sName = shelf.dataset.shelf;
         var show =
           kind === "all" ||
-          (kind === "demos" && !!li.dataset.demo) ||
+          (kind === "demos" && (!!li.dataset.demo || sName === "demos")) ||
           (kind === "live" && st === "live") ||
           (kind === "research" && sName === "research") ||
           (kind === "building" && sName === "building");
