@@ -1,6 +1,8 @@
 ---
 title: fixed-point 5-band eq without an fpu
 date: 2026-11-18
+tags: dsp, systems, embedded
+demo: tempotec
 description: packing biquad coefficients into q28 and q30 integers for the tempotec v1 music player.
 ---
 

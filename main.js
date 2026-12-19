@@ -1,78 +1,158 @@
-/* project cards, dialogue box with a level meter, choice menu, demos,
-   theme wipe, sound. no deps. also runs on note pages. */
+/* Client controller for Huy Huỳnh's Handcrafted Editorial OS Portfolio:
+   - Preserves the full-bleed animated WebGL2 trippy watercolor backdrop (ink.js)
+     across Day / Dusk / Night desk lighting and 4 live ink presets (wash / silk / surge / calm).
+   - Drives edge-safe CSS 3D room parallax, classic-OS project monitor (tabs + prev/next arrows),
+     tactile desk props (Lamp mood toggle, TempoTec V1 EQ demo, Field Notebook drawer),
+     detached tabular-numeral Utility Dock (ink preset | date | clock | / search),
+     mutually-exclusive slide-over drawers, 5 lazy-loaded demos, live GitHub map, and / Int8 search. */
 (function () {
   var root = document.documentElement;
-  var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
+  var ASSET_V = "20";
+  var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- sound: tiny square-wave blips, off by default ---------- */
-  var ac = null, soundOn = localStorage.getItem("sound") === "on";
-  var soundBtn = $("#sound");
-  function blip(f, len) {
-    if (!soundOn) return;
-    try {
-      ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-      o.type = "square";
-      o.frequency.value = f;
-      g.gain.setValueAtTime(0.035, t);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + (len || 0.05));
-      o.connect(g).connect(ac.destination);
-      o.start(t);
-      o.stop(t + (len || 0.05));
-    } catch (e) {}
+  function escHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
   }
-  if (soundBtn) {
-    soundBtn.setAttribute("aria-pressed", soundOn);
-    soundBtn.addEventListener("click", function () {
-      soundOn = !soundOn;
-      localStorage.setItem("sound", soundOn ? "on" : "off");
-      soundBtn.setAttribute("aria-pressed", soundOn);
-      blip(880, 0.08);
+
+  /* ---------- Lazy Script Loader ---------- */
+  var loadedScripts = {};
+  function loadScript(src) {
+    if (loadedScripts[src]) return loadedScripts[src];
+    loadedScripts[src] = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = src;
+      s.onload = resolve;
+      s.onerror = function (err) {
+        delete loadedScripts[src];
+        reject(err);
+      };
+      document.head.appendChild(s);
     });
+    return loadedScripts[src];
   }
 
-  /* ---------- theme: new palette spreads out of the button as a wobbly ink blot ---------- */
-  var meta = $('meta[name="theme-color"]');
-  function paintMeta() { meta.content = root.dataset.theme === "night" ? "#0f0f0e" : "#efece4"; }
-  function blot(x, y, r, k) {
-    var pts = [];
-    for (var i = 0; i < 28; i++) {
-      var a = (i / 28) * Math.PI * 2, j = r * k * (1 + 0.13 * Math.sin(i * 2.7) + 0.08 * Math.sin(i * 5.3 + 1));
-      pts.push((x + Math.cos(a) * j).toFixed(1) + "px " + (y + Math.sin(a) * j).toFixed(1) + "px");
+  /* ---------- Ink Shader Preset Toggle (wash / silk / surge / calm) ---------- */
+  var inkBtn = $("#ink-preset");
+  function syncInkLabel(preset) {
+    if (!inkBtn) return;
+    inkBtn.textContent = preset;
+    inkBtn.setAttribute("aria-label", "Ink shader preset: " + preset + ". Click to cycle.");
+  }
+  var initPreset = (window.__inkControl && window.__inkControl.getPreset && window.__inkControl.getPreset()) ||
+    (function () { try { return localStorage.getItem("ink-preset") || ""; } catch (e) { return ""; } })() ||
+    (still ? "calm" : "wash");
+  syncInkLabel(initPreset);
+
+  function cycleInkAction() {
+    if (window.__inkControl && window.__inkControl.nextPreset) {
+      var next = window.__inkControl.nextPreset();
+      syncInkLabel(next);
     }
-    return "polygon(" + pts.join(",") + ")";
   }
-  function setTheme(t, from) {
-    var apply = function () {
-      root.dataset.theme = t;
-      localStorage.setItem("theme", t);
-      paintMeta();
-      document.dispatchEvent(new Event("themechange"));
-    };
-    if (still || !document.startViewTransition || !from) return apply();
-    var b = from.getBoundingClientRect(), x = b.left + b.width / 2, y = b.top + b.height / 2;
-    var r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) * 1.35;
-    document.startViewTransition(apply).ready.then(function () {
-      root.animate({ clipPath: [blot(x, y, r, 0), blot(x, y, r, 0.35), blot(x, y, r, 1)] },
-        { duration: 700, easing: "cubic-bezier(.7,0,.25,1)", pseudoElement: "::view-transition-new(root)" });
-    });
-  }
-  paintMeta();
-  var themeBtn = $("#theme");
-  if (themeBtn) themeBtn.addEventListener("click", function () {
-    var t = root.dataset.theme === "night" ? "day" : "night";
-    setTheme(t, themeBtn);
-    blip(t === "night" ? 330 : 660, 0.12);
+  $$("[data-cycle-ink]").forEach(function (b) { b.addEventListener("click", cycleInkAction); });
+  window.addEventListener("inkpresetchange", function (e) {
+    if (e.detail && e.detail.preset) syncInkLabel(e.detail.preset);
   });
 
-  /* ---------- email copy (runs on all pages) ---------- */
+  /* ---------- 3-Mood Watercolor & Warm Ambient Lamp System (Day / Dusk / Night) ---------- */
+  var MOOD_ORDER = ["day", "dusk", "night"];
+  var MOOD_COLORS = { day: "#fbf9f5", dusk: "#fbf9f5", night: "#191918" };
+  var metaTheme = $('meta[name="theme-color"]');
+  var roomStage = $("#content.room-stage");
+  var propLampState = $("#prop-lamp-state");
+
+  function getMood() {
+    var m = root.dataset.theme;
+    return m === "dusk" || m === "night" ? m : "day";
+  }
+
+  function applyLampVars(nx, ny) {
+    if (!roomStage) return;
+    var mood = getMood();
+    var light = window.StudioMath && window.StudioMath.computeLampLight
+      ? window.StudioMath.computeLampLight(mood, nx || 0, ny || 0)
+      : { intensity: mood === "night" ? 0.96 : mood === "dusk" ? 0.56 : 0.14, coneX: 18, coneY: 62 };
+    roomStage.style.setProperty("--lamp-intensity", String(light.intensity));
+    roomStage.style.setProperty("--lamp-x", light.coneX.toFixed(2) + "%");
+    roomStage.style.setProperty("--lamp-y", light.coneY.toFixed(2) + "%");
+  }
+
+  function syncThemeUI() {
+    var mood = getMood();
+    var isNight = mood === "night";
+    if (metaTheme) metaTheme.content = MOOD_COLORS[mood] || "#fbf9f5";
+    $$("[data-theme-toggle]").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", String(mood !== "day"));
+    });
+    if (propLampState) propLampState.textContent = mood;
+    if (window.__inkControl && window.__inkControl.setMood) window.__inkControl.setMood(mood);
+    else if (window.__inkControl && window.__inkControl.setTheme) window.__inkControl.setTheme(isNight);
+    applyLampVars(0, 0);
+  }
+
+  function setMood(mood) {
+    if (MOOD_ORDER.indexOf(mood) < 0) mood = "day";
+    root.classList.add("theme-switching");
+    root.dataset.theme = mood;
+    void root.offsetWidth;
+    try { localStorage.setItem("theme", mood); } catch (e) {}
+    syncThemeUI();
+    requestAnimationFrame(function () {
+      root.classList.remove("theme-switching");
+    });
+  }
+  syncThemeUI();
+
+  $$("[data-theme-toggle]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var cur = getMood();
+      var next = window.StudioMath && window.StudioMath.nextMood
+        ? window.StudioMath.nextMood(cur)
+        : MOOD_ORDER[(MOOD_ORDER.indexOf(cur) + 1) % MOOD_ORDER.length];
+      setMood(next);
+    });
+  });
+
+  /* ---------- Projects Dropdown Menu (Live Demo Websites First) ---------- */
+  var projectsBtn = $("#projects-btn");
+  var projectsMenu = $("#projects-menu");
+  function setProjectsOpen(open) {
+    if (!projectsBtn || !projectsMenu) return;
+    projectsMenu.hidden = !open;
+    projectsBtn.setAttribute("aria-expanded", String(open));
+  }
+  if (projectsBtn && projectsMenu) {
+    projectsBtn.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setProjectsOpen(projectsMenu.hidden);
+    });
+    $$("[data-close-projects]", projectsMenu).forEach(function (a) {
+      a.addEventListener("click", function () { setProjectsOpen(false); });
+    });
+    document.addEventListener("click", function (e) {
+      if (!projectsMenu.hidden && !projectsMenu.contains(e.target) && e.target !== projectsBtn) {
+        setProjectsOpen(false);
+      }
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !projectsMenu.hidden) setProjectsOpen(false);
+    });
+  }
+
+  /* ---------- Clipboard & Code Copy Helpers ---------- */
   function copyText(str, onDone) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(str).then(onDone, fallbackCopy);
-    } else fallbackCopy();
-    function fallbackCopy() {
+      navigator.clipboard.writeText(str).then(onDone, fallback);
+    } else {
+      fallback();
+    }
+    function fallback() {
       var ta = document.createElement("textarea");
       ta.value = str;
       ta.style.position = "fixed";
@@ -84,465 +164,201 @@
       onDone();
     }
   }
+
+  function enhanceCodeBlocks(scope) {
+    $$(".prose pre", scope || document).forEach(function (pre) {
+      if ($(".code-copy", pre)) return;
+      var code = $("code", pre);
+      if (!code) return;
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "code-copy";
+      btn.textContent = "copy";
+      btn.setAttribute("aria-label", "Copy code block");
+      var tmr = null;
+      btn.addEventListener("click", function () {
+        copyText(code.textContent || "", function () {
+          clearTimeout(tmr);
+          btn.textContent = "copied ✓";
+          tmr = setTimeout(function () { btn.textContent = "copy"; }, 1600);
+        });
+      });
+      pre.appendChild(btn);
+    });
+  }
+  enhanceCodeBlocks(document);
+
   $$("[data-email]").forEach(function (btn) {
     var orig = btn.textContent, tmr = null;
     btn.addEventListener("click", function () {
-      var addr = btn.dataset.email;
-      copyText(addr, function () {
+      copyText(btn.dataset.email, function () {
         clearTimeout(tmr);
         btn.textContent = "copied ✓";
-        blip(920, 0.06);
         tmr = setTimeout(function () { btn.textContent = orig; }, 1600);
       });
     });
   });
 
-  var box = $("#dialog");
-  if (!box) return; /* note & cv pages stop here */
-
-  /* ---------- cards: slight tilt, staggered drop-in ---------- */
-  var stks = $$(".stk");
-  stks.forEach(function (li, i) {
-    li.style.setProperty("--tilt", (((i * 7919) % 11) - 5) * 0.06 + "deg");
-    li.style.setProperty("--i", i);
-    if (li.dataset.demo) li.classList.add("has-demo");
-  });
-  if (!still && "IntersectionObserver" in window) {
-    var io = new IntersectionObserver(function (es) {
-      es.forEach(function (e) {
-        if (!e.isIntersecting) return;
-        io.unobserve(e.target);
-        $$(".stk", e.target).forEach(function (li, k) { li.style.setProperty("--i", k); });
-        e.target.classList.add("dropped");
+  $$("[data-copy-bib]").forEach(function (btn) {
+    var orig = btn.textContent, tmr = null;
+    btn.addEventListener("click", function () {
+      var bib = $('[data-bib-for="' + btn.dataset.copyBib + '"]');
+      if (!bib) return;
+      copyText(bib.textContent.trim(), function () {
+        clearTimeout(tmr);
+        btn.textContent = "copied ✓";
+        tmr = setTimeout(function () { btn.textContent = orig; }, 1800);
       });
-    }, { threshold: 0.15 });
-    root.classList.add("drop");
-    $$(".stickers").forEach(function (ul) { io.observe(ul); });
-  }
-
-  /* ---------- live github stats on cards, one cached request ---------- */
-  function ago(iso) {
-    var d = Math.max(0, (Date.now() - new Date(iso)) / 864e5);
-    return d < 1 ? "today" : d < 30 ? Math.floor(d) + "d ago" : d < 365 ? Math.floor(d / 30) + "mo ago" : Math.floor(d / 365) + "y ago";
-  }
-  function paintStats(repos) {
-    var by = {};
-    repos.forEach(function (r) { by[r.name.toLowerCase()] = r; });
-    stks.forEach(function (li) {
-      var a = $$(".say .links a", li).filter(function (l) { return /github\.com\/Thundercok\//i.test(l.href); })[0];
-      if (!a) return;
-      var r = by[a.href.split("/").pop().toLowerCase()];
-      if (!r) return;
-      var bits = [r.language, r.stargazers_count ? "★ " + r.stargazers_count : "", "pushed " + ago(r.pushed_at)].filter(Boolean);
-      var s = document.createElement("span");
-      s.className = "gh";
-      s.textContent = bits.join(" · ");
-      $("button", li).appendChild(s);
     });
-  }
-  try {
-    var cache = JSON.parse(localStorage.getItem("gh-repos") || "null");
-    if (cache && Date.now() - cache.t < 36e5) paintStats(cache.d);
-    else fetch("https://api.github.com/users/Thundercok/repos?per_page=100&sort=pushed")
-      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
-      .then(function (d) {
-        var slim = d.map(function (r) { return { name: r.name, language: r.language, stargazers_count: r.stargazers_count, pushed_at: r.pushed_at }; });
-        localStorage.setItem("gh-repos", JSON.stringify({ t: Date.now(), d: slim }));
-        paintStats(slim);
-      }).catch(function () {});
-  } catch (e) {}
+  });
 
-  /* ---------- status filters ---------- */
-  var filterBtns = $$(".filter-btn");
-  var projectShelves = $$(".shelf[data-shelf]");
-  function applyFilter(kind) {
-    filterBtns.forEach(function (b) {
-      var on = b.dataset.filter === kind;
-      b.classList.toggle("on", on);
-      b.setAttribute("aria-pressed", on);
-    });
-    projectShelves.forEach(function (shelf) {
+  /* ---------- Notes Tag & Search Filter (/notes + Notes Drawer) ---------- */
+  var notesListEl = $("#notes-list");
+  if (notesListEl) {
+    var noteRows = $$("li", notesListEl);
+    var noteTagBtns = $$("[data-note-tag]");
+    var noteFilterIn = $("#notes-filter-in");
+    var noteEmpty = $("#notes-empty");
+    var activeNoteTag = "all";
+
+    function filterNotesList() {
+      var q = ((noteFilterIn && noteFilterIn.value) || "").trim().toLowerCase();
       var vis = 0;
-      $$(".stk", shelf).forEach(function (li) {
-        var st = ($(".st", li).textContent || "").trim().toLowerCase();
-        var sName = shelf.dataset.shelf;
-        var show =
-          kind === "all" ||
-          (kind === "demos" && (!!li.dataset.demo || sName === "demos")) ||
-          (kind === "live" && st === "live") ||
-          (kind === "research" && sName === "research") ||
-          (kind === "building" && sName === "building");
-        li.hidden = !show;
-        if (show) vis++;
+      noteRows.forEach(function (li) {
+        var tags = (li.dataset.tags || "").split(/\s+/).filter(Boolean);
+        var hay = li.dataset.search || "";
+        var okTag = activeNoteTag === "all" || tags.indexOf(activeNoteTag) >= 0;
+        var okQ = !q || hay.indexOf(q) >= 0;
+        li.hidden = !(okTag && okQ);
+        if (!li.hidden) vis++;
       });
-      shelf.hidden = vis === 0;
-      if (vis > 0) {
-        var ul = $(".stickers", shelf);
-        if (ul) ul.classList.add("dropped");
-      }
-    });
-    if (cur >= 0 && stks[cur] && stks[cur].hidden) {
-      stks[cur].classList.remove("on");
-      if (demoName) closeDemo();
-      cur = -1;
+      if (noteEmpty) noteEmpty.hidden = vis > 0;
     }
-  }
-  filterBtns.forEach(function (b) {
-    b.addEventListener("click", function () {
-      applyFilter(b.dataset.filter);
-      blip(640, 0.04);
-    });
-  });
 
-  /* ---------- dialogue box ---------- */
-  var bars = $$(".meter i", box), lineEl = $(".line", box), srEl = $(".sr", box), choicesEl = $("#choices"), stage = $("#stage"), foldBtn = $("#fold");
-  var queue = [], opts = null, full = "", shown = 0, timer = null;
-
-  function setFolded(folded) {
-    box.classList.toggle("folded", folded);
-    if (foldBtn) {
-      foldBtn.textContent = folded ? "+" : "–";
-      foldBtn.setAttribute("aria-expanded", String(!folded));
-      foldBtn.setAttribute("aria-label", folded ? "expand dialogue" : "minimize dialogue");
-    }
-    if (folded && demoName) closeDemo();
-  }
-  if (foldBtn) {
-    foldBtn.addEventListener("click", function (e) {
-      e.stopPropagation();
-      setFolded(!box.classList.contains("folded"));
-      blip(520, 0.04);
-    });
-  }
-
-  /* level meter: bars jump on letters, drop on spaces and at rest */
-  function level(on) {
-    bars.forEach(function (b, k) {
-      b.style.height = on ? (20 + Math.random() * 80 * (1 - Math.abs(k - 2) * 0.18)).toFixed(0) + "%" : "15%";
-    });
-  }
-  function done() {
-    clearTimeout(timer);
-    timer = null;
-    lineEl.textContent = full;
-    level(false);
-    box.classList.toggle("has-more", queue.length > 0);
-    if (!queue.length && opts) menu(opts);
-  }
-  function tick() {
-    if (shown >= full.length) return done();
-    var ch = full[shown++];
-    lineEl.textContent = full.slice(0, shown);
-    if (/\s/.test(ch)) level(false);
-    else if (shown % 2) { level(true); blip(380 + Math.random() * 120, 0.04); }
-    timer = setTimeout(tick, /[.,:!?]/.test(ch) ? 150 : 24);
-  }
-  function next() {
-    if (box.classList.contains("folded")) { setFolded(false); return; }
-    if (timer) return done(); /* click while typing: finish the line */
-    if (!queue.length) return;
-    full = queue.shift();
-    shown = 0;
-    choicesEl.innerHTML = "";
-    srEl.textContent = full;
-    box.classList.remove("has-more");
-    tick();
-  }
-  function say(lines, o) {
-    clearTimeout(timer);
-    timer = null;
-    queue = lines.slice();
-    opts = o;
-    next();
-  }
-
-  /* ---------- choice menu: links + demo + bibtex, arrows move the ▶ ---------- */
-  function menu(o) {
-    choicesEl.innerHTML = "";
-    o.forEach(function (c, k) {
-      var b;
-      if (c.href) {
-        b = document.createElement("a");
-        b.href = c.href;
-        if (/^https?:/.test(c.href)) { b.target = "_blank"; b.rel = "noopener"; }
-      } else {
-        b = document.createElement("button");
-        b.type = "button";
-        b.addEventListener("click", function () { c.fn(b); });
-      }
-      b.className = "choice" + (c.demo ? " demo" : "");
-      b.textContent = c.label;
-      b.style.setProperty("--k", k);
-      b.addEventListener("focus", function () { blip(1040, 0.03); });
-      choicesEl.appendChild(b);
-    });
-  }
-  choicesEl.addEventListener("keydown", function (e) {
-    var cs = $$(".choice", choicesEl), i = cs.indexOf(document.activeElement);
-    if (i < 0) return;
-    var d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
-    if (!d) return;
-    e.preventDefault();
-    e.stopPropagation();
-    cs[(i + d + cs.length) % cs.length].focus();
-  });
-
-  /* ---------- demos, loaded on first use ---------- */
-  var demosP = null, stopDemo = null, demoName = null;
-  function loadDemos() {
-    return demosP || (demosP = new Promise(function (ok, bad) {
-      var s = document.createElement("script");
-      s.src = "/demos.js?v=6";
-      s.onload = ok;
-      s.onerror = function () { demosP = null; bad(); };
-      document.head.appendChild(s);
-    }));
-  }
-  function syncHash(li, withDemo) {
-    if (!li || !li.dataset.slug) return;
-    var h = "#" + li.dataset.slug + (withDemo && li.dataset.demo ? ":demo" : "");
-    if (location.hash !== h) history.replaceState(null, "", h);
-  }
-  function closeDemo() {
-    if (stopDemo) stopDemo();
-    stopDemo = demoName = null;
-    stage.hidden = true;
-    stage.innerHTML = "";
-    box.classList.remove("staged");
-    if (cur >= 0 && stks[cur]) syncHash(stks[cur], false);
-  }
-  function openDemo(name, li) {
-    if (demoName === name) return;
-    setFolded(false);
-    closeDemo();
-    demoName = name;
-    syncHash(li, true);
-    stage.hidden = false;
-    stage.innerHTML = '<p class="loading">loading demo…</p>';
-    box.classList.add("staged");
-    loadDemos().then(function () {
-      if (demoName !== name) return;
-      stage.innerHTML = "";
-      stopDemo = window.Demos[name](stage, { blip: blip, still: still });
-      menu(choicesFor(li));
-      var c = $(".choice", choicesEl);
-      if (c) c.focus({ preventScroll: true });
-    }, function () { stage.innerHTML = '<p class="loading">demo failed to load. offline?</p>'; });
-  }
-  function choicesFor(li) {
-    var o = $$(".say .links a", li).map(function (a) { return { label: a.textContent.trim(), href: a.getAttribute("href") }; });
-    var bib = $(".say .bib", li);
-    if (bib) {
-      var bibTmr = null;
-      o.push({
-        label: "copy bibtex",
-        fn: function (btn) {
-          copyText(bib.textContent.trim(), function () {
-            clearTimeout(bibTmr);
-            btn.textContent = "copied ✓";
-            blip(920, 0.05);
-            bibTmr = setTimeout(function () { btn.textContent = "copy bibtex"; }, 1800);
-          });
-        }
-      });
-    }
-    if (li.dataset.slug) {
-      var lnkTmr = null;
-      o.push({
-        label: "copy link",
-        fn: function (btn) {
-          var url = location.origin + "/#" + li.dataset.slug + (demoName && demoName === li.dataset.demo ? ":demo" : "");
-          copyText(url, function () {
-            clearTimeout(lnkTmr);
-            btn.textContent = "copied ✓";
-            blip(920, 0.05);
-            lnkTmr = setTimeout(function () { btn.textContent = "copy link"; }, 1800);
-          });
-        }
-      });
-    }
-    var dm = li.dataset.demo;
-    if (dm) o.unshift(demoName === dm
-      ? { label: "close demo", demo: true, fn: function () { closeDemo(); menu(choicesFor(li)); } }
-      : { label: "run demo", demo: true, fn: function () { openDemo(dm, li); } });
-    return o;
-  }
-
-  box.tabIndex = 0;
-  box.setAttribute("aria-label", "dialogue, press enter for the next line");
-  box.addEventListener("click", function (e) {
-    if (!e.target.closest("a,button,#stage")) next();
-  });
-  box.addEventListener("keydown", function (e) {
-    if (e.target === box && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); next(); }
-  });
-
-  /* ---------- picking a sticker ---------- */
-  var cur = -1;
-  function pick(i, fromKey, instant) {
-    var vis = stks.filter(function (li) { return !li.hidden; });
-    if (!vis.length) return;
-    var li;
-    if (typeof i === "object" && i.nodeType) {
-      li = i;
-    } else {
-      var nextVisIdx = (i + vis.length) % vis.length;
-      li = vis[nextVisIdx];
-    }
-    cur = stks.indexOf(li);
-    stks.forEach(function (o) { o.classList.toggle("on", o === li); });
-    setFolded(false);
-    if (demoName && li.dataset.demo !== demoName) closeDemo();
-    syncHash(li, false);
-    var lines = $$(".say p:not(.links)", li).map(function (p) { return p.textContent.trim(); });
-    say(lines, choicesFor(li));
-    if (instant) done();
-    blip(700, 0.06);
-    if (fromKey) $("button", li).focus({ preventScroll: false });
-  }
-  stks.forEach(function (li) {
-    $("button", li).addEventListener("click", function () { pick(li); });
-  });
-
-  /* ---------- url hash deep links (#slug or #slug:demo) ---------- */
-  function applyHash() {
-    var raw = (location.hash || "").replace(/^#/, "");
-    if (!raw) return false;
-    var parts = raw.split(":");
-    var slug = parts[0], wantDemo = parts[1] === "demo";
-    var li = $('.stk[data-slug="' + slug + '"]');
-    if (!li) return false;
-    if (li.hidden) applyFilter("all");
-    var ul = li.closest(".stickers");
-    if (ul) ul.classList.add("dropped");
-    pick(li, false, true);
-    li.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
-    if (wantDemo && li.dataset.demo) openDemo(li.dataset.demo, li);
-    return true;
-  }
-  addEventListener("hashchange", applyHash);
-
-  /* ---------- quick keyboard search (/ or cmd/ctrl+k) ---------- */
-  var palEl = $("#palette"), palIn = $("#palette-in"), palList = $("#palette-list"), palClose = $("#palette-close"), openSearchBtn = $("#open-search");
-  var palItems = [], palMatches = [], palIdx = 0;
-
-  if (palEl && palIn && palList) {
-    stks.forEach(function (li) {
-      var title = ($("b", li).textContent || "").trim();
-      var st = ($(".st", li).textContent || "").trim();
-      var tag = ($(".tag", li).textContent || "").trim();
-      var sayTxt = $$(".say p:not(.links)", li).map(function (p) { return p.textContent; }).join(" ");
-      palItems.push({
-        kind: li.dataset.demo ? "demo" : st,
-        title: title,
-        sub: tag,
-        q: (title + " " + st + " " + tag + " " + sayTxt + " " + (li.dataset.slug || "")).toLowerCase(),
-        run: function () {
-          closePalette();
-          if (li.hidden) applyFilter("all");
-          pick(li, false, true);
-          li.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
-          if (li.dataset.demo) openDemo(li.dataset.demo, li);
-        }
-      });
-    });
-    $$(".note-list a").forEach(function (a) {
-      var title = ($("span", a).textContent || "").trim();
-      var href = a.getAttribute("href");
-      palItems.push({
-        kind: "note",
-        title: title,
-        sub: ($("time", a).textContent || "").trim(),
-        q: ("note " + title).toLowerCase(),
-        run: function () { location.href = href; }
-      });
-    });
-    palItems.push(
-      {
-        kind: "page",
-        title: "about",
-        sub: "computer tomfoolery, study, contact",
-        q: "about bio study education contact email",
-        run: function () { location.href = "/about"; }
-      },
-      {
-        kind: "page",
-        title: "notes",
-        sub: "writing & engineering notes",
-        q: "notes writing blog rss",
-        run: function () { location.href = "/notes"; }
-      },
-      {
-        kind: "page",
-        title: "curriculum vitae",
-        sub: "education, research, systems",
-        q: "cv resume curriculum vitae contact",
-        run: function () { location.href = "/cv"; }
-      }
-    );
-  }
-
-  var notesLoaded = false;
-  function ensurePaletteNotes() {
-    if (notesLoaded) return;
-    notesLoaded = true;
-    fetch("/api/notes-index")
-      .then(function (r) { return r.ok ? r.json() : []; })
-      .then(function (list) {
-        if (!Array.isArray(list)) return;
-        list.forEach(function (n) {
-          palItems.push({
-            kind: "note",
-            title: n.title,
-            sub: n.date + " · " + n.readMin + " min",
-            q: ("note " + n.title + " " + n.slug).toLowerCase(),
-            run: function () { location.href = "/notes/" + encodeURIComponent(n.slug); }
-          });
+    noteTagBtns.forEach(function (b) {
+      b.addEventListener("click", function () {
+        activeNoteTag = b.dataset.noteTag;
+        noteTagBtns.forEach(function (o) {
+          var on = o === b;
+          o.classList.toggle("is-active", on);
+          o.setAttribute("aria-pressed", String(on));
         });
-        if (palEl && !palEl.hidden) renderPalette();
-      })
-      .catch(function () {});
+        filterNotesList();
+      });
+    });
+    if (noteFilterIn) noteFilterIn.addEventListener("input", filterNotesList);
+  }
+
+  /* ---------- Global / and Cmd+K Local Int8 Semantic Search Palette ---------- */
+  var palEl = $("#palette"), palIn = $("#palette-in"), palList = $("#palette-list");
+  var palClose = $("#palette-close"), palStat = $("#palette-lm-stat");
+  var siteIndex = null, siteIndexPromise = null, palMatches = [], palIdx = 0;
+  var homeProjectRunner = null;
+  var homeNoteRunner = null;
+  var homeDrawerOpener = null;
+
+  function ensureSiteIndex() {
+    if (siteIndex) return Promise.resolve(siteIndex);
+    if (siteIndexPromise) return siteIndexPromise;
+    siteIndexPromise = Promise.all([
+      loadScript("/tiny-lm.js?v=" + ASSET_V),
+      fetch("/api/search-index").then(function (r) { return r.ok ? r.json() : []; }),
+    ]).then(function (res) {
+      var items = res[1];
+      if (window.TinyLM && window.TinyLM.buildSiteIndex) {
+        siteIndex = window.TinyLM.buildSiteIndex(items);
+        if (palStat) {
+          palStat.textContent = "local int8 semantic index · " + siteIndex.entries.length + " docs · " + siteIndex.totalInt8Bytes + " B · 0 api keys";
+        }
+      } else {
+        siteIndex = {
+          entries: items.map(function (it) {
+            return { item: it, haystack: (it.title + " " + it.sub + " " + (it.text || "")).toLowerCase() };
+          }),
+        };
+      }
+      return siteIndex;
+    }).catch(function () {
+      siteIndexPromise = null;
+      return null;
+    });
+    return siteIndexPromise;
+  }
+
+  function runPaletteItem(it) {
+    closePalette();
+    if (homeProjectRunner && it.slug) {
+      if (homeProjectRunner(it.slug, false)) return;
+    }
+    if (homeNoteRunner && it.kind === "note" && it.id && it.id.indexOf("note:") === 0) {
+      homeNoteRunner(it.id.slice(5));
+      return;
+    }
+    if (homeDrawerOpener && it.id === "page:notes") { homeDrawerOpener("notes"); return; }
+    if (homeDrawerOpener && it.id === "page:about") { homeDrawerOpener("about"); return; }
+    location.href = it.href || "/";
   }
 
   function renderPalette() {
     if (!palList) return;
-    var q = (palIn.value || "").trim().toLowerCase();
-    palMatches = palItems.filter(function (it) { return !q || it.q.indexOf(q) >= 0; });
+    var q = (palIn.value || "").trim();
+    if (!siteIndex) {
+      palList.innerHTML = '<li class="palette-empty">loading local int8 index…</li>';
+      return;
+    }
+    if (window.TinyLM && window.TinyLM.searchSiteIndex) {
+      palMatches = window.TinyLM.searchSiteIndex(siteIndex, q, 10);
+    } else {
+      var ql = q.toLowerCase();
+      palMatches = siteIndex.entries
+        .filter(function (e) { return !ql || e.haystack.indexOf(ql) >= 0; })
+        .slice(0, 10)
+        .map(function (e) { return { item: e.item, score: 0, snippet: "" }; });
+    }
     if (palIdx >= palMatches.length) palIdx = 0;
     palList.innerHTML = "";
     if (!palMatches.length) {
-      var empty = document.createElement("li");
-      empty.className = "palette-empty";
-      empty.textContent = "no matching project or note";
-      palList.appendChild(empty);
+      palList.innerHTML = '<li class="palette-empty">no matching project or note.</li>';
       return;
     }
-    palMatches.forEach(function (it, idx) {
+    palMatches.forEach(function (hit, idx) {
+      var it = hit.item;
       var li = document.createElement("li");
       var btn = document.createElement("button");
       btn.type = "button";
       btn.className = "palette-item" + (idx === palIdx ? " active" : "");
-      btn.innerHTML = '<span class="pk">' + it.kind + '</span><b>' + it.title + '</b><span class="ps">' + it.sub + "</span>";
-      btn.addEventListener("click", it.run);
+      var badge = hit.score >= 16 && q ? '<span class="pscore">int8 ' + hit.score + "%</span>" : "";
+      var subText = hit.snippet && q ? hit.snippet : it.sub;
+      btn.innerHTML =
+        '<span class="pk">' + escHtml(it.kind) + "</span>" +
+        '<span class="pmain"><b>' + escHtml(it.title) + "</b>" + badge +
+        '<span class="ps">' + escHtml(subText) + "</span></span>";
+      btn.addEventListener("click", function () { runPaletteItem(it); });
       li.appendChild(btn);
       palList.appendChild(li);
     });
   }
+
   function openPalette() {
     if (!palEl) return;
-    ensurePaletteNotes();
+    setProjectsOpen(false);
     palEl.hidden = false;
     palIn.value = "";
     palIdx = 0;
     renderPalette();
+    ensureSiteIndex().then(function () {
+      if (palEl && !palEl.hidden) renderPalette();
+    });
     palIn.focus();
-    blip(780, 0.04);
   }
   function closePalette() {
     if (!palEl || palEl.hidden) return;
     palEl.hidden = true;
   }
-  if (openSearchBtn) openSearchBtn.addEventListener("click", openPalette);
+
+  $$("#open-search").forEach(function (btn) {
+    btn.addEventListener("click", openPalette);
+  });
   if (palClose) palClose.addEventListener("click", closePalette);
   if (palEl) {
     palEl.addEventListener("click", function (e) { if (e.target === palEl) closePalette(); });
@@ -551,11 +367,10 @@
       if (e.key === "Escape") { e.preventDefault(); closePalette(); }
       else if (e.key === "ArrowDown") { e.preventDefault(); if (palMatches.length) { palIdx = (palIdx + 1) % palMatches.length; renderPalette(); } }
       else if (e.key === "ArrowUp") { e.preventDefault(); if (palMatches.length) { palIdx = (palIdx - 1 + palMatches.length) % palMatches.length; renderPalette(); } }
-      else if (e.key === "Enter" && palMatches[palIdx]) { e.preventDefault(); palMatches[palIdx].run(); }
+      else if (e.key === "Enter" && palMatches[palIdx]) { e.preventDefault(); runPaletteItem(palMatches[palIdx].item); }
     });
   }
 
-  /* ---------- keys: / or cmd+k search, ←/→ walk visible stickers, enter/space advance, esc closes ---------- */
   addEventListener("keydown", function (e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
@@ -564,24 +379,487 @@
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (palEl && !palEl.hidden) return;
-    var t = e.target, inStage = t.closest && t.closest("#stage,input,textarea,select,canvas");
-    if (e.key === "/" && !inStage) { e.preventDefault(); openPalette(); return; }
-    if (inStage) { if (e.key === "Escape") { closeDemo(); box.focus(); } return; }
-    if (e.key === "Escape" && demoName) return closeDemo();
-    var onStk = t.closest && t.closest(".stk");
-    if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && (onStk || t === document.body)) {
+    var t = e.target;
+    var inField = t && t.closest && t.closest("#stage,input,textarea,select");
+    if (e.key === "/" && !inField) {
       e.preventDefault();
-      var vis = stks.filter(function (li) { return !li.hidden; });
-      var pos = cur >= 0 ? vis.indexOf(stks[cur]) : -1;
-      pick(pos + (e.key === "ArrowRight" ? 1 : -1), true);
-    } else if ((e.key === "Enter" || e.key === " ") && t === document.body) {
-      e.preventDefault();
-      next();
+      openPalette();
     }
   });
 
-  /* boot: deep link if present, else intro */
-  if (!applyHash()) {
-    say($$(".intro li").map(function (li) { return li.textContent.trim(); }), null);
+  /* ---------- HOME DESK & EDITORIAL OS SYSTEMS (Only on /) ---------- */
+  if (!roomStage) return;
+
+  /* 1. Mutually-Exclusive Slide-Over Editorial Drawers */
+  var drawerBackdrop = $("#drawer-backdrop");
+  var drawers = $$("[data-drawer]");
+  var activeDrawer = null;
+
+  function setActiveDrawer(next) {
+    activeDrawer = next || null;
+    setProjectsOpen(false);
+    drawers.forEach(function (el) {
+      el.hidden = el.dataset.drawer !== activeDrawer;
+    });
+    if (drawerBackdrop) drawerBackdrop.hidden = !activeDrawer;
+    if (activeDrawer) {
+      var targetDrawer = $('[data-drawer="' + activeDrawer + '"]');
+      var closeBtn = targetDrawer && $("[data-close-drawer]", targetDrawer);
+      if (closeBtn) closeBtn.focus({ preventScroll: true });
+    }
+    scheduleParallax();
   }
+
+  function openDrawer(name) {
+    if (!name) return;
+    setActiveDrawer(name);
+  }
+  function closeDrawer() {
+    if (!activeDrawer) return;
+    setActiveDrawer(null);
+  }
+  homeDrawerOpener = openDrawer;
+
+  if (drawerBackdrop) drawerBackdrop.addEventListener("click", closeDrawer);
+  $$("[data-close-drawer]").forEach(function (btn) {
+    btn.addEventListener("click", closeDrawer);
+  });
+  document.addEventListener("click", function (e) {
+    var trigger = e.target.closest && e.target.closest("[data-open-drawer]");
+    if (!trigger) return;
+    if (trigger.tagName === "A" && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
+    e.preventDefault();
+    var target = trigger.dataset.openDrawer;
+    if (target === "notes") showNotesIndex();
+    openDrawer(target);
+  });
+
+  /* 2. Inline Field Notebook Markdown Reader inside Notes Drawer */
+  var drawerNotesIndex = $("#drawer-notes-index");
+  var drawerNoteReader = $("#drawer-note-reader");
+  var readerTitle = $("#reader-title");
+  var readerMeta = $("#reader-meta");
+  var readerDemoSlot = $("#reader-demo-slot");
+  var readerProse = $("#reader-prose");
+  var readerFullLink = $("#reader-full-link");
+  var readerBackBtn = $("#reader-back-btn");
+
+  function showNotesIndex() {
+    if (drawerNotesIndex) drawerNotesIndex.hidden = false;
+    if (drawerNoteReader) drawerNoteReader.hidden = true;
+  }
+  if (readerBackBtn) readerBackBtn.addEventListener("click", showNotesIndex);
+
+  function openNoteInDrawer(slug) {
+    if (!slug || !drawerNoteReader) return;
+    openDrawer("notes");
+    if (drawerNotesIndex) drawerNotesIndex.hidden = true;
+    drawerNoteReader.hidden = false;
+    if (readerTitle) readerTitle.textContent = "loading note…";
+    if (readerMeta) readerMeta.textContent = "";
+    if (readerDemoSlot) readerDemoSlot.innerHTML = "";
+    if (readerProse) readerProse.innerHTML = '<p class="loading">fetching markdown note…</p>';
+    if (readerFullLink) readerFullLink.href = "/notes/" + encodeURIComponent(slug);
+
+    fetch("/api/notes/" + encodeURIComponent(slug))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (n) {
+        if (!n) {
+          if (readerTitle) readerTitle.textContent = "note not found";
+          if (readerProse) readerProse.innerHTML = "<p>Could not load that entry.</p>";
+          return;
+        }
+        if (readerTitle) readerTitle.textContent = n.title;
+        var tagStr = n.tags && n.tags.length ? " · " + n.tags.join(" · ") : "";
+        if (readerMeta) readerMeta.textContent = n.dateFull + " · " + n.readMin + " min read" + tagStr;
+        if (readerDemoSlot) {
+          if (n.demo) {
+            readerDemoSlot.innerHTML =
+              '<div class="note-demo-bar"><span>companion demo · ' +
+              escHtml(n.demoLabel || n.demo) +
+              '</span><button type="button" class="btn-primary" data-launch-demo="' +
+              escHtml(n.demo) +
+              '" data-demo-slug="' +
+              escHtml(n.demoSlug || "") +
+              '">run demo ▸</button></div>';
+          } else {
+            readerDemoSlot.innerHTML = "";
+          }
+        }
+        if (readerProse) {
+          readerProse.innerHTML = n.html;
+          enhanceCodeBlocks(drawerNoteReader);
+        }
+        var body = $("#drawer-notes .drawer-body");
+        if (body) body.scrollTop = 0;
+      })
+      .catch(function () {
+        if (readerProse) readerProse.innerHTML = "<p>Could not load note right now.</p>";
+      });
+  }
+  homeNoteRunner = openNoteInDrawer;
+
+  document.addEventListener("click", function (e) {
+    var lnk = e.target.closest && e.target.closest("[data-read-note]");
+    if (!lnk) return;
+    if (lnk.tagName === "A" && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
+    e.preventDefault();
+    openNoteInDrawer(lnk.dataset.readNote);
+  });
+
+  /* 3. Classic-OS Monitor Switcher (Tabs + Prev/Next Arrows + 01 / 04 Index) */
+  var monTabs = $$("[data-monitor-tab]");
+  var monSlides = $$("[data-monitor-slide]");
+  var monIndexEl = $("#mon-index");
+  var monPrev = $("#mon-prev");
+  var monNext = $("#mon-next");
+  var monActiveIdx = 0;
+
+  function setMonitorIndex(nextIdx) {
+    var total = monSlides.length;
+    if (!total) return;
+    monActiveIdx = window.StudioMath && window.StudioMath.cycleIndex
+      ? window.StudioMath.cycleIndex(nextIdx, 0, total)
+      : ((nextIdx % total) + total) % total;
+    var activeSlug = monSlides[monActiveIdx].dataset.monitorSlide;
+    monTabs.forEach(function (t) {
+      var on = t.dataset.monitorTab === activeSlug;
+      t.classList.toggle("is-active", on);
+      t.setAttribute("aria-pressed", String(on));
+    });
+    monSlides.forEach(function (slide, idx) {
+      var on = idx === monActiveIdx;
+      slide.hidden = !on;
+      slide.classList.toggle("is-active", on);
+    });
+    if (monIndexEl) {
+      monIndexEl.textContent =
+        String(monActiveIdx + 1).padStart(2, "0") + " / " + String(total).padStart(2, "0");
+    }
+  }
+
+  monTabs.forEach(function (tab, idx) {
+    tab.addEventListener("click", function () { setMonitorIndex(idx); });
+  });
+  if (monPrev) {
+    monPrev.addEventListener("click", function () {
+      var next = window.StudioMath && window.StudioMath.cycleIndex
+        ? window.StudioMath.cycleIndex(monActiveIdx, -1, monSlides.length)
+        : (monActiveIdx - 1 + monSlides.length) % monSlides.length;
+      setMonitorIndex(next);
+    });
+  }
+  if (monNext) {
+    monNext.addEventListener("click", function () {
+      var next = window.StudioMath && window.StudioMath.cycleIndex
+        ? window.StudioMath.cycleIndex(monActiveIdx, 1, monSlides.length)
+        : (monActiveIdx + 1) % monSlides.length;
+      setMonitorIndex(next);
+    });
+  }
+
+  /* 4. Interactive Demo Workbench Modal (5 Lazy-Loaded Instruments) */
+  var demoModal = $("#demo-modal");
+  var demoModalTitle = $("#demo-modal-title");
+  var demoModalLinks = $("#demo-modal-links");
+  var demoModalClose = $("#demo-modal-close");
+  var stage = $("#stage");
+  var stopDemo = null, activeDemoName = null;
+
+  function closeDemo() {
+    if (stopDemo) stopDemo();
+    stopDemo = activeDemoName = null;
+    if (stage) stage.innerHTML = "";
+    if (demoModal) demoModal.hidden = true;
+    scheduleParallax();
+  }
+
+  function openDemo(name, slug) {
+    if (!demoModal || !stage || !name) return;
+    closeDemo();
+    activeDemoName = name;
+    var card = slug ? $('.proj-card[data-slug="' + slug + '"]') : null;
+    var titleText = card ? ($(".card-title", card).textContent || name) : name;
+    if (demoModalTitle) demoModalTitle.textContent = titleText.toLowerCase() + " · interactive demo";
+    if (demoModalLinks) {
+      demoModalLinks.innerHTML = "";
+      if (card) {
+        $$(".card-actions a", card).slice(0, 2).forEach(function (a) {
+          var lnk = document.createElement("a");
+          lnk.href = a.href;
+          lnk.textContent = a.textContent;
+          if (/^https?:/.test(a.href)) { lnk.target = "_blank"; lnk.rel = "noopener"; }
+          demoModalLinks.appendChild(lnk);
+        });
+      }
+    }
+    demoModal.hidden = false;
+    stage.innerHTML = '<p class="loading">loading interactive demo…</p>';
+    scheduleParallax();
+
+    var reqs = [loadScript("/demos.js?v=" + ASSET_V)];
+    if (name === "agentp") reqs.unshift(loadScript("/tiny-lm.js?v=" + ASSET_V));
+
+    Promise.all(reqs).then(function () {
+      if (activeDemoName !== name || !window.Demos || !window.Demos[name]) return;
+      stage.innerHTML = "";
+      stopDemo = window.Demos[name](stage, { blip: function () {}, still: still });
+      var focusEl = $("input,button,canvas", stage) || demoModalClose;
+      if (focusEl) focusEl.focus({ preventScroll: true });
+    }).catch(function () {
+      stage.innerHTML = '<p class="loading">could not load demo.</p>';
+    });
+  }
+
+  if (demoModalClose) demoModalClose.addEventListener("click", closeDemo);
+  if (demoModal) demoModal.addEventListener("click", function (e) { if (e.target === demoModal) closeDemo(); });
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest && e.target.closest("[data-launch-demo]");
+    if (!btn) return;
+    openDemo(btn.dataset.launchDemo, btn.dataset.demoSlug || "");
+  });
+
+  /* 5. Projects Drawer Filters & Deep Jump */
+  var cards = $$(".proj-card");
+  var filterTabs = $$(".filter-bar [data-filter]");
+  var liveLabel = $('[data-group-label="live"]');
+  var otherLabel = $('[data-group-label="other"]');
+
+  function applyFilter(kind) {
+    filterTabs.forEach(function (tab) {
+      var on = tab.dataset.filter === kind;
+      tab.classList.toggle("is-active", on);
+      tab.setAttribute("aria-pressed", String(on));
+    });
+    var liveVis = 0, otherVis = 0;
+    cards.forEach(function (c) {
+      var show =
+        kind === "all" ||
+        (kind === "live" && c.dataset.live === "1") ||
+        (kind === "interactive" && !!c.dataset.demo) ||
+        c.dataset.category === kind;
+      c.hidden = !show;
+      if (show) {
+        if (c.dataset.live === "1") liveVis++;
+        else otherVis++;
+      }
+    });
+    if (liveLabel) liveLabel.hidden = liveVis === 0;
+    if (otherLabel) otherLabel.hidden = otherVis === 0;
+  }
+  filterTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { applyFilter(tab.dataset.filter); });
+  });
+
+  function jumpToProject(slug, wantDemo) {
+    var norm = slug === "agentp" ? "agent-p" : slug;
+    var c = $('.proj-card[data-slug="' + norm + '"]');
+    if (!c) return false;
+    setProjectsOpen(false);
+    openDrawer("projects");
+    if (c.hidden) applyFilter("all");
+    var det = $(".card-more", c);
+    if (det) det.open = true;
+    requestAnimationFrame(function () {
+      c.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
+    });
+    if (wantDemo && c.dataset.demo) openDemo(c.dataset.demo, norm);
+    return true;
+  }
+  homeProjectRunner = jumpToProject;
+
+  $$("[data-project-jump]").forEach(function (a) {
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      jumpToProject(a.dataset.projectJump, false);
+    });
+  });
+
+  /* 6. Live Editorial GitHub Contribution Heatmap */
+  var ghGrid = $("#gh-grid"), ghTotal = $("#gh-total");
+  var lastGhData = null;
+  var baseGhStatText = "github.com/Thundercok";
+
+  function renderGitHubMap(data) {
+    lastGhData = data;
+    if (!ghGrid || !data || !Array.isArray(data.days) || !data.days.length) {
+      baseGhStatText = "github.com/Thundercok";
+      if (ghTotal) ghTotal.textContent = baseGhStatText;
+      return;
+    }
+    var maxDays = window.innerWidth <= 560 ? 182 : 364;
+    var days = data.days.slice(-maxDays);
+    var frag = document.createDocumentFragment();
+    days.forEach(function (d) {
+      var cell = document.createElement("span");
+      cell.className = "gh-day l" + d.level;
+      cell.dataset.date = d.date;
+      cell.dataset.level = String(d.level);
+      cell.title = d.date;
+      frag.appendChild(cell);
+    });
+    ghGrid.innerHTML = "";
+    ghGrid.appendChild(frag);
+    if (typeof data.total === "number") {
+      baseGhStatText =
+        data.total.toLocaleString("en-US") +
+        (data.source === "github-contributions" ? " contributions · last year" : " recent events");
+    }
+    if (ghTotal) ghTotal.textContent = baseGhStatText;
+  }
+
+  if (ghGrid) {
+    ghGrid.addEventListener("pointerover", function (e) {
+      var cell = e.target.closest && e.target.closest(".gh-day");
+      if (!cell || !ghTotal) return;
+      var lvl = Number(cell.dataset.level || 0);
+      var lbl = ["quiet", "light", "steady", "active", "heavy"][lvl] || "activity";
+      ghTotal.textContent = cell.dataset.date + " · " + lbl;
+    });
+    ghGrid.addEventListener("pointerleave", function () {
+      if (ghTotal) ghTotal.textContent = baseGhStatText;
+    });
+    var loadedFromCache = false;
+    try {
+      var cached = JSON.parse(localStorage.getItem("gh-contrib-v1") || "null");
+      if (cached && Date.now() - cached.t < 18e5 && cached.d && cached.d.days && cached.d.days.length) {
+        renderGitHubMap(cached.d);
+        loadedFromCache = true;
+      }
+    } catch (e) {}
+    if (!loadedFromCache) {
+      fetch("/api/github-activity")
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (d) {
+          if (d && d.days && d.days.length) {
+            try { localStorage.setItem("gh-contrib-v1", JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+          }
+          renderGitHubMap(d);
+        })
+        .catch(function () { renderGitHubMap(null); });
+    }
+    var lastNarrow = window.innerWidth <= 560;
+    window.addEventListener("resize", function () {
+      var nowNarrow = window.innerWidth <= 560;
+      if (nowNarrow !== lastNarrow && lastGhData) {
+        lastNarrow = nowNarrow;
+        renderGitHubMap(lastGhData);
+      }
+    });
+  }
+
+  /* 7. Detached Utility Dock Live Clock (Tabular Numerals, Zero Jitter) */
+  var clockFull = $("#desk-clock-full");
+  var clockDate = $("#desk-clock-date");
+  function tickClock() {
+    if (!clockFull) return;
+    var fmt = window.StudioMath && window.StudioMath.formatDeskClock
+      ? window.StudioMath.formatDeskClock(new Date())
+      : { hhmmss: "00:00:00", dateLabel: "local" };
+    clockFull.textContent = fmt.hhmmss || (fmt.hhmm + ":" + fmt.secs);
+    if (clockDate) clockDate.textContent = fmt.dateLabel;
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
+  /* 8. Multi-Plane CSS 3D Room Parallax Engine (Compositor-Only, Self-Settling) */
+  var pointerNx = 0, pointerNy = 0;
+  var pState = window.StudioMath && window.StudioMath.computeRoomParallax
+    ? window.StudioMath.computeRoomParallax(0, 0, { viewportW: window.innerWidth })
+    : { px: 0, py: 0, rx: 0, ry: 0, wallX: 0, wallY: 0, pinnedX: 0, pinnedY: 0, deskX: 0, deskY: 0, propsX: 0, propsY: 0 };
+  var pRaf = 0, pLastT = 0;
+
+  function applyParallaxVars() {
+    roomStage.style.setProperty("--wall-x", pState.wallX.toFixed(2) + "px");
+    roomStage.style.setProperty("--wall-y", pState.wallY.toFixed(2) + "px");
+    roomStage.style.setProperty("--pinned-x", pState.pinnedX.toFixed(2) + "px");
+    roomStage.style.setProperty("--pinned-y", pState.pinnedY.toFixed(2) + "px");
+    roomStage.style.setProperty("--desk-x", pState.deskX.toFixed(2) + "px");
+    roomStage.style.setProperty("--desk-y", pState.deskY.toFixed(2) + "px");
+    roomStage.style.setProperty("--props-x", pState.propsX.toFixed(2) + "px");
+    roomStage.style.setProperty("--props-y", pState.propsY.toFixed(2) + "px");
+    roomStage.style.setProperty("--room-rx", pState.rx.toFixed(3) + "deg");
+    roomStage.style.setProperty("--room-ry", pState.ry.toFixed(3) + "deg");
+    applyLampVars(pState.px, pState.py);
+  }
+
+  function stepParallax(now) {
+    pRaf = 0;
+    var dt = pLastT ? Math.min(0.05, (now - pLastT) / 1000) : 1 / 60;
+    pLastT = now;
+    var overlayOpen = !!activeDrawer || !!activeDemoName || (palEl && !palEl.hidden);
+    var target = window.StudioMath && window.StudioMath.computeRoomParallax
+      ? window.StudioMath.computeRoomParallax(pointerNx, pointerNy, {
+          viewportW: window.innerWidth,
+          reducedMotion: still,
+          overlayOpen: overlayOpen,
+        })
+      : pState;
+    var moving = window.StudioMath && window.StudioMath.dampRoomParallax
+      ? window.StudioMath.dampRoomParallax(pState, target, dt, still)
+      : false;
+    applyParallaxVars();
+    if (moving) {
+      pRaf = requestAnimationFrame(stepParallax);
+    } else {
+      pLastT = 0;
+    }
+  }
+
+  function scheduleParallax() {
+    if (!pRaf) {
+      pLastT = 0;
+      pRaf = requestAnimationFrame(stepParallax);
+    }
+  }
+
+  window.addEventListener("pointermove", function (e) {
+    if (e.pointerType === "touch") return;
+    var vw = window.innerWidth || 1440;
+    var vh = window.innerHeight || 900;
+    pointerNx = (e.clientX / vw) * 2 - 1;
+    pointerNy = (e.clientY / vh) * 2 - 1;
+    scheduleParallax();
+  }, { passive: true });
+
+  document.addEventListener("pointerleave", function () {
+    pointerNx = 0;
+    pointerNy = 0;
+    scheduleParallax();
+  });
+
+  /* 9. Global Room Shortcuts & Hash Deep Links */
+  addEventListener("keydown", function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (palEl && !palEl.hidden) return;
+    var t = e.target;
+    var inField = t && t.closest && t.closest("#stage,input,textarea,select");
+    if (e.key === "Escape") {
+      if (activeDemoName) { closeDemo(); return; }
+      if (activeDrawer) { closeDrawer(); return; }
+      return;
+    }
+    if (inField || activeDemoName) return;
+    if (e.key === "l" || e.key === "L") {
+      setMood(MOOD_ORDER[(MOOD_ORDER.indexOf(getMood()) + 1) % MOOD_ORDER.length]);
+    }
+  });
+
+  function applyHash() {
+    var raw = (location.hash || "").replace(/^#/, "");
+    if (!raw) return;
+    if (raw === "projects") { openDrawer("projects"); return; }
+    if (raw === "notes" || raw === "notes-recent") { showNotesIndex(); openDrawer("notes"); return; }
+    if (raw === "about") { openDrawer("about"); return; }
+    var parts = raw.split(":");
+    var slug = parts[0] === "agentp" ? "agent-p" : parts[0];
+    if (parts[1] === "demo") {
+      var demoMap = { "agent-p": "agentp", tempotec: "eq", vrptw: "vrptw", reasoning: "reasoning", archetype: "iching" };
+      openDemo(demoMap[slug] || slug, slug);
+      return;
+    }
+    jumpToProject(slug, false);
+  }
+  applyHash();
+  addEventListener("hashchange", applyHash);
 })();

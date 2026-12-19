@@ -355,6 +355,20 @@
 
     var ro = new ResizeObserver(function () { s.fit(); draw(); });
     ro.observe(s.cv);
+    s.cv.addEventListener("pointerdown", function (e) {
+      var r = s.cv.getBoundingClientRect();
+      var x = Math.max(6, Math.min(94, ((e.clientX - r.left - 14) / Math.max(1, s.w - 28)) * 100));
+      var y = Math.max(6, Math.min(94, ((e.clientY - r.top - 14) / Math.max(1, s.h - 28)) * 100));
+      var ready = Math.floor(R() * 420);
+      var id = N.length;
+      N.push({ x: x, y: y, dem: 1 + Math.floor(R() * 2), ready: ready, due: ready + 220 + Math.floor(R() * 220), svc: 8 });
+      routes.push([id]);
+      best = score(routes, N, D);
+      stale = 0;
+      draw();
+      if (!timer && !ctx.still) go();
+      ctx.blip(820, 0.04);
+    });
     reset();
     if (!ctx.still) go(); else stop();
     document.addEventListener("themechange", draw);
@@ -542,5 +556,232 @@
     return function () {};
   }
 
-  window.Demos = { eq: eq, vrptw: vrptw, iching: iching, reasoning: reasoning };
+  /* ================= AGENT-P TINY-LM DESCRIBE-TO-FLIP ================= */
+  function agentp(stage, ctx) {
+    var lm = window.TinyLM;
+    if (!lm) {
+      stage.innerHTML = '<p class="loading">tiny-lm module missing.</p>';
+      return function () {};
+    }
+    var index = lm.buildTinyIndex(lm.AGENT_P_CORPUS);
+    var activePage = 1;
+    var anchorText = "";
+    var returnPage = null;
+    var activeTermExplain = "";
+    var streamTmr = null;
+    var lastLatencyMs = 0;
+    var lastResult = null;
+
+    var QUERIES = [
+      "lipstick scattering",
+      "fixed point overflow",
+      "why plain sft hurts",
+      "time window slack",
+      "hexagram nuclear bits"
+    ];
+
+    var head = el("div", "demo-head"), row = el("div", "pills");
+    head.appendChild(el("b", null, "agent-p · describe to flip (Int8 + tiny-LM lens)"));
+    QUERIES.forEach(function (q) {
+      row.appendChild(pill(q, function () {
+        input.value = q;
+        runFlip(q, true);
+        ctx.blip(740, 0.04);
+      }));
+    });
+    head.appendChild(row);
+    stage.appendChild(head);
+
+    var searchRow = el("form", "ap-search");
+    var input = el("input", "ap-in");
+    input.type = "search";
+    input.placeholder = "describe a page, theorem, or bug (e.g. 'lipstick scattering', 'q28 overflow')…";
+    input.setAttribute("aria-label", "Describe to flip query");
+    var flipBtn = el("button", "pill on", "flip ↵");
+    flipBtn.type = "submit";
+    searchRow.appendChild(input);
+    searchRow.appendChild(flipBtn);
+    stage.appendChild(searchRow);
+
+    var grid = el("div", "ap-grid");
+    var pageCol = el("div", "ap-page");
+    var lensCol = el("div", "ap-lens");
+    grid.appendChild(pageCol);
+    grid.appendChild(lensCol);
+    stage.appendChild(grid);
+
+    var out = el("pre", "readout");
+    stage.appendChild(out);
+
+    function esc(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    function streamLens(text) {
+      clearInterval(streamTmr);
+      var bodyEl = lensCol.querySelector(".ap-lens-body");
+      if (!bodyEl) return;
+      if (ctx.still) {
+        bodyEl.textContent = text;
+        return;
+      }
+      var words = text.split(" "), wi = 0;
+      bodyEl.textContent = "";
+      streamTmr = setInterval(function () {
+        wi = Math.min(words.length, wi + 2);
+        bodyEl.textContent = words.slice(0, wi).join(" ");
+        if (wi >= words.length) {
+          clearInterval(streamTmr);
+          streamTmr = null;
+        }
+      }, 28);
+    }
+
+    function renderPage(entry, noteOverride) {
+      activePage = entry.page;
+      pageCol.innerHTML = "";
+
+      var top = el("div", "ap-page-top");
+      top.appendChild(el("span", "ap-pnum", "p. " + entry.page + " / " + index.entries.length + " · " + esc(entry.kicker)));
+      var nav = el("div", "ap-pnav");
+      if (returnPage && returnPage !== entry.page) {
+        var backBtn = el("button", "ap-back", "← back to p." + returnPage);
+        backBtn.type = "button";
+        backBtn.addEventListener("click", function () {
+          var target = index.entries.find(function (e) { return e.page === returnPage; });
+          returnPage = null;
+          anchorText = "";
+          activeTermExplain = "";
+          if (target) renderPage(target);
+          ctx.blip(600, 0.04);
+        });
+        nav.appendChild(backBtn);
+      }
+      var prevB = el("button", "ap-step", "‹");
+      prevB.type = "button";
+      prevB.setAttribute("aria-label", "previous page");
+      prevB.disabled = entry.page <= 1;
+      prevB.addEventListener("click", function () {
+        var t = index.entries[entry.page - 2];
+        if (t) { anchorText = ""; activeTermExplain = ""; renderPage(t); }
+      });
+      var nextB = el("button", "ap-step", "›");
+      nextB.type = "button";
+      nextB.setAttribute("aria-label", "next page");
+      nextB.disabled = entry.page >= index.entries.length;
+      nextB.addEventListener("click", function () {
+        var t = index.entries[entry.page];
+        if (t) { anchorText = ""; activeTermExplain = ""; renderPage(t); }
+      });
+      nav.appendChild(prevB);
+      nav.appendChild(nextB);
+      top.appendChild(nav);
+      pageCol.appendChild(top);
+
+      pageCol.appendChild(el("h3", "ap-ptitle", esc(entry.title)));
+
+      var para = el("p", "ap-ptext");
+      if (anchorText && entry.text.indexOf(anchorText) >= 0) {
+        var parts = entry.text.split(anchorText);
+        para.innerHTML = esc(parts[0]) + '<mark class="ap-mark">' + esc(anchorText) + "</mark>" + esc(parts.slice(1).join(anchorText));
+      } else {
+        para.textContent = entry.text;
+      }
+      pageCol.appendChild(para);
+
+      if (entry.terms && entry.terms.length) {
+        var tRow = el("div", "ap-terms");
+        tRow.appendChild(el("span", "ap-tlabel", "highlight-to-ask:"));
+        entry.terms.forEach(function (t) {
+          var b = el("button", "ap-term", t.term + (t.defPage !== entry.page ? " ↗ p." + t.defPage : " ?"));
+          b.type = "button";
+          b.addEventListener("click", function () {
+            if (t.defPage !== entry.page) {
+              returnPage = entry.page;
+              var dest = index.entries.find(function (e) { return e.page === t.defPage; });
+              anchorText = dest && dest.sentenceVecs[0] ? dest.sentenceVecs[0].text : "";
+              activeTermExplain = t.term + " (defined on p." + t.defPage + "): " + t.explain;
+              if (dest) renderPage(dest, activeTermExplain);
+            } else {
+              activeTermExplain = t.term + " (local explain): " + t.explain;
+              renderLens(entry, activeTermExplain);
+            }
+            ctx.blip(880, 0.04);
+          });
+          tRow.appendChild(b);
+        });
+        pageCol.appendChild(tRow);
+      }
+
+      renderLens(entry, noteOverride || entry.lensNote);
+      renderReadout(entry);
+    }
+
+    function renderLens(entry, text) {
+      lensCol.innerHTML = "";
+      lensCol.appendChild(el("div", "ap-lens-head", "grounded reader lens · SmolLM2-135M"));
+      lensCol.appendChild(el("p", "ap-lens-body", ""));
+      if (lastResult && lastResult.hits && lastResult.hits.length) {
+        var rank = el("div", "ap-ranks");
+        lastResult.hits.forEach(function (h) {
+          var rb = el("button", "ap-rank" + (h.page === entry.page ? " on" : ""));
+          rb.type = "button";
+          rb.innerHTML = "<span>p." + h.page + " " + esc(h.title) + "</span><b>" + h.score.toFixed(1) + "%</b>";
+          rb.addEventListener("click", function () {
+            anchorText = h.anchor;
+            renderPage(h.entry);
+            ctx.blip(640, 0.04);
+          });
+          rank.appendChild(rb);
+        });
+        lensCol.appendChild(rank);
+      }
+      streamLens(text);
+    }
+
+    function renderReadout(entry) {
+      var qv = entry.qv;
+      var preview = [];
+      for (var i = 0; i < 8; i++) preview.push((qv.q[i] >= 0 ? "+" : "") + qv.q[i]);
+      var topLine = lastResult && lastResult.hits[0]
+        ? 'query "' + lastResult.query + '" → flipped to p.' + lastResult.hits[0].page + " in " + lastLatencyMs.toFixed(2) + " ms (cos " + lastResult.hits[0].score.toFixed(1) + "%)"
+        : "indexed " + index.entries.length + " pages · " + index.dim + "-dim Int8 vectors · ready";
+      out.textContent =
+        topLine + "\n" +
+        "cache: " + index.totalInt8Bytes + " B (Int8) vs " + index.totalFp32Bytes + " B (FP32) = " + index.ratio + "× smaller · scale=" + qv.scale.toFixed(5) + "\n" +
+        "p." + entry.page + " int8[0..7]: [" + preview.join(", ") + "]";
+    }
+
+    function runFlip(q, jump) {
+      var t0 = performance.now();
+      var res = lm.queryTinyIndex(index, q, 3);
+      lastLatencyMs = Math.max(0.05, performance.now() - t0);
+      lastResult = res;
+      if (res.hits.length && jump !== false) {
+        returnPage = res.hits[0].page !== activePage ? activePage : returnPage;
+        anchorText = res.hits[0].anchor;
+        renderPage(res.hits[0].entry);
+      } else {
+        var curE = index.entries.find(function (e) { return e.page === activePage; }) || index.entries[0];
+        renderPage(curE);
+      }
+    }
+
+    searchRow.addEventListener("submit", function (e) {
+      e.preventDefault();
+      runFlip(input.value || QUERIES[0], true);
+      ctx.blip(800, 0.05);
+    });
+    input.addEventListener("input", function () {
+      if (input.value.trim().length >= 3) runFlip(input.value, true);
+    });
+
+    /* initial boot: run first query so the viewer sees a live Int8 flip immediately */
+    input.value = "fixed point overflow";
+    runFlip(input.value, true);
+
+    return function () { clearInterval(streamTmr); };
+  }
+
+  window.Demos = { eq: eq, vrptw: vrptw, iching: iching, reasoning: reasoning, agentp: agentp };
 })();

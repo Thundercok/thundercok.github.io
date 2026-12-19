@@ -1,239 +1,430 @@
-/* watercolor background.
-   two passes: a small dye texture that the pointer paints into and a curl
-   field carries around (ping-pong), then a full-screen pass that lays
-   paper + slow pigment washes + the dye with darker pooled edges.
-   clicks drop a bloom and send a ripple. palette comes from the CSS vars.
-   reduced motion keeps the ink (it only moves with the pointer or slowly
-   on its own) but drops the ripple warp and the full-screen theme wipe. */
+/* Animated WebGL2 Watercolor Fluid Wash Background (ink.js)
+   - Domain-warped curl-noise watercolor diffusion in Huy's signature 3 moods:
+     * Day:  Dreamy pastel lavender, periwinkle sky, blush rose & misty botanical sage over pearl paper
+     * Dusk: Warm sunset rose, apricot peach, dusty orchid & lilac wash
+     * Night: Deep midnight plum, twilight indigo, amethyst & subtle nebula rose
+   - Interactive pointer wakes, click watercolor-bloom ripples, and fine cotton-paper grain.
+   - Always stays alive & interactive even under macOS prefers-reduced-motion (defaults to gentle
+     "calm" preset instead of freezing).
+   - 4 live presets: wash, silk, surge, calm — synced via window.__inkControl + localStorage. */
 (function () {
-  var cv = document.getElementById("ink");
-  var gl = cv && cv.getContext("webgl", { antialias: false, alpha: false });
-  if (!gl) { if (cv) cv.remove(); return; }
-  var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var PRESETS = {
+    wash:  { curl: 1.08, drift: 0.22, decay: 0.94, diff: 1.00, ripple: 1.05, speed: 1.00 },
+    silk:  { curl: 0.74, drift: 0.14, decay: 0.96, diff: 1.24, ripple: 0.80, speed: 0.68 },
+    surge: { curl: 1.65, drift: 0.36, decay: 0.90, diff: 0.82, ripple: 1.42, speed: 1.48 },
+    calm:  { curl: 0.48, drift: 0.08, decay: 0.97, diff: 1.34, ripple: 0.56, speed: 0.42 }
+  };
+  var PRESET_ORDER = ["wash", "silk", "surge", "calm"];
 
-  var HEAD = "#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\nvarying vec2 v;\n";
-  var NOISE =
-    "float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}" +
-    "float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);" +
-    "return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}" +
-    "float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}";
+  var VERT_SRC = `#version 300 es
+precision highp float;
+const vec2 POS[4] = vec2[4](
+  vec2(-1.0, -1.0),
+  vec2( 1.0, -1.0),
+  vec2(-1.0,  1.0),
+  vec2( 1.0,  1.0)
+);
+out vec2 vUv;
+void main() {
+  vec2 p = POS[gl_VertexID];
+  vUv = p * 0.5 + 0.5;
+  gl_Position = vec4(p, 0.0, 1.0);
+}`;
 
-  var VS = "attribute vec2 a;varying vec2 v;void main(){v=a*.5+.5;gl_Position=vec4(a,0.,1.);}";
+  var FRAG_SRC = `#version 300 es
+precision highp float;
 
-  /* dye step: advect by curl(psi) + pointer drag/swirl, bleed, fade, splat */
-  var STEP = HEAD +
-    "uniform sampler2D S;uniform vec2 R,P,V;uniform float T,E;uniform vec3 C;uniform vec4 B;" +
-    "float psi(vec2 p){return .012*sin(p.x*5.+T*.21)*cos(p.y*4.-T*.17)+.007*sin(p.x*9.-p.y*7.+T*.33);}" +
-    "void main(){" +
-    " float asp=R.x/R.y;vec2 e=vec2(.002,0.);" +
-    " vec2 vel=vec2(psi(v+e.yx)-psi(v-e.yx),psi(v-e)-psi(v+e))/(2.*e.x);" +
-    " vec2 d=(v-P)*vec2(asp,1.);float g=exp(-dot(d,d)/.0035);" +
-    " vel+=V*g*.8+vec2(-d.y,d.x)*g*E*2.;" +
-    " vec2 s=v-vel*.033,px=1./R;" +
-    " vec4 c=texture2D(S,s)*.6+(texture2D(S,s+vec2(px.x,0.))+texture2D(S,s-vec2(px.x,0.))" +
-    "  +texture2D(S,s+vec2(0.,px.y))+texture2D(S,s-vec2(0.,px.y)))*.1;" +
-    " c=max(c*.991-vec4(.9/255.),0.);" +
-    " float k=g*E*.55;" +
-    " vec2 db=(v-B.xy)*vec2(asp,1.);k+=exp(-dot(db,db)/.005)*B.z;" +
-    " c+=vec4(C*k,k);" +
-    " gl_FragColor=clamp(c,0.,1.);}";
+in vec2 vUv;
+out vec4 outColor;
 
-  /* show: paper, washes, dye, ripples, granulation */
-  var SHOW = HEAD + NOISE +
-    "uniform sampler2D S;uniform vec2 R,M;uniform float T,N;uniform vec3 PA,P0,P1,P2,P3;uniform vec4 K[4];" +
-    "vec3 lay(vec3 c,vec3 g,float m,float rim){float a=m*.5+rim*.42;return mix(c*mix(vec3(1.),g,a),c+g*a*.5,N);}" +
-    "vec3 wash(vec3 c,vec3 g,float x,float th){float m=smoothstep(th,th+.02,x);" +
-    " return lay(c,g,m,m*(1.-smoothstep(th,th+.07,x)));}" +
-    "void main(){" +
-    " float asp=R.x/R.y;vec2 tv=v;float caus=0.;" +
-    " for(int i=0;i<4;i++){vec4 k=K[i];if(k.z<0.||k.z>2.4)continue;" +
-    "  vec2 d=(tv-k.xy)*vec2(asp,1.);float r=length(d),w=k.z*.6;" +
-    "  float env=exp(-k.z*1.5)*smoothstep(.14,0.,abs(r-w));float rp=sin((r-w)*38.)*env;" +
-    "  tv-=d/max(r,1e-3)*rp*.012;caus+=abs(rp);}" +
-    " vec2 uv=tv*vec2(asp,1.);float t=T*.05;" +
-    " vec2 q=vec2(fbm(uv*1.5+t),fbm(uv*1.5-t+5.2));" +
-    " vec2 d=M-uv;float md=exp(-dot(d,d)*5.);" +
-    " vec2 w=uv*1.25+1.5*q+d*md*.5;" +
-    " vec3 c=PA;" +
-    " c=wash(c,P0,fbm(w+vec2(0.,t)),.5);" +
-    " c=wash(c,P1,fbm(w*1.1+vec2(3.1,-t)),.56);" +
-    " vec4 y=texture2D(S,tv);float a=y.a;" +
-    " if(a>.004){vec3 pg=y.rgb/a;" +
-    "  vec2 o=vec2(.005,0.);" +
-    "  float gx=texture2D(S,tv+o).a-texture2D(S,tv-o).a,gy=texture2D(S,tv+o.yx).a-texture2D(S,tv-o.yx).a;" +
-    "  float m=smoothstep(.02,.3,a)*(.75+.5*n(uv*40.));" +
-    "  c=lay(c,pg,min(m,1.),clamp(length(vec2(gx,gy))*5.,0.,1.)*m);}" +
-    " c+=caus*mix(.05,.08,N);" +
-    " c*=1.-(n(gl_FragCoord.xy*.9)-.5)*.08;" +
-    " gl_FragColor=vec4(c,1.);}";
+uniform vec2 uRes;
+uniform float uTime;
+uniform float uDusk;
+uniform float uNight;
+uniform vec2 uPointer;
+uniform vec2 uVel;
+uniform vec3 uRipple;   /* xy = uv, z = age in seconds */
+uniform float uCurl;
+uniform float uDrift;
+uniform float uDiff;
+uniform float uRippleAmp;
 
-  function compile(fs) {
-    var p = gl.createProgram();
-    [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, fs]].forEach(function (s) {
-      var o = gl.createShader(s[0]);
-      gl.shaderSource(o, s[1]);
-      gl.compileShader(o);
-      gl.attachShader(p, o);
-    });
-    gl.bindAttribLocation(p, 0, "a");
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) return null;
-    var u = {};
-    p.u = function (k) { return k in u ? u[k] : (u[k] = gl.getUniformLocation(p, k)); };
-    return p;
+float hash(vec2 p) {
+  p = fract(p * vec2(123.34, 456.21));
+  p += dot(p, p + 45.32);
+  return fract(p.x * p.y);
+}
+
+float noise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  float a = hash(i);
+  float b = hash(i + vec2(1.0, 0.0));
+  float c = hash(i + vec2(0.0, 1.0));
+  float d = hash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+}
+
+float fbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.52;
+  mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+  for (int i = 0; i < 4; i++) {
+    v += a * noise(p);
+    p = rot * p * 2.02 + vec2(11.7, 5.3);
+    a *= 0.50;
   }
-  var step = compile(STEP), show = compile(SHOW);
-  if (!step || !show) { cv.remove(); return; }
+  return v;
+}
 
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+void main() {
+  vec2 aspect = vec2(uRes.x / max(1.0, uRes.y), 1.0);
+  vec2 uv = vUv;
+  vec2 p = (uv - 0.5) * aspect * (2.05 / max(0.55, uDiff));
 
-  /* ---------- dye textures (ping-pong) ---------- */
-  var dye = [], sw = 0, sh = 0;
-  function target(w, h) {
-    var t = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, t);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    var f = gl.createFramebuffer();
-    gl.bindFramebuffer(gl.FRAMEBUFFER, f);
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0);
-    gl.clearColor(0, 0, 0, 0);
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    return { t: t, f: f };
+  /* Gentle pointer advection + click watercolor-bloom ripple */
+  vec2 ptr = (uPointer - 0.5) * aspect;
+  vec2 relPtr = (uv - 0.5) * aspect - ptr;
+  float ptrDist = length(relPtr);
+  float ptrInfl = exp(-ptrDist * ptrDist * 5.0);
+  p -= uVel * ptrInfl * 0.45;
+  p += normalize(relPtr + vec2(0.0001)) * ptrInfl * 0.055 * uCurl;
+
+  float ripRing = 0.0;
+  if (uRipple.z >= 0.0 && uRipple.z < 3.4) {
+    vec2 rRel = (uv - uRipple.xy) * aspect;
+    float rDist = length(rRel);
+    float radius = uRipple.z * 0.34;
+    float wave = exp(-pow((rDist - radius) / 0.085, 2.0)) * exp(-uRipple.z * 1.15);
+    ripRing = wave * uRippleAmp;
+    p += normalize(rRel + vec2(0.0001)) * ripRing * 0.18;
   }
 
-  /* ---------- palette from CSS ---------- */
-  var KEYS = { PA: "--paper", P0: "--wash0", P1: "--wash1", P2: "--hot", P3: "--violet" };
-  var pal;
-  function hex(s) {
-    s = s.trim().replace("#", "");
-    return [0, 2, 4].map(function (i) { return parseInt(s.substr(i, 2), 16) / 255; });
-  }
-  function readPal() {
-    var cs = getComputedStyle(document.documentElement);
-    pal = {};
-    for (var k in KEYS) pal[k] = hex(cs.getPropertyValue(KEYS[k]));
-    pal.N = document.documentElement.dataset.theme === "night" ? 1 : 0;
-  }
-  readPal();
-  document.addEventListener("themechange", function () { readPal(); if (still) frame(performance.now()); });
+  /* Two-stage curl-like domain warping for organic painterly watercolor ribbons */
+  float t = uTime * uDrift;
+  vec2 q = vec2(
+    fbm(p + vec2(t * 0.44, -t * 0.26)),
+    fbm(p + vec2(-t * 0.30 + 4.1, t * 0.38 + 2.7))
+  );
+  vec2 r = vec2(
+    fbm(p + q * (1.85 * uCurl) + vec2(1.7, 9.2) + vec2(t * 0.22, -t * 0.18)),
+    fbm(p + q * (1.85 * uCurl) + vec2(8.3, 2.8) + vec2(-t * 0.19, t * 0.24))
+  );
+  float f = fbm(p + r * (1.42 * uCurl));
 
-  /* ---------- size ---------- */
-  var SCALE = 0.5, SIM = 0.25;
-  function size() {
-    cv.width = Math.ceil(innerWidth * SCALE);
-    cv.height = Math.ceil(innerHeight * SCALE);
-    sw = Math.ceil(innerWidth * SIM);
-    sh = Math.ceil(innerHeight * SIM);
-    dye.forEach(function (d) { gl.deleteTexture(d.t); gl.deleteFramebuffer(d.f); });
-    dye = [target(sw, sh), target(sw, sh)];
-    if (still) frame(performance.now());
+  /* Frame edges receive richer pigment like wet-on-wet watercolor border blooms */
+  float edgePigment = smoothstep(0.18, 0.72, abs(uv.x - 0.5) * 1.45);
+  float washEdge = smoothstep(0.40, 0.54, f) * (1.0 - smoothstep(0.54, 0.68, f));
+
+  /* 1. DAY: Dreamy Lavender, Periwinkle, Blush Rose & Botanical Mint over Pearl Paper */
+  vec3 dayPaper = vec3(0.972, 0.962, 0.992);
+  vec3 dayLilac = vec3(0.790, 0.730, 0.960);
+  vec3 dayPeri  = vec3(0.750, 0.825, 0.985);
+  vec3 dayRose  = vec3(0.955, 0.785, 0.878);
+  vec3 dayMint  = vec3(0.785, 0.905, 0.865);
+
+  vec3 dayCol = dayPaper;
+  dayCol = mix(dayCol, dayLilac, smoothstep(0.28, 0.78, f) * (0.48 + edgePigment * 0.28));
+  dayCol = mix(dayCol, dayPeri,  smoothstep(0.36, 0.84, r.x) * (0.42 + edgePigment * 0.22));
+  dayCol = mix(dayCol, dayRose,  smoothstep(0.44, 0.88, q.y) * (0.36 + (1.0 - uv.x) * 0.16));
+  dayCol = mix(dayCol, dayMint,  smoothstep(0.42, 0.84, r.y * (1.0 - f)) * (0.38 + uv.x * 0.22));
+  /* Feathery watercolor pooling seam */
+  dayCol = mix(dayCol, vec3(0.62, 0.54, 0.88), washEdge * (0.14 + edgePigment * 0.14));
+  dayCol = mix(dayCol, vec3(0.46, 0.34, 0.84), clamp(ripRing * 0.24 + ptrInfl * length(uVel) * 0.22, 0.0, 0.28));
+
+  /* 2. DUSK: Warm Rose-Peach, Apricot, Dusty Orchid & Lavender Sunset */
+  vec3 duskPaper  = vec3(0.988, 0.952, 0.960);
+  vec3 duskRose   = vec3(0.945, 0.715, 0.790);
+  vec3 duskPeach  = vec3(0.975, 0.825, 0.725);
+  vec3 duskOrchid = vec3(0.820, 0.675, 0.885);
+  vec3 duskPlum   = vec3(0.765, 0.625, 0.825);
+
+  vec3 duskCol = duskPaper;
+  duskCol = mix(duskCol, duskRose,   smoothstep(0.26, 0.76, f) * (0.52 + edgePigment * 0.28));
+  duskCol = mix(duskCol, duskPeach,  smoothstep(0.34, 0.82, r.x) * 0.46);
+  duskCol = mix(duskCol, duskOrchid, smoothstep(0.42, 0.86, q.y) * (0.44 + edgePigment * 0.20));
+  duskCol = mix(duskCol, duskPlum,   smoothstep(0.44, 0.84, r.y * (1.0 - f)) * 0.34);
+  duskCol = mix(duskCol, vec3(0.78, 0.44, 0.64), washEdge * (0.16 + edgePigment * 0.14));
+  duskCol = mix(duskCol, vec3(0.72, 0.34, 0.56), clamp(ripRing * 0.24 + ptrInfl * length(uVel) * 0.22, 0.0, 0.28));
+
+  /* 3. NIGHT: Deep Midnight Plum, Twilight Indigo, Smoky Amethyst & Nebula Rose */
+  vec3 nightPaper  = vec3(0.072, 0.056, 0.122);
+  vec3 nightPlum   = vec3(0.185, 0.128, 0.320);
+  vec3 nightIndigo = vec3(0.125, 0.140, 0.305);
+  vec3 nightRose   = vec3(0.285, 0.140, 0.275);
+  vec3 nightAura   = vec3(0.480, 0.365, 0.820);
+
+  vec3 nightCol = nightPaper;
+  nightCol = mix(nightCol, nightPlum,   smoothstep(0.30, 0.78, f) * (0.64 + edgePigment * 0.24));
+  nightCol = mix(nightCol, nightIndigo, smoothstep(0.36, 0.84, r.x) * 0.56);
+  nightCol = mix(nightCol, nightRose,   smoothstep(0.46, 0.88, q.y * r.y) * 0.48);
+  nightCol += nightAura * washEdge * (0.12 + edgePigment * 0.12);
+  nightCol += vec3(0.34, 0.24, 0.62) * clamp(ripRing * 0.42 + ptrInfl * 0.11, 0.0, 0.36);
+
+  vec3 dayDusk = mix(dayCol, duskCol, uDusk);
+  vec3 col = mix(dayDusk, nightCol, uNight);
+
+  /* Tactile fine cold-press watercolor paper grain */
+  float grain = (hash(gl_FragCoord.xy + fract(uTime) * 0.01) - 0.5) * mix(0.022, 0.030, uNight);
+  col += grain;
+
+  outColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+}`;
+
+  function detectSoftwareGl() {
+    try {
+      var probe = document.createElement("canvas");
+      var gl = probe.getContext("webgl2");
+      if (!gl) return { hasWebGL: false, isSoftwareGl: true };
+      var ext = gl.getExtension("WEBGL_debug_renderer_info");
+      var param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+      var gpu = String(gl.getParameter(param) || "");
+      var lose = gl.getExtension("WEBGL_lose_context");
+      if (lose) lose.loseContext();
+      return {
+        hasWebGL: true,
+        isSoftwareGl: /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Mesa OffScreen/i.test(gpu)
+      };
+    } catch (e) {
+      return { hasWebGL: false, isSoftwareGl: true };
+    }
   }
 
-  /* ---------- pointer, blooms, ripples ---------- */
-  var ptr = { x: -1, y: -1, vx: 0, vy: 0, e: 0, t: 0, seen: 0 };
-  var bloom = null, ripples = [], hue = 0;
-  function uvOf(e) { return [e.clientX / innerWidth, 1 - e.clientY / innerHeight]; }
-  function color(i) { var c = [pal.P2, pal.P2, pal.P3]; return c[((i % 3) + 3) % 3]; }
+  function compileShader(gl, type, src) {
+    var sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      gl.deleteShader(sh);
+      return null;
+    }
+    return sh;
+  }
 
-  {
-    addEventListener("pointermove", function (e) {
-      var p = uvOf(e), now = performance.now(), dt = Math.max(8, now - ptr.t) / 1000;
-      if (ptr.t && now - ptr.t < 120) {
-        ptr.vx = ptr.vx * 0.5 + ((p[0] - ptr.x) / dt) * 0.5;
-        ptr.vy = ptr.vy * 0.5 + ((p[1] - ptr.y) / dt) * 0.5;
+  function initInkBackground() {
+    var canvas = document.getElementById("ink-canvas");
+    if (!canvas) {
+      canvas = document.createElement("canvas");
+      canvas.id = "ink-canvas";
+      canvas.setAttribute("aria-hidden", "true");
+      document.body.insertBefore(canvas, document.body.firstChild);
+    }
+
+    var reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var savedPreset = "";
+    try { savedPreset = localStorage.getItem("ink-preset") || ""; } catch (e) {}
+    var activePreset = PRESETS[savedPreset] ? savedPreset : (reducedMotion ? "calm" : "wash");
+
+    var probe = detectSoftwareGl();
+    var gl = null;
+    var prog = null;
+    var uniforms = {};
+    var ctx2d = null;
+    var useWebGL = false;
+
+    if (probe.hasWebGL) {
+      try {
+        gl = canvas.getContext("webgl2", {
+          antialias: false,
+          alpha: false,
+          depth: false,
+          stencil: false,
+          preserveDrawingBuffer: probe.isSoftwareGl,
+          powerPreference: "low-power"
+        });
+        if (gl) {
+          var vs = compileShader(gl, gl.VERTEX_SHADER, VERT_SRC);
+          var fs = compileShader(gl, gl.FRAGMENT_SHADER, FRAG_SRC);
+          if (vs && fs) {
+            prog = gl.createProgram();
+            gl.attachShader(prog, vs);
+            gl.attachShader(prog, fs);
+            gl.linkProgram(prog);
+            if (gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+              gl.useProgram(prog);
+              uniforms = {
+                uRes: gl.getUniformLocation(prog, "uRes"),
+                uTime: gl.getUniformLocation(prog, "uTime"),
+                uDusk: gl.getUniformLocation(prog, "uDusk"),
+                uNight: gl.getUniformLocation(prog, "uNight"),
+                uPointer: gl.getUniformLocation(prog, "uPointer"),
+                uVel: gl.getUniformLocation(prog, "uVel"),
+                uRipple: gl.getUniformLocation(prog, "uRipple"),
+                uCurl: gl.getUniformLocation(prog, "uCurl"),
+                uDrift: gl.getUniformLocation(prog, "uDrift"),
+                uDiff: gl.getUniformLocation(prog, "uDiff"),
+                uRippleAmp: gl.getUniformLocation(prog, "uRippleAmp")
+              };
+              useWebGL = true;
+            }
+          }
+        }
+      } catch (e) {
+        useWebGL = false;
       }
-      ptr.x = p[0]; ptr.y = p[1]; ptr.t = now; ptr.seen = now;
-      var sp = Math.hypot(ptr.vx * innerWidth / innerHeight, ptr.vy);
-      ptr.e = Math.min(1, Math.max(ptr.e, sp * 0.6));
+    }
+    if (!useWebGL) ctx2d = canvas.getContext("2d");
+
+    var curMood = document.documentElement.dataset.theme || "day";
+    if (curMood !== "day" && curMood !== "dusk" && curMood !== "night") curMood = "day";
+    var duskMix = curMood === "dusk" ? 1.0 : 0.0;
+    var nightMix = curMood === "night" ? 1.0 : 0.0;
+    var ptr = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, vx: 0, vy: 0 };
+    var ripple = { x: 0.5, y: 0.5, age: 9.0 };
+    var simTime = 12.0;
+    var lastNow = performance.now();
+    var frameId = 0;
+    var frames = 0;
+    var w = 1, h = 1;
+
+    function resize() {
+      var scale = probe.isSoftwareGl ? 0.55 : Math.min(1.25, (window.devicePixelRatio || 1) * 0.72);
+      w = Math.max(240, Math.round(window.innerWidth * scale));
+      h = Math.max(200, Math.round(window.innerHeight * scale));
+      canvas.width = w;
+      canvas.height = h;
+      if (useWebGL && gl) {
+        gl.viewport(0, 0, w, h);
+        renderFrame();
+      }
+    }
+
+    function setPreset(name) {
+      if (!PRESETS[name]) return;
+      activePreset = name;
+      try { localStorage.setItem("ink-preset", name); } catch (e) {}
+      canvas.dataset.preset = activePreset;
+      window.dispatchEvent(new CustomEvent("inkpresetchange", { detail: { preset: activePreset } }));
+    }
+
+    function nextPreset() {
+      var idx = PRESET_ORDER.indexOf(activePreset);
+      var next = PRESET_ORDER[(idx + 1) % PRESET_ORDER.length];
+      setPreset(next);
+      return next;
+    }
+
+    function setMood(mood) {
+      if (mood === true) curMood = "night";
+      else if (mood === false) curMood = "day";
+      else if (mood === "day" || mood === "dusk" || mood === "night") curMood = mood;
+    }
+
+    window.addEventListener("pointermove", function (e) {
+      var nx = e.clientX / Math.max(1, window.innerWidth);
+      var ny = 1.0 - e.clientY / Math.max(1, window.innerHeight);
+      ptr.vx = Math.max(-0.8, Math.min(0.8, ptr.vx + (nx - ptr.tx) * 2.4));
+      ptr.vy = Math.max(-0.8, Math.min(0.8, ptr.vy + (ny - ptr.ty) * 2.4));
+      ptr.tx = nx;
+      ptr.ty = ny;
     }, { passive: true });
 
-    addEventListener("pointerdown", function (e) {
-      if (e.target.closest && e.target.closest("a,button,input,.dialog,[data-no-ink]")) return;
-      var p = uvOf(e);
-      bloom = [p[0], p[1], 0.9, ++hue];
-      if (still) return;
-      ripples.push({ x: p[0], y: p[1], t0: performance.now() });
-      if (ripples.length > 4) ripples.shift();
-    });
-  }
+    window.addEventListener("pointerdown", function (e) {
+      if (e.target && e.target.closest && e.target.closest("button,a,input,textarea,select,#studio-canvas,.demo-modal,.palette")) return;
+      ripple.x = e.clientX / Math.max(1, window.innerWidth);
+      ripple.y = 1.0 - e.clientY / Math.max(1, window.innerHeight);
+      ripple.age = 0.0;
+    }, { passive: true });
 
-  /* when nobody touches it for a while, a ghost brush wanders */
-  function ghost(now) {
-    if (now - ptr.seen < 2500) return;
-    var s = now / 1000, x = 0.5 + 0.38 * Math.sin(s * 0.23) * Math.cos(s * 0.11), y = 0.5 + 0.34 * Math.sin(s * 0.17 + 1.3);
-    if (ptr.x >= 0) { ptr.vx = (x - ptr.x) * 30; ptr.vy = (y - ptr.y) * 30; }
-    ptr.x = x; ptr.y = y; ptr.e = Math.max(ptr.e, 0.45);
-  }
+    window.addEventListener("resize", resize);
+    resize();
+    canvas.dataset.preset = activePreset;
+    canvas.dataset.renderer = useWebGL ? (probe.isSoftwareGl ? "webgl2-sw" : "webgl2-gpu") : "canvas2d";
 
-  /* ---------- frame ---------- */
-  var t0 = performance.now(), last = 0, mouse = [-9, -9];
-  function frame(now) {
-    var T = (now - t0) / 1000 + 40;
-    ghost(now);
-
-    /* step */
-    gl.useProgram(step);
-    frame.i = (frame.i || 0) ^ 1;
-    var src = dye[frame.i], dst = dye[1 - frame.i];
-    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.f);
-    gl.viewport(0, 0, sw, sh);
-    gl.activeTexture(gl.TEXTURE0);
-    gl.bindTexture(gl.TEXTURE_2D, src.t);
-    gl.uniform1i(step.u("S"), 0);
-    gl.uniform2f(step.u("R"), sw, sh);
-    gl.uniform1f(step.u("T"), T);
-    var vmax = 3, vl = Math.hypot(ptr.vx, ptr.vy), vs = vl > vmax ? vmax / vl : 1;
-    gl.uniform2f(step.u("P"), ptr.x, ptr.y);
-    gl.uniform2f(step.u("V"), ptr.vx * vs, ptr.vy * vs);
-    gl.uniform1f(step.u("E"), ptr.e);
-    var ci = Math.floor(now / 1400), cf = (now % 1400) / 1400, a = color(ci), b = color(ci + 1);
-    gl.uniform3f(step.u("C"), a[0] + (b[0] - a[0]) * cf, a[1] + (b[1] - a[1]) * cf, a[2] + (b[2] - a[2]) * cf);
-    if (bloom) {
-      var bc = color(bloom[3]);
-      gl.uniform3f(step.u("C"), bc[0], bc[1], bc[2]);
-      gl.uniform4f(step.u("B"), bloom[0], bloom[1], bloom[2], 0);
-      bloom = null;
-    } else gl.uniform4f(step.u("B"), -9, -9, 0, 0);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
-    ptr.e *= 0.92; ptr.vx *= 0.9; ptr.vy *= 0.9;
-
-    /* show */
-    gl.useProgram(show);
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-    gl.viewport(0, 0, cv.width, cv.height);
-    gl.bindTexture(gl.TEXTURE_2D, dst.t);
-    gl.uniform1i(show.u("S"), 0);
-    gl.uniform2f(show.u("R"), cv.width, cv.height);
-    gl.uniform1f(show.u("T"), T);
-    gl.uniform1f(show.u("N"), pal.N);
-    for (var k in KEYS) gl.uniform3fv(show.u(k), pal[k]);
-    var asp = innerWidth / innerHeight;
-    if (ptr.x >= 0) { mouse[0] += (ptr.x * asp - mouse[0]) * 0.05; mouse[1] += (ptr.y - mouse[1]) * 0.05; }
-    gl.uniform2f(show.u("M"), mouse[0], mouse[1]);
-    var K = new Float32Array(16);
-    for (var i = 0; i < 4; i++) {
-      var r = ripples[i];
-      K[i * 4 + 2] = -1;
-      if (r) { K[i * 4] = r.x; K[i * 4 + 1] = r.y; K[i * 4 + 2] = (now - r.t0) / 1000; }
+    function renderFrame() {
+      var p = PRESETS[activePreset] || PRESETS.wash;
+      if (useWebGL && gl && prog) {
+        gl.useProgram(prog);
+        gl.uniform2f(uniforms.uRes, w, h);
+        gl.uniform1f(uniforms.uTime, simTime);
+        gl.uniform1f(uniforms.uDusk, duskMix);
+        gl.uniform1f(uniforms.uNight, nightMix);
+        gl.uniform2f(uniforms.uPointer, ptr.x, ptr.y);
+        gl.uniform2f(uniforms.uVel, ptr.vx, ptr.vy);
+        gl.uniform3f(uniforms.uRipple, ripple.x, ripple.y, ripple.age);
+        gl.uniform1f(uniforms.uCurl, p.curl);
+        gl.uniform1f(uniforms.uDrift, p.drift);
+        gl.uniform1f(uniforms.uDiff, p.diff);
+        gl.uniform1f(uniforms.uRippleAmp, p.ripple);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      } else if (ctx2d) {
+        var g = ctx2d.createLinearGradient(0, 0, w, h);
+        if (nightMix > 0.5) {
+          g.addColorStop(0, "#130f22");
+          g.addColorStop(0.5, "#251a40");
+          g.addColorStop(1, "#1e1635");
+        } else if (duskMix > 0.5) {
+          g.addColorStop(0, "#f5d4df");
+          g.addColorStop(0.5, "#fbe6de");
+          g.addColorStop(1, "#e5c8e8");
+        } else {
+          g.addColorStop(0, "#ded4f8");
+          g.addColorStop(0.5, "#f7f3fc");
+          g.addColorStop(1, "#d8ece6");
+        }
+        ctx2d.fillStyle = g;
+        ctx2d.fillRect(0, 0, w, h);
+      }
+      frames += 1;
     }
-    gl.uniform4fv(show.u("K[0]"), K);
-    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    function tick() {
+      if (document.hidden) {
+        frameId = window.setTimeout(tick, 280);
+        return;
+      }
+      var now = performance.now();
+      var dt = Math.min(0.08, Math.max(0.01, (now - lastNow) / 1000));
+      lastNow = now;
+      var p = PRESETS[activePreset] || PRESETS.wash;
+      simTime += dt * p.speed;
+      ripple.age += dt;
+      ptr.x += (ptr.tx - ptr.x) * Math.min(1, dt * 6.0);
+      ptr.y += (ptr.ty - ptr.y) * Math.min(1, dt * 6.0);
+      ptr.vx *= Math.pow(p.decay, dt * 60);
+      ptr.vy *= Math.pow(p.decay, dt * 60);
+
+      var targetDusk = curMood === "dusk" ? 1.0 : 0.0;
+      var targetNight = curMood === "night" ? 1.0 : 0.0;
+      duskMix += (targetDusk - duskMix) * Math.min(1, dt * 5.2);
+      nightMix += (targetNight - nightMix) * Math.min(1, dt * 5.2);
+      if (Math.abs(duskMix - targetDusk) < 0.002) duskMix = targetDusk;
+      if (Math.abs(nightMix - targetNight) < 0.002) nightMix = targetNight;
+
+      renderFrame();
+
+      if (probe.isSoftwareGl) {
+        frameId = window.setTimeout(tick, 110);
+      } else {
+        frameId = requestAnimationFrame(tick);
+      }
+    }
+
+    tick();
+
+    window.__inkControl = {
+      setPreset: setPreset,
+      nextPreset: nextPreset,
+      getPreset: function () { return activePreset; },
+      setTheme: setMood,
+      setMood: setMood,
+      getMood: function () { return curMood; },
+      getStats: function () {
+        return {
+          preset: activePreset,
+          mood: curMood,
+          renderer: canvas.dataset.renderer,
+          frames: frames,
+          reducedMotion: reducedMotion
+        };
+      }
+    };
   }
 
-  function loop(now) {
-    requestAnimationFrame(loop);
-    if (document.hidden || now - last < 30) return; /* ~33 fps */
-    last = now;
-    frame(now);
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", initInkBackground);
+  } else {
+    initInkBackground();
   }
-  addEventListener("resize", size);
-  size();
-  requestAnimationFrame(loop);
 })();
