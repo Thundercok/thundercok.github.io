@@ -7,38 +7,38 @@ const PROJECTS = [
     slug: "agent-p",
     index: "01",
     title: "Agent-P",
-    subtitle: "Offline PDF reader with ~80ms in-browser Int8 semantic flips",
-    category: "systems",
-    status: "Live",
+    subtitle: "Completed browser-first PDF reader with local hybrid retrieval",
+    category: "experiments",
+    status: "Completed · v1.0.0",
     year: "2026",
-    featuredOnDesk: true,
+    featuredOnDesk: false,
     artifactName: "Open Folio",
     artifactLocation: "Desk · Left",
     artifactKind: "folio",
     plateLabel: "FIG. 01 — INT8 VECTOR FOLIO",
     schematic: "int8",
     demo: "agentp",
-    demoLabel: "Run Int8 Describe-to-Flip",
-    site: "https://thundercok.github.io/agent-p/",
+    demoLabel: "Run the local Describe-to-Flip demo",
+    site: "",
     repo: "https://github.com/Thundercok/agent-p",
     noteSlug: "describe-to-flip-tiny-lm-in-a-browser",
-    tags: ["live", "systems", "browser", "local-lm"],
-    stack: ["TypeScript", "WebAssembly", "IndexedDB", "MiniLM-L6", "SmolLM2-135M"],
-    monitorMeta: "typescript · wasm · browser",
-    monitorDesc: "Offline PDF reader with ~80ms in-browser Int8 semantic flips and zero API keys.",
+    tags: ["experiments", "browser", "local-retrieval", "completed"],
+    stack: ["TypeScript", "PDF.js", "IndexedDB", "potion-base-2M", "Tesseract.js", "SmolLM2-135M"],
+    monitorMeta: "typescript · pdf.js · local retrieval",
+    monitorDesc: "Completed browser-first PDF reader with local lexical and semantic retrieval.",
     summary:
-      "Static in-browser PDF reader combining quantized MiniLM-L6 retrieval in IndexedDB with SmolLM2-135M grounded to the active anchor span.",
+      "Completed browser-first PDF reader combining local lexical search with a compact potion-base-2M semantic index, page-grounded explanations, on-demand OCR, and optional in-browser generation.",
     problem:
-      "Cloud PDF assistants require uploading private textbooks and paying per-query API latency, while raw browser keyword search misses conceptual descriptions when you only remember what a page was about.",
+      "Find concepts and passages inside long PDFs without uploading private documents or requiring a cloud inference service for normal reading and retrieval.",
     decisions: [
-      "Split retrieval from generation: run MiniLM-L6 embeddings once per document and keep SmolLM2-135M scoped strictly to the matched paragraph instead of the full book.",
-      "Quantize 384-dim FP32 vectors symmetrically to signed Int8 (scale = max(|v|) / 127) before persisting to IndexedDB, avoiding browser storage bloat.",
-      "Ship as a pure static site with zero API keys or backend proxy so every PDF stays strictly on the user's machine."
+      "Keep document reading and retrieval local, with lexical and semantic signals used together rather than depending on a remote search API.",
+      "Persist document and retrieval data in IndexedDB so the reading workflow can resume in the browser.",
+      "Make generative assistance an explicit optional action; use on-demand OCR only when a page lacks sufficient selectable text."
     ],
     implementation:
-      "WebAssembly inference pipeline chunks pages client-side, stores Int8 cosine vectors per page and anchor sentence in IndexedDB, and highlights the highest-scoring span on flip.",
+      "PDF.js reader with local lexical and potion-base-2M semantic retrieval, IndexedDB persistence, page-grounded Highlight-to-Ask explanations, Tesseract.js OCR fallback, and optional SmolLM2-135M generation.",
     results:
-      "4× smaller local vector cache compared to FP32 with ~80ms offline Describe-to-Flip page jumps and zero external network calls after model warm-up.",
+      "The reproducible retrieval suite covers 12 open-access PDFs (556 pages) and 144 verified questions. The full hybrid pipeline does not consistently outperform the lexical-only configuration; no general retrieval-accuracy or latency advantage is claimed.",
     bibtex: null
   },
   {
@@ -47,7 +47,7 @@ const PROJECTS = [
     title: "VRPTW Hybrid Optimizer",
     subtitle: "Tri-level Dueling DDQN, ALNS, and HiGHS solver under equal wall-clock time",
     category: "research",
-    status: "Live",
+    status: "Archived · manuscript in review",
     year: "2026",
     featuredOnDesk: true,
     artifactName: "Pinned Route Map",
@@ -129,7 +129,7 @@ const PROJECTS = [
     title: "Reasoning Trace Interventions",
     subtitle: "Pre-registered counterfactual edits on Qwen3-8B traces (EACL 2027 SRW)",
     category: "research",
-    status: "EACL SRW",
+    status: "Frozen · EACL 2027 SRW / KBS submitted",
     year: "2026",
     featuredOnDesk: true,
     artifactName: "Annotated Trace Sheet",
@@ -249,7 +249,7 @@ const PROJECTS = [
     slug: "rat",
     index: "07",
     title: "RAT — Recursive Agentic Tasking",
-    subtitle: "Sub-1B local router, LinUCB bandit allocation, and parallel git worktree races",
+    subtitle: "Recursive agent harness with learned routing, context control, and token-diet tooling",
     category: "systems",
     status: "In Progress",
     year: "2026",
@@ -262,30 +262,30 @@ const PROJECTS = [
     demo: "",
     demoLabel: "",
     site: "",
-    repo: "https://github.com/Thundercok/recursive-agentic-tasking",
+    repo: "https://github.com/Thundercok/recursive-agentic-tasking-harness",
     noteSlug: "rat-bandit-routing-and-git-worktrees",
-    tags: ["systems", "building", "local-lm"],
-    stack: ["Python", "Git Worktrees", "LinUCB", "Local Sub-1B LM"],
+    tags: ["systems", "building", "recursive", "token-efficiency"],
+    stack: ["Python", "Agent CLIs", "Thompson-sampling bandit", "Git Worktrees"],
     summary:
-      "Local coding agent harness pairing a tiny local language model router with LinUCB contextual bandits, isolated git worktree races, and deterministic test gates.",
+      "Local-first coding-agent harness with recursive task decomposition, agent-CLI routing, isolated worktrees, verification, token-diet tools, and cache-aware context lifecycle control.",
     problem:
-      "Single-shot coding agents waste frontier tokens on routine edits and pollute the working tree when speculative patches fail.",
+      "Long coding-agent sessions spend tokens repeatedly carrying context, exploring repositories through verbose shell output, and escalating routine work to expensive lanes.",
     decisions: [
-      "Route tasks through a local sub-1B model and LinUCB contextual bandit to select strategy/model tiers based on observed test pass rewards.",
-      "Isolate competing candidate patches inside temporary git worktrees so parallel attempts never corrupt the developer's main checkout.",
-      "Accept a candidate strictly when deterministic build and test verifiers pass."
+      "Use a tier-aware routing policy with a contextual bandit; shadow mode is the default, while learned routing is opt-in after a warm-up period.",
+      "Choose whether to keep, reset, surgically trim, or isolate a conversation using cache warmth, estimated keep-versus-reset cost, and chat health.",
+      "Reduce prompt overhead with deduplication, multilingual slicing, repository radar, log compression, and local intercepts; use bounded recursive task splitting for decomposable work."
     ],
     implementation:
-      "CLI orchestrator spawning isolated git worktree sandboxes, scoring task context vectors with LinUCB, and cleaning up losing branches automatically after verification.",
+      "Python terminal shell and React/Express Web Desk over agent-CLI adapters, with a bounded recursive solver, per-call run ledger, token-diet pipeline, context controller, quota-aware routing, and Git worktree isolation for rat run and races.",
     results:
-      "Active engineering build; benchmarks pending completion of the full local evaluation harness (no fabricated numbers reported).",
+      "The resource-policy benchmark used stubbed routes; provider token/cost savings and routine-task answer quality have not been measured in live comparative runs. Nested recursive-split tests exist, but the real task-tree evaluation has not yet been rerun.",
     bibtex: null
   },
   {
     slug: "aio-cli",
     index: "08",
     title: "AIO Messenger CLI",
-    subtitle: "Zalo, Messenger, and iMessage unified inside a single Rust ratatui client",
+    subtitle: "Keyboard-driven Rust terminal client focused on Facebook Messenger",
     category: "systems",
     status: "In Progress",
     year: "2026",
@@ -303,27 +303,27 @@ const PROJECTS = [
     tags: ["systems", "building", "rust", "tui"],
     stack: ["Rust", "ratatui", "JSON-Lines IPC"],
     summary:
-      "Keyboard-first terminal client aggregating Zalo, Messenger, and iMessage over decoupled local JSON-lines connector processes.",
+      "Keyboard-driven terminal client for Facebook Messenger, with a separate direct connector that does not depend on Matrix and a retained legacy Matrix path.",
     problem:
-      "Running three separate Electron desktop messaging apps consumes gigabytes of RAM and fractures keyboard-centric terminal workflows.",
+      "Messenger users who prefer keyboard-driven workflows need a focused terminal client without running a full desktop chat application.",
     decisions: [
-      "Decouple platform-specific bridge connectors from the Rust UI using newline-delimited JSON (JSON-lines) over stdio/local pipes so a failing bridge never crashes the TUI.",
-      "Build the interface in Rust with ratatui for low-latency rendering and minimal memory footprint.",
-      "Keep all message state and credentials strictly local with zero cloud relay."
+      "Keep the Rust terminal interface separate from the Messenger connector through a local JSON-lines protocol.",
+      "Use manual browser sign-in and save the accepted session locally; never ask users to paste passwords or cookies.",
+      "Keep direct Messenger mode independent of Matrix while retaining the older Matrix route separately."
     ],
     implementation:
-      "Event-driven Rust ratatui layout with thread list, message pane, vim-style navigation, and pluggable connector processes emitting typed JSON-lines events.",
+      "Ratatui terminal UI with thread and message panes, keyboard navigation, Messenger login through Chrome, and a separate local JSON-lines connector for direct mode.",
     results:
-      "Active build covering core TUI rendering and decoupled connector IPC; cross-platform connector coverage remains in progress.",
+      "The README documents the current direct Messenger workflow and its commands. Some account-dependent actions are explicitly marked as not yet tested on a real account; no Zalo or iMessage connector coverage is claimed.",
     bibtex: null
   },
   {
     slug: "doc-intake",
     index: "09",
     title: "Verified Document Intake",
-    subtitle: "Deterministic verifiers for Vietnamese administrative fields with abstain gates",
+    subtitle: "Local workbench for selective verification of Vietnamese administrative-document fields",
     category: "research",
-    status: "Frozen",
+    status: "Research paused · workbench retained",
     year: "2026",
     featuredOnDesk: false,
     artifactName: "",
@@ -337,20 +337,20 @@ const PROJECTS = [
     repo: "https://github.com/Thundercok/verified-document-intake",
     noteSlug: "i-ching-z2-6-lattice-and-verified-intake",
     tags: ["research", "verification", "symbolic"],
-    stack: ["Python", "Deterministic Checksums", "Abstain Gates"],
+    stack: ["TypeScript", "React", "Deterministic Verifiers", "Audit Data"],
     summary:
-      "Explicit accept/abstain field verifiers for Vietnamese CCCD, MST tax codes (weighted mod-11 checksum), and amount-in-words consistency.",
+      "Local research workbench combining deterministic TypeScript field checks, corpus exploration, OCR audits, and explicit match, mismatch, or undetermined outcomes.",
     problem:
-      "OCR and VLM document extraction pipelines fail silently on single-digit ID typos or mismatched currency text, creating costly downstream administrative errors.",
+      "Plausible-looking OCR or extracted values can still be wrong; weak evidence must not be silently accepted as verified.",
     decisions: [
-      "Separate probabilistic extraction from deterministic mathematical validation so invalid fields trigger explicit abstention instead of silent acceptance.",
-      "Encode official structural rules: CCCD province/century/gender/year prefixes, MST weighted mod-11 check digits, and Vietnamese numerical-to-words equivalence.",
-      "Freeze scope around verifiable invariants rather than chasing heuristic OCR patching."
+      "Return undetermined when evidence is missing and distinguish it from a present but invalid value.",
+      "Keep deterministic field validation separate from probabilistic OCR and extraction.",
+      "Preserve failed audits, coverage gaps, and certification shortfalls instead of presenting the workbench as production-ready."
     ],
     implementation:
-      "Rule-based Python validator suite returning structured Accept / Abstain verdicts with exact invariant failure reasons for human-in-the-loop review.",
+      "React workbench and local API for CCCD, tax-code, amount, date/address, and copied-PDF-text checks, with corpus records and OCR/gate audit views.",
     results:
-      "Frozen reference verifier enforcing deterministic structural invariants on CCCD, MST, and Vietnamese amount-in-words fields.",
+      "The latest recorded real-scan batch did not meet its pre-registered certification threshold: 382 accepts with one wrong accept, below the required 388 accepts. The repository explicitly disclaims production and legal certification.",
     bibtex: null
   }
 ];
