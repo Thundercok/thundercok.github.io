@@ -1,31 +1,25 @@
 ---
-title: describe-to-flip: tiny lms in a static pdf tab
+title: describe-to-flip: local retrieval in a browser PDF reader
 date: 2026-12-17
-tags: ml, browser, local-lm
+tags: browser, retrieval, local-first
 demo: agent-p
-description: pairing int8-quantized minilm-l6 vectors with smollm2-135m inside a zero-backend browser pdf reader.
+description: a completed browser-first PDF reader with local lexical and semantic retrieval, grounded explanations, and optional generation.
 ---
 
-Uploading an 800-page textbook to a cloud wrapper just to find one half-remembered theorem wastes tokens and breaks the moment you go offline. In **agent-p**, the whole pipeline runs statically on GitHub Pages with zero backend and zero API keys.
+**Agent-P** is a completed browser-first PDF reader. Its normal reading and retrieval path is local: documents are rendered with PDF.js, lexical search is combined with a compact semantic index, and document state is persisted in IndexedDB.
 
-The trick is refusing to ask a tiny 135M-parameter model to read the whole document. Instead, retrieval does the heavy lifting and the tiny generator only summarizes the exact chunk you landed on:
+The repository's current retrieval model is **potion-base-2M** (2.23 MB), not MiniLM-L6. Search results jump to relevant pages and anchor passages. Highlight-to-Ask keeps explanations tied to selected document text, while Tesseract.js OCR is available on demand for pages without enough selectable text.
 
-1. **MiniLM-L6** embeds page chunks in the browser and quantizes each 384-dim FP32 vector to signed `Int8` (`scale = max(|v|) / 127`), cutting IndexedDB storage by ~4× with negligible ranking drift.
-2. **Describe to Flip (`⌘K` or `/`)** embeds your query, runs a tight `Int8` dot product over cached page vectors (~80ms end-to-end including query encode), jumps PDF.js straight to the best page, and highlights the anchor span.
-3. **SmolLM2-135M-Instruct** streams a short explanation constrained strictly to that highlighted passage inside a floating reader lens.
+Generation is separate from retrieval. SmolLM2-135M is an optional, explicitly invoked browser-side feature; it is not required to open, read, or search PDFs. No API key or cloud inference is required for the core workflow.
 
-```js
-// Symmetric per-vector Int8 quantization used for IndexedDB caching
-function quantizeInt8(vec) {
-  let maxAbs = 0;
-  for (let i = 0; i < vec.length; i++) maxAbs = Math.max(maxAbs, Math.abs(vec[i]));
-  const scale = maxAbs > 0 ? maxAbs / 127 : 1;
-  const q = new Int8Array(vec.length);
-  for (let i = 0; i < vec.length; i++) q[i] = Math.round(vec[i] / scale);
-  return { q, scale };
-}
-```
+## What the benchmark actually says
 
-Highlighting any term directly on the PDF text layer runs a local **Where is this defined?** jump and leaves a one-click **back to p.X** breadcrumb so chasing a cross-reference never drops your reading position.
+The isolated retrieval suite covers 12 open-access PDFs (556 pages) and 144 verified questions. The report records both useful cases and regressions: the full hybrid pipeline does **not consistently outperform lexical-only retrieval**. The project therefore makes no blanket claim of higher retrieval accuracy or a general latency advantage.
 
-Open the **agent-p** card (`/#agent-p:demo`) to try a live client-side `Int8` Describe-to-Flip index and grounded reader lens right in this tab.
+See the repository's [retrieval ablation report](https://github.com/Thundercok/agent-p/blob/main/benchmarks/reports/RETRIEVAL_ABLATION.md) and [README](https://github.com/Thundercok/agent-p#research--benchmarks) for the current scope and reproduction commands.
+
+## Portfolio demo boundary
+
+The interactive demo on this portfolio is a small bundled corpus that demonstrates the Describe-to-Flip interaction. It is not the full PDF reader, and it should not be confused with a published Agent-P GitHub Pages deployment. The repository's Pages workflow builds the static bundle, but Pages is not currently enabled for that repository.
+
+Open the Agent-P card and run its local demo to try the interaction without uploading a document.
