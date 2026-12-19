@@ -149,7 +149,7 @@ main {
   gap: 16px;
   counter-reset: n;
 }
-.toys .stickers { grid-template-columns: repeat(3, 1fr); }
+.demos .stickers { grid-template-columns: repeat(3, 1fr); }
 .stk { position: relative; counter-increment: n; transform: rotate(var(--tilt, 0deg)); }
 .stk[data-big] { grid-column: span 2; --tilt: 0deg !important; }
 .stk button {
@@ -214,9 +214,9 @@ main {
 .fact + .gh { margin-top: 0; padding-top: 4px; }
 .stk.on .gh { color: color-mix(in srgb, var(--paper) 65%, transparent); }
 
-/* a lone toy fills the row instead of leaving dead grid space */
-.toys .stk:only-child { grid-column: 1 / -1; }
-.toys .stk:only-child b { font-size: clamp(1.9rem, 4.2vw, 2.6rem); }
+/* a lone demo fills the row instead of leaving dead grid space */
+.demos .stk:only-child { grid-column: 1 / -1; }
+.demos .stk:only-child b { font-size: clamp(1.9rem, 4.2vw, 2.6rem); }
 
 /* drop-in as a shelf scrolls into view */
 .drop .stickers:not(.dropped) .stk { opacity: 0; }
@@ -604,13 +604,13 @@ footer a { color: inherit; }
 
 /* ---------- small screens ---------- */
 @media (max-width: 760px) {
-  .stickers, .toys .stickers { grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  .stickers, .demos .stickers { grid-template-columns: repeat(2, 1fr); gap: 14px; }
 }
 @media (max-width: 520px) {
   main { padding-top: 72px; padding-bottom: 36px; gap: 28px; }
   .corner { top: 10px; right: 10px; gap: 6px; flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 20px); }
   .knob { height: 28px; padding: 0 8px; font-size: .68rem; }
-  .stickers, .toys .stickers { grid-template-columns: 1fr; }
+  .stickers, .demos .stickers { grid-template-columns: 1fr; }
   .stk[data-big] { grid-column: auto; }
   .dialog { bottom: 8px; padding: 10px 12px; box-shadow: 4px 4px 0 var(--hot); }
   .dialog .row { gap: 10px; }
