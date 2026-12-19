@@ -1,6 +1,8 @@
 ---
 title: equal wall-clock eval on 74 vrptw instances
 date: 2026-12-05
+tags: optimization, research
+demo: vrptw
 description: benchmarking tri-level dueling ddqn + alns + highs fairly under strict time budgets.
 ---
 
@@ -20,4 +22,4 @@ In our VRPTW solver, we pair three levels under a single shared clock:
 | budget | identical wall-clock cap per instance across all baselines |
 | objective | primary: vehicle count, secondary: total route distance |
 
-Open the **vrptw** project card for the interactive ruin-and-recreate visualizer, links to the codebase, and the Vietnamese paper PDF.
+Open the **vrptw** project card (`/#vrptw:demo`) for the interactive ruin-and-recreate visualizer and links to the live explorer and codebase.

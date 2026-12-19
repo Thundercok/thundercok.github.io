@@ -5,12 +5,14 @@
   "description": "cs student. local models, agent harnesses, solvers and pocket audio players.",
   "scripts": {
     "dev": "node server.js",
-    "build": "node --check server.js && node --check main.js && node --check ink.js && node --check demos.js",
+    "build": "node --check server.js && node --check main.js && node --check ink.js && node --check demos.js && node --check tiny-lm.js && node --check lib/studio-math.js && node --check lib/room-hardware.js && node --check lib/schematics.js && node --check data/projects.js",
     "start": "node server.js",
-    "lint": "node --check server.js && node --check main.js && node --check ink.js && node --check demos.js"
+    "lint": "node --check server.js && node --check main.js && node --check ink.js && node --check demos.js && node --check tiny-lm.js && node --check lib/studio-math.js && node --check lib/room-hardware.js && node --check lib/schematics.js && node --check data/projects.js",
+    "test": "node --test tests/studio-math.test.js tiny-lm.test.js"
   },
   "dependencies": {
     "express": "^4.21.2",
-    "marked": "^18.4.2"
+    "marked": "^18.4.2",
+    "three": "^0.187.0"
   }
 }
