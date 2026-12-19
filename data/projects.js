@@ -323,7 +323,7 @@ const PROJECTS = [
     title: "Verified Document Intake",
     subtitle: "Local workbench for selective verification of Vietnamese administrative-document fields",
     category: "research",
-    status: "Research paused · workbench retained",
+    status: "Research frozen · workbench retained",
     year: "2026",
     featuredOnDesk: false,
     artifactName: "",
