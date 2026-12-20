@@ -1,16 +1,15 @@
-/* Client controller for Huy Huỳnh's Handcrafted Editorial OS Portfolio:
-   - Preserves the full-bleed animated WebGL2 trippy watercolor backdrop (ink.js)
-     across Day / Dusk / Night moods and 4 live shader presets (wash / silk / surge / calm).
-   - Drives 9-project monitor carousel (tabs/pips + prev/next arrows + Left/Right keyboard),
-     4 tiny Classic Mac desktop icons (lights, surprise dice, projects folder, notes.txt)
-     with cheeky hover quips and direct product launches,
-     global detached Utility Dock (mood | ink | date | tabular clock | / search) on EVERY page,
-     slide-over drawers, live GitHub heatmap, and local Int8 / semantic search. */
+/* Client controller for Huy Huỳnh's Archival Editorial Portfolio:
+   - Preserves the full-bleed animated WebGL2 watercolor backdrop (ink.js)
+     across Day / Dusk / Night moods and 4 live presets (wash / silk / surge / calm).
+   - Drives the captured Top Bar projects dropdown and Floating Utility Dock
+     (mood | ink preset | date | tabular clock | / search) on EVERY page.
+   - Powers archive filtering, Architecture Dossier Modal (prev/next/Esc/BibTeX),
+     notes topic & text filter, live GitHub contribution heatmap, and local Int8 search. */
 (function () {
   var root = document.documentElement;
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
-  var ASSET_V = "21";
+  var ASSET_V = "32";
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function escHtml(s) {
@@ -38,7 +37,7 @@
     return loadedScripts[src];
   }
 
-  /* ---------- Global Detached Utility Dock Live Clock (Runs on EVERY Page) ---------- */
+  /* ---------- Floating Utility Dock Live Tabular Clock (All Pages) ---------- */
   var clockFull = $("#desk-clock-full");
   var clockDate = $("#desk-clock-date");
   function tickClock() {
@@ -75,34 +74,15 @@
     if (e.detail && e.detail.preset) syncInkLabel(e.detail.preset);
   });
 
-  /* ---------- 3-Mood Watercolor & Ambient Lighting System (Day / Dusk / Night) ---------- */
+  /* ---------- 3-Mood Watercolor & Surface System (Day / Dusk / Night) ---------- */
   var MOOD_ORDER = ["day", "dusk", "night"];
   var MOOD_COLORS = { day: "#fbf9f5", dusk: "#fbf9f5", night: "#191918" };
-  var MOOD_QUIPS = {
-    day: "blindingly productive",
-    dusk: "golden hour procrastination",
-    night: "2am commit energy",
-  };
   var metaTheme = $('meta[name="theme-color"]');
-  var roomStage = $("#content.room-stage");
-  var propLampState = $("#prop-lamp-state");
   var dockMoodBtn = $("#dock-mood");
-  var lightsQuip = $("#lights-quip");
 
   function getMood() {
     var m = root.dataset.theme;
     return m === "dusk" || m === "night" ? m : "day";
-  }
-
-  function applyLampVars(nx, ny) {
-    if (!roomStage) return;
-    var mood = getMood();
-    var light = window.StudioMath && window.StudioMath.computeLampLight
-      ? window.StudioMath.computeLampLight(mood, nx || 0, ny || 0)
-      : { intensity: mood === "night" ? 0.96 : mood === "dusk" ? 0.56 : 0.14, coneX: 18, coneY: 62 };
-    roomStage.style.setProperty("--lamp-intensity", String(light.intensity));
-    roomStage.style.setProperty("--lamp-x", light.coneX.toFixed(2) + "%");
-    roomStage.style.setProperty("--lamp-y", light.coneY.toFixed(2) + "%");
   }
 
   function syncThemeUI() {
@@ -112,15 +92,12 @@
     $$("[data-theme-toggle]").forEach(function (btn) {
       btn.setAttribute("aria-pressed", String(mood !== "day"));
     });
-    if (propLampState) propLampState.textContent = mood;
     if (dockMoodBtn) {
       dockMoodBtn.textContent = mood;
       dockMoodBtn.setAttribute("aria-label", "Lighting mood: " + mood + ". Click to cycle.");
     }
-    if (lightsQuip) lightsQuip.textContent = MOOD_QUIPS[mood] || MOOD_QUIPS.day;
     if (window.__inkControl && window.__inkControl.setMood) window.__inkControl.setMood(mood);
     else if (window.__inkControl && window.__inkControl.setTheme) window.__inkControl.setTheme(isNight);
-    applyLampVars(0, 0);
   }
 
   function setMood(mood) {
@@ -130,6 +107,7 @@
     void root.offsetWidth;
     try { localStorage.setItem("theme", mood); } catch (e) {}
     syncThemeUI();
+    document.dispatchEvent(new CustomEvent("themechange", { detail: { mood: mood } }));
     requestAnimationFrame(function () {
       root.classList.remove("theme-switching");
     });
@@ -147,7 +125,7 @@
     btn.addEventListener("click", cycleMoodAction);
   });
 
-  /* ---------- Projects Dropdown Menu (Live Websites First) ---------- */
+  /* ---------- Top Bar Projects Dropdown Menu ---------- */
   var projectsBtn = $("#projects-btn");
   var projectsMenu = $("#projects-menu");
   function setProjectsOpen(open) {
@@ -240,7 +218,145 @@
     });
   });
 
-  /* ---------- Notes Tag & Search Filter (/notes + Notes Drawer) ---------- */
+  /* ---------- Architecture Dossier Modal (Homepage) ---------- */
+  var dossierModal = $("#dossier-modal");
+  var dossierPanes = $$("[data-dossier-pane]");
+  var dossierCounter = $("#dossier-counter");
+  var dossierPrev = $("#dossier-prev");
+  var dossierNext = $("#dossier-next");
+  var dossierClose = $("#dossier-close");
+  var dossierIdx = 0;
+
+  function showDossierByIndex(idx) {
+    if (!dossierModal || !dossierPanes.length) return;
+    var total = dossierPanes.length;
+    dossierIdx = window.StudioMath && window.StudioMath.cycleIndex
+      ? window.StudioMath.cycleIndex(idx, 0, total)
+      : ((idx % total) + total) % total;
+    dossierPanes.forEach(function (pane, i) {
+      pane.hidden = i !== dossierIdx;
+    });
+    if (dossierCounter) {
+      dossierCounter.textContent = dossierPanes[dossierIdx].dataset.dossierCounter ||
+        (String(dossierIdx + 1).padStart(2, "0") + " / " + String(total).padStart(2, "0"));
+    }
+    var body = $(".dossier-body", dossierModal);
+    if (body) body.scrollTop = 0;
+  }
+
+  function openDossier(slugOrIdx) {
+    if (!dossierModal || !dossierPanes.length) return false;
+    var idx = 0;
+    if (typeof slugOrIdx === "number") {
+      idx = slugOrIdx;
+    } else {
+      var norm = slugOrIdx === "agentp" ? "agent-p" : slugOrIdx;
+      idx = dossierPanes.findIndex(function (p) { return p.dataset.dossierPane === norm; });
+      if (idx < 0) return false;
+    }
+    setProjectsOpen(false);
+    dossierModal.hidden = false;
+    showDossierByIndex(idx);
+    if (dossierClose) dossierClose.focus({ preventScroll: true });
+    return true;
+  }
+
+  function closeDossier() {
+    if (!dossierModal || dossierModal.hidden) return;
+    dossierModal.hidden = true;
+  }
+
+  if (dossierModal) {
+    dossierModal.addEventListener("click", function (e) {
+      if (e.target === dossierModal) closeDossier();
+    });
+    if (dossierClose) dossierClose.addEventListener("click", closeDossier);
+    if (dossierPrev) dossierPrev.addEventListener("click", function () { showDossierByIndex(dossierIdx - 1); });
+    if (dossierNext) dossierNext.addEventListener("click", function () { showDossierByIndex(dossierIdx + 1); });
+  }
+
+  document.addEventListener("click", function (e) {
+    var trigger = e.target.closest && e.target.closest("[data-open-dossier]");
+    if (!trigger) return;
+    openDossier(trigger.dataset.openDossier);
+  });
+
+  var randomDossierBtn = $("#random-dossier-btn");
+  if (randomDossierBtn && dossierPanes.length) {
+    randomDossierBtn.addEventListener("click", function () {
+      var nextIdx = window.StudioMath && window.StudioMath.pickRandomIndex
+        ? window.StudioMath.pickRandomIndex(dossierIdx, dossierPanes.length)
+        : (dossierIdx + 1) % dossierPanes.length;
+      openDossier(nextIdx);
+    });
+  }
+
+  /* ---------- Project Archive Filter Tabs & Hero Focus Jumps ---------- */
+  var archiveListEl = $("#archive-list");
+  var archiveRows = $$(".archive-row");
+  var filterTabs = $$(".filter-bar [data-filter]");
+  var archiveEmpty = $("#archive-empty");
+
+  function syncUrlParam(key, val, defaultVal) {
+    if (!window.history || !window.history.replaceState) return;
+    try {
+      var u = new URL(location.href);
+      if (!val || val === defaultVal) u.searchParams.delete(key);
+      else u.searchParams.set(key, val);
+      history.replaceState(null, "", u.pathname + u.search + u.hash);
+    } catch (e) {}
+  }
+
+  function pulseList(el) {
+    if (!el || still) return;
+    el.classList.remove("is-switching");
+    void el.offsetWidth;
+    el.classList.add("is-switching");
+  }
+
+  function applyProjectFilter(kind, skipUrl) {
+    if (!archiveRows.length) return;
+    var valid = ["all", "live", "systems", "research"].indexOf(kind) >= 0 ? kind : "all";
+    filterTabs.forEach(function (tab) {
+      var on = tab.dataset.filter === valid;
+      tab.classList.toggle("is-active", on);
+      tab.setAttribute("aria-pressed", String(on));
+    });
+    var visible = 0;
+    archiveRows.forEach(function (row) {
+      var show =
+        valid === "all" ||
+        (valid === "live" && row.dataset.live === "1") ||
+        row.dataset.category === valid;
+      row.hidden = !show;
+      if (show) visible++;
+    });
+    if (archiveEmpty) archiveEmpty.hidden = visible > 0;
+    pulseList(archiveListEl);
+    if (!skipUrl) syncUrlParam("filter", valid, "all");
+  }
+
+  filterTabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { applyProjectFilter(tab.dataset.filter); });
+  });
+
+  if (archiveRows.length) {
+    try {
+      var initFilter = new URLSearchParams(location.search).get("filter");
+      if (initFilter && initFilter !== "all") applyProjectFilter(initFilter, true);
+    } catch (e) {}
+  }
+
+  $$("[data-focus-filter]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var kind = btn.dataset.focusFilter;
+      applyProjectFilter(kind);
+      var target = $("#archive");
+      if (target) target.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "start" });
+    });
+  });
+
+  /* ---------- Notes Tag & Search Filter (Homepage + /notes) ---------- */
   var notesListEl = $("#notes-list");
   var noteTagBtns = [];
   var selectNoteTagByIndex = null;
@@ -284,13 +400,180 @@
     if (noteFilterIn) noteFilterIn.addEventListener("input", filterNotesList);
   }
 
+  /* ---------- Full-Year GitHub Commit Art Calendar (Sunday-Aligned 53 Weeks) ---------- */
+  var ghGrid = $("#gh-grid");
+  var ghMonths = $("#gh-months");
+  var ghTotal = $("#gh-total");
+  var ghCaption = $("#gh-art-caption");
+  var ghSheet = $("#commit-art");
+  var ghFrame = $("#gh-calendar-frame");
+  var ghContrastBtn = $("#gh-contrast-btn");
+  var ghYearBtns = $$("[data-gh-year]");
+  var activeGhYear = "2026";
+  var baseGhStatText = "github.com/Thundercok";
+
+  function renderGitHubMap(data) {
+    if (!ghGrid || !data || !Array.isArray(data.days) || !data.days.length) {
+      baseGhStatText = "github.com/Thundercok";
+      if (ghTotal) ghTotal.textContent = baseGhStatText;
+      return;
+    }
+    var cal = window.StudioMath && window.StudioMath.buildContributionCalendar
+      ? window.StudioMath.buildContributionCalendar(data.days)
+      : {
+          cells: data.days.map(function (d) { return { empty: false, date: d.date, level: d.level }; }),
+          weeks: Math.ceil(data.days.length / 7),
+          months: [],
+          activeDays: data.days.length,
+          peakDays: 0,
+        };
+
+    ghGrid.style.setProperty("--gh-weeks", String(cal.weeks));
+    var frag = document.createDocumentFragment();
+    cal.cells.forEach(function (c) {
+      var cell = document.createElement("span");
+      if (c.empty) {
+        cell.className = "gh-day is-empty";
+        cell.setAttribute("aria-hidden", "true");
+      } else {
+        cell.className = "gh-day l" + c.level;
+        cell.dataset.date = c.date;
+        cell.dataset.level = String(c.level);
+        cell.title = c.date;
+      }
+      frag.appendChild(cell);
+    });
+    ghGrid.innerHTML = "";
+    ghGrid.appendChild(frag);
+
+    if (ghMonths) {
+      ghMonths.style.setProperty("--gh-weeks", String(cal.weeks));
+      ghMonths.innerHTML = "";
+      cal.months.forEach(function (m) {
+        var sp = document.createElement("span");
+        sp.className = "gh-month-lbl";
+        sp.style.gridColumn = String(m.col + 1);
+        sp.textContent = m.label;
+        ghMonths.appendChild(sp);
+      });
+    }
+
+    var yr = data.year || activeGhYear;
+    if (ghCaption) {
+      ghCaption.textContent =
+        yr === "rolling"
+          ? "last 12 months · " + cal.weeks + " weeks · sunday-aligned"
+          : yr + " yearly commit art · " + cal.weeks + " weeks · sunday-aligned";
+    }
+    if (typeof data.total === "number") {
+      baseGhStatText =
+        data.total.toLocaleString("en-US") +
+        (yr === "rolling" ? " contributions in the last year" : " contributions in " + yr) +
+        " · " + cal.weeks + " weeks";
+    } else {
+      baseGhStatText = "github.com/Thundercok · " + yr;
+    }
+    if (ghTotal) ghTotal.textContent = baseGhStatText;
+  }
+
+  function loadGitHubYear(year, skipUrl) {
+    var yr = ["2026", "2025", "rolling"].indexOf(year) >= 0 ? year : "2026";
+    activeGhYear = yr;
+    ghYearBtns.forEach(function (btn) {
+      var on = btn.dataset.ghYear === activeGhYear;
+      btn.classList.toggle("is-active", on);
+      btn.setAttribute("aria-pressed", String(on));
+    });
+    if (!skipUrl) syncUrlParam("year", activeGhYear, "2026");
+    if (ghTotal) {
+      ghTotal.textContent = "loading " + (activeGhYear === "rolling" ? "last 12m" : activeGhYear) + " commit art…";
+    }
+    var cacheKey = "gh-contrib-v2-" + activeGhYear;
+    try {
+      var cached = JSON.parse(localStorage.getItem(cacheKey) || "null");
+      if (cached && Date.now() - cached.t < 18e5 && cached.d && cached.d.days && cached.d.days.length) {
+        renderGitHubMap(cached.d);
+        pulseList(ghGrid);
+        return;
+      }
+    } catch (e) {}
+    fetch("/api/github-activity?year=" + encodeURIComponent(activeGhYear))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (d && d.days && d.days.length) {
+          try { localStorage.setItem(cacheKey, JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
+        }
+        if (activeGhYear === yr) {
+          renderGitHubMap(d);
+          pulseList(ghGrid);
+        }
+      })
+      .catch(function () {
+        if (activeGhYear === yr) renderGitHubMap(null);
+      });
+  }
+
+  if (ghGrid) {
+    ghGrid.addEventListener("pointerover", function (e) {
+      var cell = e.target.closest && e.target.closest(".gh-day:not(.is-empty)");
+      if (!cell || !ghTotal) return;
+      var lvl = Number(cell.dataset.level || 0);
+      var lbl = ["quiet (L0)", "base canvas (L1)", "mid stroke (L2)", "ink stroke (L3)", "peak pixel (L4)"][lvl] || "activity";
+      ghTotal.textContent = cell.dataset.date + " · " + lbl;
+    });
+    ghGrid.addEventListener("pointerleave", function () {
+      if (ghTotal) ghTotal.textContent = baseGhStatText;
+    });
+    ghYearBtns.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        loadGitHubYear(btn.dataset.ghYear);
+      });
+    });
+    if (ghContrastBtn && (ghSheet || ghFrame)) {
+      ghContrastBtn.addEventListener("click", function () {
+        var target = ghSheet || ghFrame;
+        var on = target.classList.toggle("is-art-contrast");
+        ghContrastBtn.classList.toggle("is-active", on);
+        ghContrastBtn.setAttribute("aria-pressed", String(on));
+      });
+    }
+    var initGhYear = "2026";
+    try {
+      var qYear = new URLSearchParams(location.search).get("year");
+      if (qYear && ["2026", "2025", "rolling"].indexOf(qYear) >= 0) initGhYear = qYear;
+    } catch (e) {}
+    loadGitHubYear(initGhYear, true);
+  }
+
+  /* ---------- Keyboard Shortcuts Guide Modal ---------- */
+  var shortcutsModal = $("#shortcuts-modal");
+  var shortcutsClose = $("#shortcuts-close");
+  var openShortcutsBtn = $("#open-shortcuts");
+
+  function openShortcuts() {
+    if (!shortcutsModal) return;
+    setProjectsOpen(false);
+    closeDossier();
+    closePalette();
+    shortcutsModal.hidden = false;
+    if (shortcutsClose) shortcutsClose.focus({ preventScroll: true });
+  }
+  function closeShortcuts() {
+    if (!shortcutsModal || shortcutsModal.hidden) return;
+    shortcutsModal.hidden = true;
+  }
+  if (openShortcutsBtn) openShortcutsBtn.addEventListener("click", openShortcuts);
+  if (shortcutsClose) shortcutsClose.addEventListener("click", closeShortcuts);
+  if (shortcutsModal) {
+    shortcutsModal.addEventListener("click", function (e) {
+      if (e.target === shortcutsModal) closeShortcuts();
+    });
+  }
+
   /* ---------- Global / and Cmd+K Local Int8 Semantic Search Palette ---------- */
   var palEl = $("#palette"), palIn = $("#palette-in"), palList = $("#palette-list");
   var palClose = $("#palette-close"), palStat = $("#palette-lm-stat");
   var siteIndex = null, siteIndexPromise = null, palMatches = [], palIdx = 0;
-  var homeProjectRunner = null;
-  var homeNoteRunner = null;
-  var homeDrawerOpener = null;
 
   function ensureSiteIndex() {
     if (siteIndex) return Promise.resolve(siteIndex);
@@ -322,15 +605,7 @@
 
   function runPaletteItem(it) {
     closePalette();
-    if (homeProjectRunner && it.slug) {
-      if (homeProjectRunner(it.slug)) return;
-    }
-    if (homeNoteRunner && it.kind === "note" && it.id && it.id.indexOf("note:") === 0) {
-      homeNoteRunner(it.id.slice(5));
-      return;
-    }
-    if (homeDrawerOpener && it.id === "page:notes") { homeDrawerOpener("notes"); return; }
-    if (homeDrawerOpener && it.id === "page:about") { homeDrawerOpener("about"); return; }
+    if (dossierModal && it.slug && openDossier(it.slug)) return;
     location.href = it.href || "/";
   }
 
@@ -377,6 +652,7 @@
   function openPalette() {
     if (!palEl) return;
     setProjectsOpen(false);
+    closeDossier();
     palEl.hidden = false;
     palIn.value = "";
     palIdx = 0;
@@ -406,7 +682,7 @@
     });
   }
 
-  /* ---------- Global Keyboard Shortcuts (All Pages) ---------- */
+  /* ---------- Global Keyboard Shortcuts ---------- */
   addEventListener("keydown", function (e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
@@ -415,10 +691,30 @@
     }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (palEl && !palEl.hidden) return;
+
+    if (e.key === "Escape") {
+      if (shortcutsModal && !shortcutsModal.hidden) {
+        e.preventDefault();
+        closeShortcuts();
+        return;
+      }
+      if (dossierModal && !dossierModal.hidden) {
+        e.preventDefault();
+        closeDossier();
+        return;
+      }
+      return;
+    }
+
     var t = e.target;
     var inField = t && t.closest && t.closest("input,textarea,select,[contenteditable='true']");
     if (inField) return;
 
+    if (e.key === "?") {
+      e.preventDefault();
+      shortcutsModal && !shortcutsModal.hidden ? closeShortcuts() : openShortcuts();
+      return;
+    }
     if (e.key === "/") {
       e.preventDefault();
       openPalette();
@@ -429,8 +725,19 @@
       return;
     }
 
+    if (dossierModal && !dossierModal.hidden) {
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        showDossierByIndex(dossierIdx - 1);
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        showDossierByIndex(dossierIdx + 1);
+      }
+      return;
+    }
+
     /* Secondary page arrow shortcuts (/notes/:slug prev/next + /notes topic filter cycle) */
-    if (!roomStage) {
+    if (!document.body.classList.contains("home-page")) {
       if (e.key === "ArrowLeft") {
         var prevLink = $("[data-nav-prev]");
         if (prevLink && prevLink.href) {
@@ -459,474 +766,13 @@
     }
   });
 
-  /* ---------- HOME DESK & EDITORIAL OS SYSTEMS (Only on /) ---------- */
-  if (!roomStage) return;
-
-  /* 1. Mutually-Exclusive Slide-Over Editorial Drawers */
-  var drawerBackdrop = $("#drawer-backdrop");
-  var drawers = $$("[data-drawer]");
-  var activeDrawer = null;
-
-  function setActiveDrawer(next) {
-    activeDrawer = next || null;
-    setProjectsOpen(false);
-    drawers.forEach(function (el) {
-      el.hidden = el.dataset.drawer !== activeDrawer;
-    });
-    if (drawerBackdrop) drawerBackdrop.hidden = !activeDrawer;
-    if (activeDrawer) {
-      var targetDrawer = $('[data-drawer="' + activeDrawer + '"]');
-      var closeBtn = targetDrawer && $("[data-close-drawer]", targetDrawer);
-      if (closeBtn) closeBtn.focus({ preventScroll: true });
-    }
-    scheduleParallax();
-  }
-
-  function openDrawer(name) {
-    if (!name) return;
-    setActiveDrawer(name);
-  }
-  function closeDrawer() {
-    if (!activeDrawer) return;
-    setActiveDrawer(null);
-  }
-  homeDrawerOpener = openDrawer;
-
-  if (drawerBackdrop) drawerBackdrop.addEventListener("click", closeDrawer);
-  $$("[data-close-drawer]").forEach(function (btn) {
-    btn.addEventListener("click", closeDrawer);
-  });
-  document.addEventListener("click", function (e) {
-    var trigger = e.target.closest && e.target.closest("[data-open-drawer]");
-    if (!trigger) return;
-    if (trigger.tagName === "A" && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
-    e.preventDefault();
-    var target = trigger.dataset.openDrawer;
-    if (target === "notes") showNotesIndex();
-    openDrawer(target);
-  });
-
-  /* 2. Inline Notes.txt Markdown Reader inside Notes Drawer */
-  var drawerNotesIndex = $("#drawer-notes-index");
-  var drawerNoteReader = $("#drawer-note-reader");
-  var readerTitle = $("#reader-title");
-  var readerMeta = $("#reader-meta");
-  var readerProjectSlot = $("#reader-project-slot");
-  var readerProse = $("#reader-prose");
-  var readerFullLink = $("#reader-full-link");
-  var readerBackBtn = $("#reader-back-btn");
-
-  function showNotesIndex() {
-    if (drawerNotesIndex) drawerNotesIndex.hidden = false;
-    if (drawerNoteReader) drawerNoteReader.hidden = true;
-  }
-  if (readerBackBtn) readerBackBtn.addEventListener("click", showNotesIndex);
-
-  function openNoteInDrawer(slug) {
-    if (!slug || !drawerNoteReader) return;
-    openDrawer("notes");
-    if (drawerNotesIndex) drawerNotesIndex.hidden = true;
-    drawerNoteReader.hidden = false;
-    if (readerTitle) readerTitle.textContent = "loading note…";
-    if (readerMeta) readerMeta.textContent = "";
-    if (readerProjectSlot) readerProjectSlot.innerHTML = "";
-    if (readerProse) readerProse.innerHTML = '<p class="loading">fetching markdown note…</p>';
-    if (readerFullLink) readerFullLink.href = "/notes/" + encodeURIComponent(slug);
-
-    fetch("/api/notes/" + encodeURIComponent(slug))
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (n) {
-        if (!n) {
-          if (readerTitle) readerTitle.textContent = "note not found";
-          if (readerProse) readerProse.innerHTML = "<p>Could not load that entry.</p>";
-          return;
-        }
-        if (readerTitle) readerTitle.textContent = n.title;
-        var tagStr = n.tags && n.tags.length ? " · " + n.tags.join(" · ") : "";
-        if (readerMeta) readerMeta.textContent = n.dateFull + " · " + n.readMin + " min read" + tagStr;
-        if (readerProjectSlot) {
-          if (n.project && n.project.url) {
-            readerProjectSlot.innerHTML =
-              '<div class="note-demo-bar"><span>companion project · ' +
-              escHtml(n.project.title.toLowerCase()) +
-              '</span><a class="btn-primary has-quip" href="' +
-              escHtml(n.project.url) +
-              '" target="_blank" rel="noopener" data-quip="' +
-              escHtml(n.project.quip || "") +
-              '">' +
-              escHtml(n.project.label) +
-              "</a></div>";
-          } else {
-            readerProjectSlot.innerHTML = "";
-          }
-        }
-        if (readerProse) {
-          readerProse.innerHTML = n.html;
-          enhanceCodeBlocks(drawerNoteReader);
-        }
-        var body = $("#drawer-notes .drawer-body");
-        if (body) body.scrollTop = 0;
-      })
-      .catch(function () {
-        if (readerProse) readerProse.innerHTML = "<p>Could not load note right now.</p>";
-      });
-  }
-  homeNoteRunner = openNoteInDrawer;
-
-  document.addEventListener("click", function (e) {
-    var lnk = e.target.closest && e.target.closest("[data-read-note]");
-    if (!lnk) return;
-    if (lnk.tagName === "A" && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) return;
-    e.preventDefault();
-    openNoteInDrawer(lnk.dataset.readNote);
-  });
-
-  /* 3. Classic-OS 9-Project Monitor Carousel (Pips + Prev/Next Arrows + Keyboard) */
-  var monPips = $$("[data-monitor-tab]");
-  var monSlides = $$("[data-monitor-slide]");
-  var monIndexEl = $("#mon-index");
-  var monPrev = $("#mon-prev");
-  var monNext = $("#mon-next");
-  var monScreen = $("#desk-monitor-screen");
-  var monActiveIdx = 0;
-
-  function setMonitorIndex(nextIdx, animate) {
-    var total = monSlides.length;
-    if (!total) return;
-    monActiveIdx = window.StudioMath && window.StudioMath.cycleIndex
-      ? window.StudioMath.cycleIndex(nextIdx, 0, total)
-      : ((nextIdx % total) + total) % total;
-    var activeSlug = monSlides[monActiveIdx].dataset.monitorSlide;
-    monPips.forEach(function (pip) {
-      var on = pip.dataset.monitorTab === activeSlug;
-      pip.classList.toggle("is-active", on);
-      pip.setAttribute("aria-pressed", String(on));
-    });
-    monSlides.forEach(function (slide, idx) {
-      var on = idx === monActiveIdx;
-      slide.hidden = !on;
-      slide.classList.toggle("is-active", on);
-    });
-    if (monIndexEl) {
-      monIndexEl.textContent =
-        String(monActiveIdx + 1).padStart(2, "0") + " / " + String(total).padStart(2, "0");
-    }
-    if (animate && monScreen && !still) {
-      monScreen.classList.remove("is-flipping");
-      void monScreen.offsetWidth;
-      monScreen.classList.add("is-flipping");
-    }
-  }
-
-  function stepMonitor(delta) {
-    var next = window.StudioMath && window.StudioMath.cycleIndex
-      ? window.StudioMath.cycleIndex(monActiveIdx, delta, monSlides.length)
-      : (monActiveIdx + delta + monSlides.length) % monSlides.length;
-    setMonitorIndex(next, true);
-  }
-
-  monPips.forEach(function (pip, idx) {
-    pip.addEventListener("click", function () { setMonitorIndex(idx, true); });
-  });
-  if (monPrev) monPrev.addEventListener("click", function () { stepMonitor(-1); });
-  if (monNext) monNext.addEventListener("click", function () { stepMonitor(1); });
-
-  /* Focus strip quick jumps directly on the monitor */
-  $$("[data-monitor-jump]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var slug = btn.dataset.monitorJump;
-      var idx = monSlides.findIndex(function (s) { return s.dataset.monitorSlide === slug; });
-      if (idx >= 0) setMonitorIndex(idx, true);
-    });
-  });
-
-  /* 4. Surprise Dice Classic Mac Icon (Tumble + Random Project Jump + Direct Launch Bubble) */
-  var diceBtn = $("#surprise-dice");
-  var diceSlot = $("#dice-slot");
-  var diceQuipText = $("#dice-quip-text");
-  var diceQuipLink = $("#dice-quip-link");
-  var diceFace = 5;
-  var dicePinTimer = null;
-  var diceRollTimer = null;
-  var DICE_INTROS = [
-    "fate rolled",
-    "no refunds:",
-    "dice picked",
-    "try this one:",
-    "random drop:",
-    "certified side quest:",
-  ];
-
-  function rollSurpriseDice() {
-    if (!diceBtn || !monSlides.length) return;
-    var nextIdx = window.StudioMath && window.StudioMath.pickRandomIndex
-      ? window.StudioMath.pickRandomIndex(monActiveIdx, monSlides.length)
-      : (monActiveIdx + 1) % monSlides.length;
-
-    /* Pick a new die face 1..6 */
-    var nextFace = 1 + ((diceFace + Math.floor(Math.random() * 5)) % 6);
-    diceFace = nextFace;
-    diceBtn.dataset.face = String(diceFace);
-
-    if (!still) {
-      diceBtn.classList.remove("is-rolling");
-      void diceBtn.offsetWidth;
-      diceBtn.classList.add("is-rolling");
-      clearTimeout(diceRollTimer);
-      diceRollTimer = setTimeout(function () { diceBtn.classList.remove("is-rolling"); }, 380);
-    }
-
-    setMonitorIndex(nextIdx, true);
-
-    var slide = monSlides[nextIdx];
-    if (slide && diceQuipText && diceQuipLink) {
-      var rawTitle = (slide.dataset.title || "").toLowerCase();
-      var shortTitle = rawTitle.length > 26 && rawTitle.indexOf(" — ") > 0
-        ? rawTitle.split(" — ")[0]
-        : rawTitle;
-      var url = slide.dataset.url || "#";
-      var intro = DICE_INTROS[(diceFace - 1) % DICE_INTROS.length];
-      diceQuipText.textContent = intro + " " + shortTitle;
-      diceQuipLink.href = url;
-      diceQuipLink.hidden = false;
-      if (diceSlot) {
-        diceSlot.classList.add("is-pinned");
-        clearTimeout(dicePinTimer);
-        dicePinTimer = setTimeout(function () {
-          diceSlot.classList.remove("is-pinned");
-        }, 6500);
-      }
-    }
-  }
-  if (diceBtn) diceBtn.addEventListener("click", rollSurpriseDice);
-
-  /* 5. Projects Drawer Filters & Deep Jump */
-  var cards = $$(".proj-card");
-  var filterTabs = $$(".filter-bar [data-filter]");
-  var liveLabel = $('[data-group-label="live"]');
-  var otherLabel = $('[data-group-label="other"]');
-
-  function applyFilter(kind) {
-    filterTabs.forEach(function (tab) {
-      var on = tab.dataset.filter === kind;
-      tab.classList.toggle("is-active", on);
-      tab.setAttribute("aria-pressed", String(on));
-    });
-    var liveVis = 0, otherVis = 0;
-    cards.forEach(function (c) {
-      var show =
-        kind === "all" ||
-        (kind === "live" && c.dataset.live === "1") ||
-        c.dataset.category === kind;
-      c.hidden = !show;
-      if (show) {
-        if (c.dataset.live === "1") liveVis++;
-        else otherVis++;
-      }
-    });
-    if (liveLabel) liveLabel.hidden = liveVis === 0;
-    if (otherLabel) otherLabel.hidden = otherVis === 0;
-  }
-  filterTabs.forEach(function (tab) {
-    tab.addEventListener("click", function () { applyFilter(tab.dataset.filter); });
-  });
-
-  function jumpToProject(slug) {
-    var norm = slug === "agentp" ? "agent-p" : slug;
-    var slideIdx = monSlides.findIndex(function (s) { return s.dataset.monitorSlide === norm; });
-    if (slideIdx >= 0) setMonitorIndex(slideIdx, true);
-    var c = $('.proj-card[data-slug="' + norm + '"]');
-    if (!c) return false;
-    setProjectsOpen(false);
-    openDrawer("projects");
-    if (c.hidden) applyFilter("all");
-    var det = $(".card-more", c);
-    if (det) det.open = true;
-    requestAnimationFrame(function () {
-      c.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
-    });
-    return true;
-  }
-  homeProjectRunner = jumpToProject;
-
-  /* 6. Live Editorial GitHub Contribution Heatmap */
-  var ghGrid = $("#gh-grid"), ghTotal = $("#gh-total");
-  var lastGhData = null;
-  var baseGhStatText = "github.com/Thundercok";
-
-  function renderGitHubMap(data) {
-    lastGhData = data;
-    if (!ghGrid || !data || !Array.isArray(data.days) || !data.days.length) {
-      baseGhStatText = "github.com/Thundercok";
-      if (ghTotal) ghTotal.textContent = baseGhStatText;
-      return;
-    }
-    var maxDays = window.innerWidth <= 560 ? 182 : 252;
-    var days = data.days.slice(-maxDays);
-    var frag = document.createDocumentFragment();
-    days.forEach(function (d) {
-      var cell = document.createElement("span");
-      cell.className = "gh-day l" + d.level;
-      cell.dataset.date = d.date;
-      cell.dataset.level = String(d.level);
-      cell.title = d.date;
-      frag.appendChild(cell);
-    });
-    ghGrid.innerHTML = "";
-    ghGrid.appendChild(frag);
-    if (typeof data.total === "number") {
-      baseGhStatText =
-        data.total.toLocaleString("en-US") +
-        (data.source === "github-contributions" ? " · last year" : " recent events");
-    }
-    if (ghTotal) ghTotal.textContent = baseGhStatText;
-  }
-
-  if (ghGrid) {
-    ghGrid.addEventListener("pointerover", function (e) {
-      var cell = e.target.closest && e.target.closest(".gh-day");
-      if (!cell || !ghTotal) return;
-      var lvl = Number(cell.dataset.level || 0);
-      var lbl = ["quiet", "light", "steady", "active", "heavy"][lvl] || "activity";
-      ghTotal.textContent = cell.dataset.date + " · " + lbl;
-    });
-    ghGrid.addEventListener("pointerleave", function () {
-      if (ghTotal) ghTotal.textContent = baseGhStatText;
-    });
-    var loadedFromCache = false;
-    try {
-      var cached = JSON.parse(localStorage.getItem("gh-contrib-v1") || "null");
-      if (cached && Date.now() - cached.t < 18e5 && cached.d && cached.d.days && cached.d.days.length) {
-        renderGitHubMap(cached.d);
-        loadedFromCache = true;
-      }
-    } catch (e) {}
-    if (!loadedFromCache) {
-      fetch("/api/github-activity")
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (d) {
-          if (d && d.days && d.days.length) {
-            try { localStorage.setItem("gh-contrib-v1", JSON.stringify({ t: Date.now(), d: d })); } catch (e) {}
-          }
-          renderGitHubMap(d);
-        })
-        .catch(function () { renderGitHubMap(null); });
-    }
-    var lastNarrow = window.innerWidth <= 560;
-    window.addEventListener("resize", function () {
-      var nowNarrow = window.innerWidth <= 560;
-      if (nowNarrow !== lastNarrow && lastGhData) {
-        lastNarrow = nowNarrow;
-        renderGitHubMap(lastGhData);
-      }
-    });
-  }
-
-  /* 7. Multi-Plane CSS 3D Room Parallax Engine (Compositor-Only, Self-Settling) */
-  var pointerNx = 0, pointerNy = 0;
-  var pState = window.StudioMath && window.StudioMath.computeRoomParallax
-    ? window.StudioMath.computeRoomParallax(0, 0, { viewportW: window.innerWidth })
-    : { px: 0, py: 0, rx: 0, ry: 0, wallX: 0, wallY: 0, pinnedX: 0, pinnedY: 0, deskX: 0, deskY: 0, propsX: 0, propsY: 0 };
-  var pRaf = 0, pLastT = 0;
-
-  function applyParallaxVars() {
-    roomStage.style.setProperty("--wall-x", pState.wallX.toFixed(2) + "px");
-    roomStage.style.setProperty("--wall-y", pState.wallY.toFixed(2) + "px");
-    roomStage.style.setProperty("--pinned-x", pState.pinnedX.toFixed(2) + "px");
-    roomStage.style.setProperty("--pinned-y", pState.pinnedY.toFixed(2) + "px");
-    roomStage.style.setProperty("--desk-x", pState.deskX.toFixed(2) + "px");
-    roomStage.style.setProperty("--desk-y", pState.deskY.toFixed(2) + "px");
-    roomStage.style.setProperty("--props-x", pState.propsX.toFixed(2) + "px");
-    roomStage.style.setProperty("--props-y", pState.propsY.toFixed(2) + "px");
-    roomStage.style.setProperty("--room-rx", pState.rx.toFixed(3) + "deg");
-    roomStage.style.setProperty("--room-ry", pState.ry.toFixed(3) + "deg");
-    applyLampVars(pState.px, pState.py);
-  }
-
-  function stepParallax(now) {
-    pRaf = 0;
-    var dt = pLastT ? Math.min(0.05, (now - pLastT) / 1000) : 1 / 60;
-    pLastT = now;
-    var overlayOpen = !!activeDrawer || (palEl && !palEl.hidden);
-    var target = window.StudioMath && window.StudioMath.computeRoomParallax
-      ? window.StudioMath.computeRoomParallax(pointerNx, pointerNy, {
-          viewportW: window.innerWidth,
-          reducedMotion: still,
-          overlayOpen: overlayOpen,
-        })
-      : pState;
-    var moving = window.StudioMath && window.StudioMath.dampRoomParallax
-      ? window.StudioMath.dampRoomParallax(pState, target, dt, still)
-      : false;
-    applyParallaxVars();
-    if (moving) {
-      pRaf = requestAnimationFrame(stepParallax);
-    } else {
-      pLastT = 0;
-    }
-  }
-
-  function scheduleParallax() {
-    if (!pRaf) {
-      pLastT = 0;
-      pRaf = requestAnimationFrame(stepParallax);
-    }
-  }
-
-  window.addEventListener("pointermove", function (e) {
-    if (e.pointerType === "touch" || window.innerWidth <= 1040) return;
-    var vw = window.innerWidth || 1440;
-    var vh = window.innerHeight || 900;
-    pointerNx = (e.clientX / vw) * 2 - 1;
-    pointerNy = (e.clientY / vh) * 2 - 1;
-    scheduleParallax();
-  }, { passive: true });
-
-  window.addEventListener("resize", function () {
-    pointerNx = 0;
-    pointerNy = 0;
-    scheduleParallax();
-  });
-
-  document.addEventListener("pointerleave", function () {
-    pointerNx = 0;
-    pointerNy = 0;
-    scheduleParallax();
-  });
-
-  /* 8. Home Keyboard Shortcuts (Escape, Left/Right Monitor Arrows, 'r' Surprise Dice) */
-  addEventListener("keydown", function (e) {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (palEl && !palEl.hidden) return;
-    var t = e.target;
-    var inField = t && t.closest && t.closest("input,textarea,select,[contenteditable='true']");
-    if (e.key === "Escape") {
-      if (activeDrawer) { closeDrawer(); return; }
-      if (diceSlot) diceSlot.classList.remove("is-pinned");
-      return;
-    }
-    if (inField || activeDrawer) return;
-    if (e.key === "ArrowLeft") {
-      e.preventDefault();
-      stepMonitor(-1);
-    } else if (e.key === "ArrowRight") {
-      e.preventDefault();
-      stepMonitor(1);
-    } else if (e.key === "r" || e.key === "R") {
-      e.preventDefault();
-      rollSurpriseDice();
-    }
-  });
-
+  /* Deep link support: /#agent-p opens its dossier cleanly */
   function applyHash() {
+    if (!dossierModal) return;
     var raw = (location.hash || "").replace(/^#/, "");
-    if (!raw) return;
-    if (raw === "projects") { openDrawer("projects"); return; }
-    if (raw === "notes" || raw === "notes-recent") { showNotesIndex(); openDrawer("notes"); return; }
-    if (raw === "about") { openDrawer("about"); return; }
+    if (!raw || raw === "archive" || raw === "live-work" || raw === "notes" || raw === "about-band" || raw === "labs" || raw === "commit-art") return;
     var slug = raw.split(":")[0];
-    if (slug === "agentp") slug = "agent-p";
-    jumpToProject(slug);
+    openDossier(slug);
   }
   applyHash();
   addEventListener("hashchange", applyHash);

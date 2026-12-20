@@ -5,18 +5,11 @@ const zlib = require("zlib");
 const { marked } = require("marked");
 const { PROJECTS } = require("./data/projects");
 const { renderSchematic } = require("./lib/schematics");
-const {
-  renderMacLightsIcon,
-  renderMacDiceIcon,
-  renderMacFolderIcon,
-  renderMacNoteIcon,
-  renderMonitorStandSvg,
-} = require("./lib/room-hardware");
 
 const app = express();
 const PORT = 3000;
 const HOST = "0.0.0.0";
-const ASSET_V = "29";
+const ASSET_V = "32";
 const SITE_URL = process.env.APP_URL || "https://thundercok.github.io";
 
 const rootDir = __dirname;
@@ -166,7 +159,7 @@ function findCompanionProject(note) {
   return PROJECTS.find((p) => p.noteSlug === note.slug) || null;
 }
 
-/* ---------- real GitHub contribution parser + 30-min cache ---------- */
+/* ---------- real GitHub contribution parser + per-year 30-min cache ---------- */
 function parseGitHubContributions(html) {
   const days = [];
   const tdRe = /<td\b[^>]*>/gi;
@@ -180,68 +173,84 @@ function parseGitHubContributions(html) {
     }
   }
   days.sort((a, b) => a.date.localeCompare(b.date));
-  const totalM = html.match(/([\d,]+)\s+contributions?\s+in\s+the\s+last\s+year/i);
+  const totalM = html.match(/([\d,]+)\s+contributions?\s+in\s+(?:the\s+last\s+year|\d{4})/i);
   const total = totalM ? Number(totalM[1].replace(/,/g, "")) : null;
   return { total, days };
 }
 
-let ghCache = { t: 0, data: null };
-async function fetchGitHubActivity() {
-  if (ghCache.data && Date.now() - ghCache.t < 30 * 60 * 1000) return ghCache.data;
+const ghCacheByYear = {};
+async function fetchGitHubActivity(yearParam) {
+  const raw = String(yearParam || "2026").trim().toLowerCase();
+  const isCalendarYear = /^(202[2-9])$/.test(raw);
+  const key = isCalendarYear ? raw : "rolling";
+  const cached = ghCacheByYear[key];
+  if (cached && Date.now() - cached.t < 30 * 60 * 1000) return cached.data;
+
+  const url = isCalendarYear
+    ? `https://github.com/users/Thundercok/contributions?from=${key}-01-01&to=${key}-12-31`
+    : "https://github.com/users/Thundercok/contributions";
+
   try {
-    const resp = await fetch("https://github.com/users/Thundercok/contributions", {
-      headers: { "User-Agent": "huy-huynh-portfolio/3.1", Accept: "text/html" },
-      signal: AbortSignal.timeout(5000),
+    const resp = await fetch(url, {
+      headers: { "User-Agent": "huy-huynh-portfolio/4.1", Accept: "text/html" },
+      signal: AbortSignal.timeout(6000),
     });
     if (resp.ok) {
       const html = await resp.text();
       const parsed = parseGitHubContributions(html);
       if (parsed.days.length >= 28) {
-        ghCache = {
-          t: Date.now(),
-          data: { username: "Thundercok", total: parsed.total, days: parsed.days, source: "github-contributions" },
+        const data = {
+          username: "Thundercok",
+          year: key,
+          total: parsed.total,
+          days: parsed.days,
+          source: "github-contributions",
         };
-        return ghCache.data;
+        ghCacheByYear[key] = { t: Date.now(), data };
+        return data;
       }
     }
   } catch (e) {}
 
-  try {
-    const evResp = await fetch("https://api.github.com/users/Thundercok/events/public?per_page=100", {
-      headers: { "User-Agent": "huy-huynh-portfolio/3.1", Accept: "application/vnd.github+json" },
-      signal: AbortSignal.timeout(5000),
-    });
-    if (evResp.ok) {
-      const events = await evResp.json();
-      const counts = {};
-      let total = 0;
-      if (Array.isArray(events)) {
-        events.forEach((ev) => {
-          const d = String(ev.created_at || "").slice(0, 10);
-          if (!d) return;
-          const n =
-            ev.type === "PushEvent" && ev.payload && Array.isArray(ev.payload.commits)
-              ? Math.max(1, ev.payload.commits.length)
-              : 1;
-          counts[d] = (counts[d] || 0) + n;
-          total += n;
-        });
+  if (!isCalendarYear) {
+    try {
+      const evResp = await fetch("https://api.github.com/users/Thundercok/events/public?per_page=100", {
+        headers: { "User-Agent": "huy-huynh-portfolio/4.1", Accept: "application/vnd.github+json" },
+        signal: AbortSignal.timeout(5000),
+      });
+      if (evResp.ok) {
+        const events = await evResp.json();
+        const counts = {};
+        let total = 0;
+        if (Array.isArray(events)) {
+          events.forEach((ev) => {
+            const d = String(ev.created_at || "").slice(0, 10);
+            if (!d) return;
+            const n =
+              ev.type === "PushEvent" && ev.payload && Array.isArray(ev.payload.commits)
+                ? Math.max(1, ev.payload.commits.length)
+                : 1;
+            counts[d] = (counts[d] || 0) + n;
+            total += n;
+          });
+        }
+        const days = [];
+        const now = new Date();
+        for (let i = 364; i >= 0; i--) {
+          const dt = new Date(now.getTime() - i * 86400000);
+          const dKey = dt.toISOString().slice(0, 10);
+          const c = counts[dKey] || 0;
+          const level = c === 0 ? 0 : c === 1 ? 1 : c <= 3 ? 2 : c <= 6 ? 3 : 4;
+          days.push({ date: dKey, level });
+        }
+        const data = { username: "Thundercok", year: key, total, days, source: "github-events" };
+        ghCacheByYear[key] = { t: Date.now(), data };
+        return data;
       }
-      const days = [];
-      const now = new Date();
-      for (let i = 181; i >= 0; i--) {
-        const dt = new Date(now.getTime() - i * 86400000);
-        const key = dt.toISOString().slice(0, 10);
-        const c = counts[key] || 0;
-        const level = c === 0 ? 0 : c === 1 ? 1 : c <= 3 ? 2 : c <= 6 ? 3 : 4;
-        days.push({ date: key, level });
-      }
-      ghCache = { t: Date.now(), data: { username: "Thundercok", total, days, source: "github-events" } };
-      return ghCache.data;
-    }
-  } catch (e) {}
+    } catch (e) {}
+  }
 
-  return { username: "Thundercok", total: null, days: [], source: "unavailable" };
+  return { username: "Thundercok", year: key, total: null, days: [], source: "unavailable" };
 }
 
 /* Order live demo websites FIRST, then other projects */
@@ -319,77 +328,18 @@ function renderProjectsMenu() {
     <ul>${otherItems}</ul>
   </div>
   <div class="pm-foot">
-    <a href="/#projects" data-open-drawer="projects" data-close-projects>browse all ${PROJECTS.length} →</a>
+    <a href="/#archive" data-close-projects>browse all ${PROJECTS.length} →</a>
     <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
   </div>
 </div>`;
 }
 
-function renderBotanicals() {
-  return `<div class="botanical-edge botanical-left" aria-hidden="true">
-  <svg viewBox="0 0 180 900" preserveAspectRatio="xMinYMin slice" fill="none">
-    <path d="M26 -10 C 48 110, 18 220, 44 340 C 66 440, 20 560, 46 700 C 62 790, 28 860, 38 920" stroke="var(--vine-stem)" stroke-width="2" stroke-linecap="round"/>
-    <path d="M36 92 C 74 72, 92 94, 54 114 Z" fill="var(--vine-leaf)"/>
-    <path d="M28 175 C 2 162, 6 198, 30 192 Z" fill="var(--vine-leaf)"/>
-    <path d="M40 286 C 84 260, 98 292, 56 306 Z" fill="var(--vine-leaf)"/>
-    <path d="M44 435 C 92 414, 96 446, 54 456 Z" fill="var(--vine-leaf)"/>
-    <path d="M32 586 C 72 564, 88 594, 48 608 Z" fill="var(--vine-leaf)"/>
-    <path d="M42 742 C 88 718, 98 752, 52 764 Z" fill="var(--vine-leaf)"/>
-    <g transform="translate(86 210)">
-      <circle cx="0" cy="-9" r="7" fill="var(--vine-petal)"/>
-      <circle cx="9" cy="-2" r="7" fill="var(--vine-petal)"/>
-      <circle cx="5" cy="8" r="7" fill="var(--vine-petal)"/>
-      <circle cx="-6" cy="8" r="7" fill="var(--vine-petal)"/>
-      <circle cx="-9" cy="-2" r="7" fill="var(--vine-petal)"/>
-      <circle cx="0" cy="0" r="4" fill="var(--vine-blush)"/>
-    </g>
-    <g transform="translate(76 520)">
-      <circle cx="0" cy="-7" r="6" fill="var(--vine-blush)"/>
-      <circle cx="7" cy="0" r="6" fill="var(--vine-blush)"/>
-      <circle cx="0" cy="7" r="6" fill="var(--vine-blush)"/>
-      <circle cx="-7" cy="0" r="6" fill="var(--vine-blush)"/>
-      <circle cx="0" cy="0" r="3.5" fill="var(--vine-petal)"/>
-    </g>
-    <circle cx="106" cy="360" r="5" fill="var(--vine-petal)"/>
-    <circle cx="94" cy="680" r="4.5" fill="var(--vine-blush)"/>
-  </svg>
-</div>
-<div class="botanical-edge botanical-right" aria-hidden="true">
-  <svg viewBox="0 0 180 900" preserveAspectRatio="xMaxYMin slice" fill="none">
-    <path d="M150 -10 C 122 125, 162 245, 134 380 C 110 490, 158 615, 132 745 C 118 820, 148 870, 142 920" stroke="var(--vine-stem)" stroke-width="2" stroke-linecap="round"/>
-    <path d="M138 118 C 96 96, 86 126, 126 138 Z" fill="var(--vine-leaf)"/>
-    <path d="M148 242 C 112 224, 102 252, 138 262 Z" fill="var(--vine-leaf)"/>
-    <path d="M132 396 C 88 378, 84 410, 124 418 Z" fill="var(--vine-leaf)"/>
-    <path d="M142 544 C 100 524, 92 554, 132 566 Z" fill="var(--vine-leaf)"/>
-    <path d="M134 698 C 92 678, 86 710, 126 720 Z" fill="var(--vine-leaf)"/>
-    <g transform="translate(96 312)">
-      <circle cx="0" cy="-8" r="6.5" fill="var(--vine-blush)"/>
-      <circle cx="8" cy="-2" r="6.5" fill="var(--vine-blush)"/>
-      <circle cx="5" cy="7" r="6.5" fill="var(--vine-blush)"/>
-      <circle cx="-5" cy="7" r="6.5" fill="var(--vine-blush)"/>
-      <circle cx="-8" cy="-2" r="6.5" fill="var(--vine-blush)"/>
-      <circle cx="0" cy="0" r="3.8" fill="var(--vine-petal)"/>
-    </g>
-    <g transform="translate(102 628)">
-      <circle cx="0" cy="-8" r="6.5" fill="var(--vine-petal)"/>
-      <circle cx="8" cy="0" r="6.5" fill="var(--vine-petal)"/>
-      <circle cx="0" cy="8" r="6.5" fill="var(--vine-petal)"/>
-      <circle cx="-8" cy="0" r="6.5" fill="var(--vine-petal)"/>
-      <circle cx="0" cy="0" r="3.5" fill="var(--vine-blush)"/>
-    </g>
-    <circle cx="84" cy="186" r="4.5" fill="var(--vine-petal)"/>
-    <circle cx="88" cy="482" r="5" fill="var(--vine-blush)"/>
-  </svg>
-</div>`;
-}
-
+/* Captured 3-zone top bar preserved faithfully */
 function renderCornerBar(active = "") {
-  const isHome = active === "home";
-  const link = (href, label, key, extra = "", drawer = "") =>
-    `<a href="${href}" class="ck${extra ? " " + extra : ""}"${active === key ? ' aria-current="page"' : ""}${isHome && drawer ? ` data-open-drawer="${drawer}"` : ""}>${label}</a>`;
+  const link = (href, label, key) =>
+    `<a href="${href}" class="ck"${active === key ? ' aria-current="page"' : ""}>${label}</a>`;
 
   return `<canvas id="ink-canvas" aria-hidden="true"></canvas>
-${renderBotanicals()}
 <a class="skip-link" href="#content">skip to content</a>
 <header class="corner-wrap">
   <div class="corner">
@@ -399,8 +349,8 @@ ${renderBotanicals()}
         <button type="button" class="ck ck-projects" id="projects-btn" aria-expanded="false" aria-controls="projects-menu">projects<span class="ck-caret" aria-hidden="true">▾</span></button>
         ${renderProjectsMenu()}
       </div>
-      ${link("/notes", "notes", "notes", "", "notes")}
-      ${link("/about", "about", "about", "", "about")}
+      ${link("/notes", "notes", "notes")}
+      ${link("/about", "about", "about")}
       ${link("/cv", "cv", "cv")}
     </nav>
     <div class="corner-tools">
@@ -410,7 +360,7 @@ ${renderBotanicals()}
 </header>`;
 }
 
-/* Global detached Utility Dock — rendered on EVERY page with mood toggle, ink preset, live tabular clock, and / search */
+/* Captured floating Utility Dock preserved faithfully on every page */
 function renderUtilityDock() {
   return `<aside class="utility-dock" aria-label="Status bar and quick shortcuts">
   <button type="button" class="dock-btn dock-mood" id="dock-mood" data-theme-toggle title="Cycle day / dusk / night lighting (shortcut: l)" aria-label="Lighting mood: day">day</button>
@@ -435,6 +385,7 @@ function renderFooter() {
     <a href="/cv">cv</a>
     <a href="/feed.xml">rss</a>
     <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    <button type="button" id="open-shortcuts" aria-label="Keyboard shortcuts guide">keys (?)</button>
     <button type="button" data-email="cathuys69@gmail.com">copy email</button>
   </div>
 </footer>`;
@@ -451,143 +402,174 @@ function renderPaletteHtml() {
     <ul class="palette-list" id="palette-list"></ul>
     <div class="palette-foot">
       <span id="palette-lm-stat">local int8 semantic index · zero api keys</span>
-      <span>↑↓ move · ↵ open</span>
+      <span>↑↓ move · ↵ open · ? keys</span>
     </div>
+  </div>
+</div>
+<div class="shortcuts-modal" id="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">keyboard shortcuts</span>
+      <button type="button" class="ctrl-btn" id="shortcuts-close" aria-label="Close keyboard shortcuts">esc</button>
+    </div>
+    <dl class="shortcuts-list">
+      <div><dt><kbd>/</kbd> <kbd>⌘K</kbd></dt><dd>open local int8 semantic search</dd></div>
+      <div><dt><kbd>l</kbd></dt><dd>cycle day / dusk / night lighting</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>step project dossier or notes</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>toggle this shortcuts guide</dd></div>
+      <div><dt><kbd>esc</kbd></dt><dd>close active dialog or menu</dd></div>
+    </dl>
   </div>
 </div>`;
 }
 
-function renderProjectCard(p, isLiveLead) {
-  const decisions = p.decisions.map((d) => `<li>${escapeHtml(d)}</li>`).join("");
-  const targetUrl = p.site || p.repo;
-  const primaryLabel = p.site ? "live site ↗" : "open repo ↗";
-  const primaryAction = `<a class="btn-primary has-quip" href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" data-quip="${escapeHtml(p.quip || "")}">${primaryLabel}</a>`;
-
-  const secondaryLinks = [];
-  if (p.site && p.repo) {
-    secondaryLinks.push(`<a class="text-link" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener">source</a>`);
-  }
-  if (p.weights) {
-    secondaryLinks.push(`<a class="text-link" href="${escapeHtml(p.weights)}" target="_blank" rel="noopener">weights</a>`);
+function renderLiveCard(p, orderedIdx) {
+  const num = String(orderedIdx + 1).padStart(2, "0");
+  const secondary = [];
+  if (p.repo) {
+    secondary.push(`<a class="text-link" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener">source</a>`);
   }
   if (p.noteSlug) {
-    secondaryLinks.push(`<a class="text-link" href="/notes/${encodeURIComponent(p.noteSlug)}" data-read-note="${escapeHtml(p.noteSlug)}">note</a>`);
+    secondary.push(`<a class="text-link" href="/notes/${encodeURIComponent(p.noteSlug)}">note</a>`);
   }
-  if (p.bibtex) {
-    secondaryLinks.push(`<button type="button" class="text-link" data-copy-bib="${escapeHtml(p.slug)}">bibtex</button>`);
-  }
+  secondary.push(
+    `<button type="button" class="text-link" data-open-dossier="${escapeHtml(p.slug)}">details</button>`
+  );
 
-  const metaBits = [p.site ? "live website" : p.status.toLowerCase(), p.year].filter(Boolean).join(" · ");
-
-  return `<article class="proj-card${isLiveLead ? " is-live" : ""}" id="${escapeHtml(p.slug)}" data-slug="${escapeHtml(p.slug)}" data-category="${escapeHtml(p.category)}" data-live="${p.site ? "1" : "0"}">
-  <div class="card-top">
-    <span class="card-meta">${escapeHtml(p.index)} · ${escapeHtml(metaBits)}</span>
-    <span class="card-stack">${escapeHtml(p.stack.slice(0, 3).join(" · ").toLowerCase())}</span>
-  </div>
-  <h3 class="card-title">${escapeHtml(p.title)}</h3>
-  <p class="card-sub">${escapeHtml(p.subtitle)}</p>
-  <p class="card-summary">${escapeHtml(p.summary)}</p>
-  <div class="card-actions">
-    ${primaryAction}
-    <div class="card-links">${secondaryLinks.join("")}</div>
-  </div>
-  <details class="card-more">
-    <summary>architecture &amp; notes</summary>
-    <div class="card-more-body">
-      <div class="cm-col">
-        <h4>problem</h4>
-        <p>${escapeHtml(p.problem)}</p>
-        <h4>key decisions</h4>
-        <ul>${decisions}</ul>
-        <h4>results</h4>
-        <p>${escapeHtml(p.results)}</p>
-      </div>
-      <div class="cm-visual">
-        ${renderSchematic(p.schematic, p.title)}
-        <p class="cm-stack">${escapeHtml(p.stack.join(" · "))}</p>
-      </div>
+  return `<article class="live-card" data-slug="${escapeHtml(p.slug)}">
+  <button type="button" class="live-plate" data-open-dossier="${escapeHtml(p.slug)}" aria-label="Inspect ${escapeHtml(p.title)} architecture schematic">
+    ${renderSchematic(p.schematic, p.title)}
+  </button>
+  <div class="live-card-body">
+    <div class="card-meta-line">
+      <span class="meta-idx">${num}</span>
+      <span class="meta-sep" aria-hidden="true">·</span>
+      <span>${escapeHtml(p.monitorMeta || p.stack.slice(0, 3).join(" · ").toLowerCase())}</span>
     </div>
-  </details>
-  ${p.bibtex ? `<script type="text/plain" class="bib-data" data-bib-for="${escapeHtml(p.slug)}">${escapeHtml(p.bibtex)}</script>` : ""}
+    <h3 class="live-title">${escapeHtml(p.title)}</h3>
+    <p class="live-summary">${escapeHtml(p.monitorDesc || p.subtitle)}</p>
+    <div class="live-actions">
+      <a class="btn-primary has-quip" href="${escapeHtml(p.site)}" target="_blank" rel="noopener" data-quip="${escapeHtml(p.quip || "")}">open live site ↗</a>
+      <div class="inline-links">${secondary.join("")}</div>
+    </div>
+  </div>
 </article>`;
 }
 
-/* ---------- Home Route: Handcrafted Editorial OS Over Surreal Backdrop ---------- */
-app.get("/", (_req, res) => {
-  const notes = loadNotes();
-  const liveCount = LIVE_PROJECTS.length;
+function renderArchiveRow(p, orderedIdx) {
+  const num = String(orderedIdx + 1).padStart(2, "0");
+  const targetUrl = p.site || p.repo;
+  const actionLabel = p.site ? "live site ↗" : "repo ↗";
+  const statusText = p.site ? "live" : p.status.toLowerCase();
+  const stackLine = p.stack.slice(0, 3).join(" · ").toLowerCase();
 
-  const liveCardsHtml = LIVE_PROJECTS.map((p) => renderProjectCard(p, true)).join("\n");
-  const otherCardsHtml = OTHER_PROJECTS.map((p) => renderProjectCard(p, false)).join("\n");
+  return `<li class="archive-row" id="${escapeHtml(p.slug)}" data-slug="${escapeHtml(p.slug)}" data-category="${escapeHtml(p.category)}" data-live="${p.site ? "1" : "0"}">
+  <span class="ar-idx">${num}</span>
+  <div class="ar-main">
+    <button type="button" class="ar-title-btn" data-open-dossier="${escapeHtml(p.slug)}">${escapeHtml(p.title)}</button>
+    <p class="ar-sub">${escapeHtml(p.subtitle)}</p>
+    <span class="ar-stack">${escapeHtml(stackLine)}</span>
+  </div>
+  <div class="ar-status">
+    <span class="${p.site ? "ar-live-text" : ""}">${escapeHtml(statusText)}</span>
+    <span class="meta-sep" aria-hidden="true">·</span>
+    <span>${escapeHtml(p.year)}</span>
+  </div>
+  <div class="ar-actions">
+    <button type="button" class="ctrl-btn" data-open-dossier="${escapeHtml(p.slug)}" aria-label="Inspect ${escapeHtml(p.title)} architecture dossier">dossier</button>
+    <a class="ar-ext has-quip" href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" data-quip="${escapeHtml(p.quip || "")}">${actionLabel}</a>
+  </div>
+</li>`;
+}
 
-  /* Interactive Desk Monitor Carousel: ALL 9 Projects (Live Demo Websites FIRST) */
-  const monitorProjects = ORDERED_PROJECTS;
-  const monTotal = String(monitorProjects.length).padStart(2, "0");
+function renderDossierSlides() {
+  const total = String(ORDERED_PROJECTS.length).padStart(2, "0");
+  return ORDERED_PROJECTS.map((p, idx) => {
+    const num = String(idx + 1).padStart(2, "0");
+    const targetUrl = p.site || p.repo;
+    const primaryLabel = p.site ? "open live site ↗" : "open repo ↗";
+    const decisions = p.decisions.map((d) => `<li>${escapeHtml(d)}</li>`).join("");
+    const links = [];
+    if (p.site && p.repo) {
+      links.push(`<a class="text-link" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener">source repo ↗</a>`);
+    }
+    if (p.weights) {
+      links.push(`<a class="text-link" href="${escapeHtml(p.weights)}" target="_blank" rel="noopener">lora weights ↗</a>`);
+    }
+    if (p.noteSlug) {
+      links.push(`<a class="text-link" href="/notes/${encodeURIComponent(p.noteSlug)}">companion note →</a>`);
+    }
+    if (p.bibtex) {
+      links.push(`<button type="button" class="text-link" data-copy-bib="${escapeHtml(p.slug)}">copy bibtex</button>`);
+    }
 
-  const monitorPipsHtml = monitorProjects
-    .map(
-      (p, idx) =>
-        `<button type="button" class="mon-pip${idx === 0 ? " is-active" : ""}" data-monitor-tab="${escapeHtml(p.slug)}" data-monitor-idx="${idx}" aria-label="${escapeHtml(String(idx + 1).padStart(2, "0") + ": " + p.title)}" aria-pressed="${idx === 0 ? "true" : "false"}" title="${escapeHtml(p.title)}"></button>`
-    )
-    .join("");
+    return `<div class="dossier-pane" data-dossier-pane="${escapeHtml(p.slug)}" data-dossier-idx="${idx}" data-dossier-counter="${num} / ${total}" hidden>
+  <div class="dossier-grid">
+    <div class="dossier-copy">
+      <div class="dossier-kicker">${escapeHtml(p.site ? "live website" : p.status.toLowerCase())} · ${escapeHtml(p.category)} · ${escapeHtml(p.year)}</div>
+      <h2 class="dossier-title">${escapeHtml(p.title)}</h2>
+      <p class="dossier-sub">${escapeHtml(p.subtitle)}</p>
 
-  const monitorSlidesHtml = monitorProjects
-    .map((p, idx) => {
-      const targetUrl = p.site || p.repo;
-      const primaryLabel = p.ctaLabel || (p.site ? "open live site ↗" : "open repo ↗");
-      const primaryBtn = `<a class="btn-primary mon-primary has-quip" href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" data-quip="${escapeHtml(p.quip || "")}">${primaryLabel}</a>`;
-
-      const secondaryLinks = [];
-      if (p.site && p.repo) {
-        secondaryLinks.push(`<a class="text-link" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener">source</a>`);
-      }
-      if (p.weights) {
-        secondaryLinks.push(`<a class="text-link" href="${escapeHtml(p.weights)}" target="_blank" rel="noopener">weights</a>`);
-      }
-      if (p.noteSlug) {
-        secondaryLinks.push(
-          `<button type="button" class="text-link" data-read-note="${escapeHtml(p.noteSlug)}">note</button>`
-        );
-      }
-      if (p.bibtex) {
-        secondaryLinks.push(`<button type="button" class="text-link" data-copy-bib="${escapeHtml(p.slug)}">bibtex</button>`);
-      }
-
-      const metaLine = p.monitorMeta || p.stack.slice(0, 3).join(" · ").toLowerCase();
-      const descLine = p.monitorDesc || p.subtitle;
-
-      return `<div class="mon-slide${idx === 0 ? " is-active" : ""}" data-monitor-slide="${escapeHtml(p.slug)}" data-monitor-idx="${idx}" data-title="${escapeHtml(p.title)}" data-url="${escapeHtml(targetUrl)}" data-quip="${escapeHtml(p.quip || "")}"${idx === 0 ? "" : " hidden"}>
-      <div class="mon-copy">
-        <div class="mon-kicker">${escapeHtml(metaLine)}</div>
-        <h2 class="mon-title">${escapeHtml(p.title)}</h2>
-        <p class="mon-desc">${escapeHtml(descLine)}</p>
-        <div class="mon-actions">
-          ${primaryBtn}
-          <div class="mon-links">${secondaryLinks.join("")}</div>
-        </div>
+      <div class="dossier-section">
+        <h3>problem</h3>
+        <p>${escapeHtml(p.problem)}</p>
       </div>
-      <div class="mon-visual" aria-hidden="true">
+      <div class="dossier-section">
+        <h3>key decisions</h3>
+        <ul>${decisions}</ul>
+      </div>
+      <div class="dossier-section">
+        <h3>results &amp; status</h3>
+        <p>${escapeHtml(p.results)}</p>
+      </div>
+    </div>
+
+    <div class="dossier-aside">
+      <div class="dossier-schematic-box">
         ${renderSchematic(p.schematic, p.title)}
       </div>
-    </div>`;
-    })
-    .join("\n");
+      <div class="dossier-stack-block">
+        <span class="dossier-stack-label">stack</span>
+        <p class="dossier-stack-val">${escapeHtml(p.stack.join(" · "))}</p>
+      </div>
+      <div class="dossier-cta-stack">
+        <a class="btn-primary has-quip" href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" data-quip="${escapeHtml(p.quip || "")}">${primaryLabel}</a>
+        ${links.length ? `<div class="dossier-links">${links.join("")}</div>` : ""}
+      </div>
+    </div>
+  </div>
+  ${p.bibtex ? `<script type="text/plain" class="bib-data" data-bib-for="${escapeHtml(p.slug)}">${escapeHtml(p.bibtex)}</script>` : ""}
+</div>`;
+  }).join("\n");
+}
 
-  /* Notes Drawer filters & list (all 8 local markdown posts) */
+/* ---------- Home Route: Flowing Editorial Monograph Over Watercolor Backdrop ---------- */
+app.get("/", (_req, res) => {
+  const notes = loadNotes();
+  const newestNote = notes[0] || null;
+  const liveCount = LIVE_PROJECTS.length;
+  const systemsCount = ORDERED_PROJECTS.filter((p) => p.category === "systems").length;
+  const researchCount = ORDERED_PROJECTS.filter((p) => p.category === "research").length;
+
+  const liveCardsHtml = LIVE_PROJECTS.map((p) => renderLiveCard(p, ORDERED_PROJECTS.indexOf(p))).join("\n");
+  const archiveRowsHtml = ORDERED_PROJECTS.map((p, idx) => renderArchiveRow(p, idx)).join("\n");
+
   const tagCounts = {};
   notes.forEach((n) => n.tags.forEach((t) => { tagCounts[t] = (tagCounts[t] || 0) + 1; }));
-  const topTags = Object.keys(tagCounts).sort((a, b) => tagCounts[b] - tagCounts[a] || a.localeCompare(b));
-  const drawerTagButtons = [
+  const topTags = Object.keys(tagCounts)
+    .sort((a, b) => tagCounts[b] - tagCounts[a] || a.localeCompare(b))
+    .slice(0, 6);
+  const noteTagButtons = [
     `<button type="button" class="filter-tab is-active" data-note-tag="all" aria-pressed="true">all (${notes.length})</button>`,
     ...topTags.map(
       (t) => `<button type="button" class="filter-tab" data-note-tag="${escapeHtml(t)}" aria-pressed="false">${escapeHtml(t)}</button>`
     ),
   ].join("");
 
-  const drawerNotesHtml = notes
+  const noteRowsHtml = notes
     .map(
       (n) => `<li data-tags="${escapeHtml(n.tags.join(" "))}" data-search="${escapeHtml((n.title + " " + n.description + " " + n.tags.join(" ")).toLowerCase())}">
-        <a href="/notes/${encodeURIComponent(n.slug)}" data-read-note="${escapeHtml(n.slug)}">
+        <a href="/notes/${encodeURIComponent(n.slug)}">
           <time class="nl-date" datetime="${escapeHtml(n.dates.iso)}">${escapeHtml(n.dates.short)}</time>
           <span class="nl-title">${escapeHtml(n.title)}</span>
           <span class="nl-meta">${escapeHtml(n.tags.slice(0, 2).join(" · "))}${n.tags.length ? " · " : ""}${n.readMin} min</span>
@@ -606,7 +588,7 @@ app.get("/", (_req, res) => {
   };
 
   const head = renderHead({
-    title: "huy huỳnh — systems, local models & desk",
+    title: "huy huỳnh — local models, solvers & systems",
     description: "cs student. local models, agent harnesses, solvers and pocket audio players.",
     pathName: "/",
     jsonLd,
@@ -615,232 +597,175 @@ app.get("/", (_req, res) => {
   res.type("html").send(`<!doctype html>
 <html lang="en">
 <head>${head}</head>
-<body class="room-page" data-notes-count="${notes.length}">
+<body class="home-page" data-notes-count="${notes.length}">
 ${renderCornerBar("home")}
 
-<main id="content" class="room-stage" data-testid="room-stage">
-  <!-- Ambient warm lighting veil synchronized to Day / Dusk / Night -->
-  <div class="room-lighting" aria-hidden="true"></div>
+<main id="content" class="home-shell">
+  <!-- Editorial Split Hero Spread: Intro + Full-Year GitHub Commit Art -->
+  <section class="hero-spread" aria-label="Introduction and yearly GitHub commit art">
+    <div class="paper-sheet hero-lead">
+      <div class="hero-kicker">saigon · taipei · ostrava</div>
+      <h1 class="hero-title">hi, i’m huy.</h1>
+      <p class="hero-bio">cs student building local models, agent harnesses, routing solvers, and pocket audio players — mostly in python, c, rust, and typescript.</p>
+      <div class="hero-actions">
+        <a class="btn-primary" href="#live-work">view live sites ↓</a>
+        <div class="inline-links">
+          <a class="text-link" href="#archive">builds (${PROJECTS.length})</a>
+          <a class="text-link" href="#notes">notes (${notes.length})</a>
+          <a class="text-link" href="/cv">cv</a>
+          <button type="button" class="text-link" data-email="cathuys69@gmail.com">copy email</button>
+        </div>
+      </div>
+      <div class="hero-focus-bar" aria-label="Jump by engineering focus">
+        <span class="focus-label">focus</span>
+        <button type="button" class="focus-link" data-focus-filter="live">live apps</button>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <button type="button" class="focus-link" data-focus-filter="systems">local ai &amp; dsp</button>
+        <span class="meta-sep" aria-hidden="true">·</span>
+        <button type="button" class="focus-link" data-focus-filter="research">routing &amp; evals</button>
+      </div>
+    </div>
 
-  <div class="room-scene" id="room-scene">
-    <!-- SOLE HERO CENTERPIECE: Big Classic-OS Studio Monitor flanked by 4 Tiny Classic Mac Icons -->
-    <section class="room-desk-zone" aria-label="Interactive studio desk">
-      <div class="desk-surface" data-plane="desk" aria-hidden="true">
-        <div class="desk-horizon"></div>
+    <div class="paper-sheet commit-art-sheet is-art-contrast" id="commit-art" aria-label="Yearly GitHub commit art calendar">
+      <div class="commit-art-head">
+        <div class="commit-art-title-wrap">
+          <span class="gh-title">github commit art</span>
+          <span class="commit-art-sub" id="gh-art-caption">53 weeks · sunday-aligned</span>
+        </div>
+        <div class="commit-art-controls">
+          <div class="gh-year-tabs" role="toolbar" aria-label="Select GitHub commit art year">
+            <button type="button" class="filter-tab is-active" data-gh-year="2026" aria-pressed="true">2026</button>
+            <button type="button" class="filter-tab" data-gh-year="2025" aria-pressed="false">2025</button>
+            <button type="button" class="filter-tab" data-gh-year="rolling" aria-pressed="false">last 12m</button>
+          </div>
+          <button type="button" class="filter-tab is-active" id="gh-contrast-btn" aria-pressed="true" title="Toggle high-contrast pixel art legibility">art contrast</button>
+          <a class="gh-handle" href="https://github.com/Thundercok" target="_blank" rel="noopener">@Thundercok ↗</a>
+        </div>
       </div>
 
-      <div class="desk-baseline" data-plane="props">
-        <!-- Left Wing: Tiny Classic Mac Icons (Lights + Surprise Dice) -->
-        <div class="mac-wing mac-wing-left" aria-label="Desk controls">
-          <div class="mac-slot">
-            <div class="icon-quip" id="lights-quip" role="tooltip">blindingly productive</div>
-            <button type="button" class="desk-prop mac-icon" data-prop="lights" data-theme-toggle aria-label="Switch lighting mood between day, dusk, and night">
-              <span class="mac-figure">${renderMacLightsIcon()}</span>
-              <span class="prop-caption">lights · <em id="prop-lamp-state">day</em></span>
-            </button>
-          </div>
-
-          <div class="mac-slot" id="dice-slot">
-            <div class="icon-quip dice-quip" id="dice-quip" role="status" aria-live="polite">
-              <span id="dice-quip-text">feeling indecisive? roll me</span>
-              <a class="quip-launch" id="dice-quip-link" href="${escapeHtml(monitorProjects[0].site || monitorProjects[0].repo)}" target="_blank" rel="noopener" hidden>beam there ↗</a>
+      <div class="gh-calendar-scroll">
+        <div class="gh-calendar-frame" id="gh-calendar-frame">
+          <div class="gh-month-row" id="gh-months" aria-hidden="true"></div>
+          <div class="gh-body-row">
+            <div class="gh-weekdays" aria-hidden="true">
+              <span></span><span>mon</span><span></span><span>wed</span><span></span><span>fri</span><span></span>
             </div>
-            <button type="button" class="desk-prop mac-icon mac-dice" id="surprise-dice" data-prop="dice" data-face="5" aria-label="Roll surprise dice to jump to a random project">
-              <span class="mac-figure">${renderMacDiceIcon()}</span>
-              <span class="prop-caption">roll dice</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- BIG HERO STUDIO MONITOR (Identity + Live GitHub + All 9 Projects Showcase) -->
-        <div class="desk-monitor" aria-label="Studio workstation monitor">
-          <div class="monitor-bezel">
-            <div class="monitor-screen" id="desk-monitor-screen">
-              <!-- Classic Macintosh Pinstripe Window Bar -->
-              <div class="mon-top">
-                <div class="mon-nav-group">
-                  <div class="mon-arrows" aria-label="Switch project">
-                    <button type="button" class="mon-arrow" id="mon-prev" aria-label="Previous project (Left arrow)">←</button>
-                    <span class="mon-index" id="mon-index">01 / ${monTotal}</span>
-                    <button type="button" class="mon-arrow" id="mon-next" aria-label="Next project (Right arrow)">→</button>
-                  </div>
-                  <div class="mon-pips" role="tablist" aria-label="All ${PROJECTS.length} projects">
-                    ${monitorPipsHtml}
-                  </div>
-                </div>
-                <button type="button" class="mon-all-btn" data-open-drawer="projects">all ${PROJECTS.length} projects →</button>
-              </div>
-
-              <!-- Upper Screen Band: Compact Editorial Identity + Live GitHub Heatmap -->
-              <div class="mon-identity">
-                <div class="mon-bio-pane" aria-label="Introduction">
-                  <div class="intro-head">
-                    <h1 class="hero-title">hi, i'm huy</h1>
-                    <span class="intro-loc">saigon · taipei · ostrava</span>
-                  </div>
-                  <p class="hero-bio">cs student building local models, routing solvers, agent harnesses, and pocket audio players.</p>
-                  <div class="mon-bio-foot">
-                    <div class="focus-strip" aria-label="Focus areas">
-                      <button type="button" class="focus-link" data-monitor-jump="agent-p">local ai</button>
-                      <span class="focus-dot" aria-hidden="true">·</span>
-                      <button type="button" class="focus-link" data-monitor-jump="vrptw">routing</button>
-                      <span class="focus-dot" aria-hidden="true">·</span>
-                      <button type="button" class="focus-link" data-monitor-jump="reasoning">evals</button>
-                    </div>
-                    <div class="intro-sec-links">
-                      <button type="button" class="text-link" data-open-drawer="notes">notes (${notes.length})</button>
-                      <button type="button" class="text-link" data-open-drawer="about">about</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="mon-gh-pane" id="gh-activity" aria-label="GitHub contribution activity">
-                  <div class="gh-head">
-                    <span class="gh-title">github</span>
-                    <a class="gh-handle" href="https://github.com/Thundercok" target="_blank" rel="noopener">@Thundercok ↗</a>
-                  </div>
-                  <div class="gh-grid-wrap" id="gh-grid-wrap">
-                    <div class="gh-grid" id="gh-grid" aria-label="GitHub contribution heatmap"></div>
-                  </div>
-                  <div class="gh-foot">
-                    <span class="gh-total" id="gh-total">loading activity…</span>
-                    <span class="gh-legend" aria-hidden="true"><span>less</span><span class="gh-swatches"><i class="gh-day l0"></i><i class="gh-day l1"></i><i class="gh-day l2"></i><i class="gh-day l3"></i><i class="gh-day l4"></i></span><span>more</span></span>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Lower Hero Stage: Spacious 9-Project Showcase + Big Architectural Blueprint -->
-              <div class="mon-body">
-                ${monitorSlidesHtml}
-              </div>
-            </div>
-            <div class="mon-chin" aria-hidden="true">
-              <span class="mon-vents"><i></i><i></i><i></i><i></i></span>
-              <span class="mon-badge">huy · studio 01</span>
-            </div>
-          </div>
-          <div class="monitor-stand" aria-hidden="true">${renderMonitorStandSvg()}</div>
-        </div>
-
-        <!-- Right Wing: Tiny Classic Mac Icons (Projects Folder + notes.txt) -->
-        <div class="mac-wing mac-wing-right" aria-label="Desk drawers">
-          <div class="mac-slot">
-            <div class="icon-quip" role="tooltip">9 questionable ideas, 3 live</div>
-            <button type="button" class="desk-prop mac-icon" data-prop="projects" data-open-drawer="projects" aria-label="Open projects folder: browse all ${PROJECTS.length} projects">
-              <span class="mac-figure">${renderMacFolderIcon()}</span>
-              <span class="prop-caption">projects · ${PROJECTS.length}</span>
-            </button>
-          </div>
-
-          <div class="mac-slot">
-            <div class="icon-quip" role="tooltip">${notes.length} markdown ramblings</div>
-            <button type="button" class="desk-prop mac-icon" data-prop="notes" data-open-drawer="notes" aria-label="Open notes.txt: browse ${notes.length} engineering notes">
-              <span class="mac-figure">${renderMacNoteIcon()}</span>
-              <span class="prop-caption">notes.txt</span>
-            </button>
+            <div class="gh-grid gh-grid-full" id="gh-grid" aria-label="Full-year GitHub commit art contribution heatmap"></div>
           </div>
         </div>
       </div>
-    </section>
-  </div>
 
-  ${renderUtilityDock()}
-</main>
-
-<!-- Backdrop + Mutually-Exclusive Slide-Over Editorial Drawers -->
-<div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
-
-<!-- 1. Projects Drawer (Live Demo Websites FIRST) -->
-<section class="room-drawer" id="drawer-projects" data-drawer="projects" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-projects-title">
-  <div class="drawer-head">
-    <div>
-      <h2 class="drawer-title" id="drawer-projects-title">projects &amp; repos</h2>
-      <p class="drawer-sub">live websites first, followed by local systems, research threads, and hardware builds.</p>
+      <div class="gh-foot">
+        <span class="gh-total" id="gh-total">loading 2026 commit art…</span>
+        <span class="gh-legend" aria-hidden="true"><span>quiet</span><span class="gh-swatches"><i class="gh-day l0"></i><i class="gh-day l1"></i><i class="gh-day l2"></i><i class="gh-day l3"></i><i class="gh-day l4"></i></span><span>art stroke</span></span>
+      </div>
     </div>
-    <button type="button" class="ctrl-btn" data-close-drawer aria-label="Close projects drawer">close · esc</button>
-  </div>
-  <div class="drawer-toolbar">
-    <div class="filter-bar" role="toolbar" aria-label="Filter projects">
-      <button type="button" class="filter-tab is-active" data-filter="all" aria-pressed="true">all (${PROJECTS.length})</button>
-      <button type="button" class="filter-tab" data-filter="live" aria-pressed="false">live sites (${liveCount})</button>
-      <button type="button" class="filter-tab" data-filter="systems" aria-pressed="false">systems</button>
-      <button type="button" class="filter-tab" data-filter="research" aria-pressed="false">research</button>
-    </div>
-  </div>
-  <div class="drawer-body" id="projects">
-    <div class="sub-kicker" data-group-label="live">01 · live websites</div>
-    <div class="card-grid drawer-grid" id="live-grid">${liveCardsHtml}</div>
+  </section>
 
-    <div class="sub-kicker" data-group-label="other">02 · systems &amp; research</div>
-    <div class="card-grid drawer-grid" id="other-grid">${otherCardsHtml}</div>
-  </div>
-</section>
+  <!-- Section 01: Live Websites Showcase -->
+  <section class="home-section" id="live-work" aria-labelledby="live-work-title">
+    <div class="section-head">
+      <div>
+        <h2 class="section-title" id="live-work-title">01. Live Websites</h2>
+        <p class="section-sub">Three static and interactive tools you can open in a browser tab right now.</p>
+      </div>
+      <a class="section-link" href="#archive">full archive (${PROJECTS.length}) ↓</a>
+    </div>
+    <div class="live-grid">
+      ${liveCardsHtml}
+    </div>
+  </section>
 
-<!-- 2. Field Notebook / Notes Archive & Inline Reader Drawer -->
-<section class="room-drawer" id="drawer-notes" data-drawer="notes" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-notes-title">
-  <div class="drawer-head">
-    <div>
-      <h2 class="drawer-title" id="drawer-notes-title">notes.txt</h2>
-      <p class="drawer-sub">${notes.length} local markdown entries · click any note to read right here</p>
+  <!-- Section 02: Complete Engineering Archive -->
+  <section class="home-section" id="archive" aria-labelledby="archive-title">
+    <div class="section-head section-head-wrap">
+      <div>
+        <h2 class="section-title" id="archive-title">02. Systems, Research &amp; Hardware</h2>
+        <p class="section-sub">All ${PROJECTS.length} builds — click any title or dossier to inspect the architecture and schematic.</p>
+      </div>
+      <div class="archive-controls">
+        <div class="filter-bar" role="toolbar" aria-label="Filter projects by category">
+          <button type="button" class="filter-tab is-active" data-filter="all" aria-pressed="true">all (${PROJECTS.length})</button>
+          <button type="button" class="filter-tab" data-filter="live" aria-pressed="false">live (${liveCount})</button>
+          <button type="button" class="filter-tab" data-filter="systems" aria-pressed="false">systems (${systemsCount})</button>
+          <button type="button" class="filter-tab" data-filter="research" aria-pressed="false">research (${researchCount})</button>
+        </div>
+        <button type="button" class="ctrl-btn" id="random-dossier-btn" title="Open a random project dossier">random pick</button>
+      </div>
     </div>
-    <div class="drawer-head-actions">
-      <a class="ctrl-btn" href="/notes">full archive ↗</a>
-      <button type="button" class="ctrl-btn" data-close-drawer aria-label="Close notes drawer">close · esc</button>
+
+    <div class="paper-sheet archive-sheet">
+      <ul class="archive-list" id="archive-list">
+        ${archiveRowsHtml}
+      </ul>
+      <p class="notes-empty archive-empty" id="archive-empty" hidden>no projects match this filter.</p>
     </div>
-  </div>
-  <div class="drawer-body">
-    <div id="drawer-notes-index">
+  </section>
+
+  <!-- Section 03: Engineering Notes -->
+  <section class="home-section" id="notes" aria-labelledby="notes-title">
+    <div class="section-head section-head-wrap">
+      <div>
+        <h2 class="section-title" id="notes-title">03. Engineering Notes</h2>
+        <p class="section-sub">Short write-ups on fixed-point DSP, equal wall-clock VRPTW, trace interventions, and browser ML.</p>
+      </div>
+      <a class="section-link" href="/notes">all ${notes.length} notes →</a>
+    </div>
+
+    <div class="paper-sheet notes-sheet">
       <div class="notes-controls">
-        <div class="notes-tags" role="toolbar" aria-label="Filter notes by topic">${drawerTagButtons}</div>
+        <div class="notes-tags" role="toolbar" aria-label="Filter notes by topic">${noteTagButtons}</div>
         <input type="search" class="notes-search" id="notes-filter-in" placeholder="filter titles &amp; topics…" aria-label="Filter notes" autocomplete="off" spellcheck="false" />
       </div>
-      <ul class="note-ledger" id="notes-list">${drawerNotesHtml}</ul>
+      <ul class="note-ledger" id="notes-list">${noteRowsHtml}</ul>
       <p class="notes-empty" id="notes-empty" hidden>no matching notes.</p>
     </div>
-    <article id="drawer-note-reader" class="drawer-reader" hidden>
-      <div class="reader-nav">
-        <button type="button" class="ctrl-btn" id="reader-back-btn">← all ${notes.length} notes</button>
-        <a class="ctrl-btn" id="reader-full-link" href="/notes">open page ↗</a>
-      </div>
-      <header class="reader-head">
-        <h3 class="reader-title" id="reader-title"></h3>
-        <p class="tape" id="reader-meta"></p>
-      </header>
-      <div id="reader-project-slot"></div>
-      <div class="prose" id="reader-prose"></div>
-    </article>
-  </div>
-</section>
+  </section>
 
-<!-- 3. About & Quick CV Drawer -->
-<section class="room-drawer drawer-compact" id="drawer-about" data-drawer="about" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-about-title">
-  <div class="drawer-head">
-    <div>
-      <h2 class="drawer-title" id="drawer-about-title">about huy huỳnh</h2>
-      <p class="drawer-sub">saigon · taipei · ostrava</p>
+  <!-- Section 04: Study & Contact -->
+  <section class="home-section" id="about-band" aria-labelledby="about-band-title">
+    <div class="paper-sheet about-band">
+      <div class="about-col">
+        <h2 class="about-band-title" id="about-band-title">04. About &amp; Study</h2>
+        <p class="about-statement">I practice computer tomfoolery, and things.</p>
+        <p class="about-body">Most of my work lives where small local models meet deterministic verification — quantized in-browser retrieval, fixed-point C audio loops without an FPU, Rust terminal clients, and pre-registered causal evaluations.</p>
+      </div>
+      <div class="about-col about-col-right">
+        <ul class="study-list">
+          <li>Ton Duc Thang University, Saigon</li>
+          <li>VŠB – Technical University of Ostrava, Moravia-Silesia</li>
+          <li>Chinese Culture University, Taipei</li>
+        </ul>
+        <div class="about-actions">
+          <button type="button" class="btn-primary" data-email="cathuys69@gmail.com">copy email</button>
+          <a class="text-link" href="/cv">printable cv →</a>
+          <a class="text-link" href="https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora" target="_blank" rel="noopener">huggingface ↗</a>
+          <a class="text-link" href="/feed.xml">atom rss</a>
+        </div>
+      </div>
     </div>
-    <button type="button" class="ctrl-btn" data-close-drawer aria-label="Close about drawer">close · esc</button>
-  </div>
-  <div class="drawer-body prose">
-    <p>I practice computer tomfoolery, and things.</p>
-    <h3>Current focus</h3>
-    <p>Local models that run without API keys, agent harnesses backed by deterministic test verification, combinatorial routing solvers under strict wall-clock budgets, and pocket audio players — mostly in Python, C, Rust, TypeScript, and Swift.</p>
-    <h3>Study</h3>
-    <ul>
-      <li>Ton Duc Thang University, Saigon</li>
-      <li>VŠB – Technical University of Ostrava, Moravia-Silesia</li>
-      <li>Chinese Culture University, Taipei</li>
-    </ul>
-    <h3>Contact &amp; Elsewhere</h3>
-    <div class="about-drawer-links">
-      <button type="button" class="btn-primary" data-email="cathuys69@gmail.com">copy email</button>
-      <a class="text-link" href="/cv">printable cv →</a>
-      <a class="text-link" href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
-      <a class="text-link" href="https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora" target="_blank" rel="noopener">huggingface ↗</a>
-      <a class="text-link" href="/feed.xml">atom rss</a>
+  </section>
+</main>
+
+${renderFooter()}
+${renderUtilityDock()}
+
+<!-- Clean Architecture Dossier Modal -->
+<div class="dossier-modal" id="dossier-modal" hidden role="dialog" aria-modal="true" aria-label="Project architecture dossier">
+  <div class="dossier-box">
+    <div class="dossier-head">
+      <div class="dossier-nav">
+        <button type="button" class="dossier-arrow" id="dossier-prev" aria-label="Previous project (Left arrow)">←</button>
+        <span class="dossier-counter" id="dossier-counter">01 / ${String(ORDERED_PROJECTS.length).padStart(2, "0")}</span>
+        <button type="button" class="dossier-arrow" id="dossier-next" aria-label="Next project (Right arrow)">→</button>
+      </div>
+      <button type="button" class="ctrl-btn" id="dossier-close" aria-label="Close project dossier">close · esc</button>
+    </div>
+    <div class="dossier-body">
+      ${renderDossierSlides()}
     </div>
   </div>
-</section>
+</div>
 
 ${renderPaletteHtml()}
 </body>
@@ -1172,8 +1097,9 @@ app.get("/api/search-index", (_req, res) => {
   res.json([...projects, ...notes, ...pages]);
 });
 
-app.get("/api/github-activity", async (_req, res) => {
-  const data = await fetchGitHubActivity();
+app.get("/api/github-activity", async (req, res) => {
+  const year = req.query && req.query.year ? String(req.query.year) : "2026";
+  const data = await fetchGitHubActivity(year);
   res.json(data);
 });
 

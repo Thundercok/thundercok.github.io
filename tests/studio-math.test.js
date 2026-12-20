@@ -2,74 +2,13 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const StudioMath = require("../lib/studio-math");
 const { renderSchematic } = require("../lib/schematics");
-const {
-  renderMacLightsIcon,
-  renderMacDiceIcon,
-  renderMacFolderIcon,
-  renderMacNoteIcon,
-  renderMonitorStandSvg,
-} = require("../lib/room-hardware");
 const { PROJECTS } = require("../data/projects");
 
-test("computeRoomParallax separates foreground props from recessed wall cleanly and stays edge-safe", () => {
-  const center = StudioMath.computeRoomParallax(0, 0, { viewportW: 1440 });
-  assert.equal(center.wallX, 0);
-  assert.equal(center.propsX, 0);
-  assert.equal(center.rx, 0);
-  assert.equal(center.ry, 0);
-
-  const right = StudioMath.computeRoomParallax(1, -0.5, { viewportW: 1440 });
-  assert.ok(right.wallX > 0, "recessed wall shifts slightly right when looking right");
-  assert.ok(right.propsX < 0, "foreground props shift left relative to wall under first-person parallax");
-  assert.ok(Math.abs(right.propsX) > Math.abs(right.deskX), "foreground props have stronger parallax than mid-desk");
-  assert.ok(Math.abs(right.propsX) <= 26, "foreground props offset stays strictly bounded");
-
-  const mobile = StudioMath.computeRoomParallax(1, 1, { viewportW: 390 });
-  assert.ok(Math.abs(mobile.propsX) < Math.abs(right.propsX), "mobile parallax amplitude is gently attenuated");
-
-  const overlay = StudioMath.computeRoomParallax(1, 1, { viewportW: 1440, overlayOpen: true });
-  assert.ok(Math.abs(overlay.propsX) < 6, "room settles quietly while a drawer is open");
-});
-
-test("dampRoomParallax converges smoothly and snaps immediately under reducedMotion", () => {
-  const state = StudioMath.computeRoomParallax(0, 0, { viewportW: 1440 });
-  const target = StudioMath.computeRoomParallax(0.9, -0.6, { viewportW: 1440 });
-
-  let moving = true;
-  let frames = 0;
-  while (moving && frames < 180) {
-    moving = StudioMath.dampRoomParallax(state, target, 1 / 60, false);
-    frames++;
-  }
-  assert.equal(moving, false, "room parallax settles cleanly");
-  assert.ok(frames > 12 && frames < 150, `converged smoothly in ${frames} frames`);
-  assert.equal(state.propsX, target.propsX);
-  assert.equal(state.ry, target.ry);
-
-  const rmState = StudioMath.computeRoomParallax(0, 0, { viewportW: 1440 });
-  const rmMoving = StudioMath.dampRoomParallax(rmState, target, 1 / 60, true);
-  assert.equal(rmMoving, false);
-  assert.equal(rmState.propsX, target.propsX);
-});
-
-test("three-mood lamp lighting and mood cycle advance day -> dusk -> night -> day", () => {
+test("three-mood cycle advances day -> dusk -> night -> day", () => {
   assert.equal(StudioMath.nextMood("day"), "dusk");
   assert.equal(StudioMath.nextMood("dusk"), "night");
   assert.equal(StudioMath.nextMood("night"), "day");
-
-  const dayLight = StudioMath.computeLampLight("day", 0, 0);
-  const duskLight = StudioMath.computeLampLight("dusk", 0, 0);
-  const nightLight = StudioMath.computeLampLight("night", 0, 0);
-  assert.ok(nightLight.intensity > duskLight.intensity && duskLight.intensity > dayLight.intensity);
-  assert.equal(nightLight.hue, "amber");
-  assert.equal(duskLight.hue, "peach");
-});
-
-test("drawer state machine enforces a single active drawer and toggles cleanly", () => {
-  assert.equal(StudioMath.selectActiveDrawer(null, "projects"), "projects");
-  assert.equal(StudioMath.selectActiveDrawer("projects", "notes"), "notes");
-  assert.equal(StudioMath.selectActiveDrawer("notes", "notes"), null);
-  assert.equal(StudioMath.selectActiveDrawer("about", "unknown"), null);
+  assert.equal(StudioMath.nextMood("unknown"), "dusk");
 });
 
 test("formatDeskClock, cycleIndex, and pickRandomIndex behave deterministically", () => {
@@ -87,13 +26,76 @@ test("formatDeskClock, cycleIndex, and pickRandomIndex behave deterministically"
   for (let cur = 0; cur < 9; cur++) {
     const low = StudioMath.pickRandomIndex(cur, 9, () => 0);
     const high = StudioMath.pickRandomIndex(cur, 9, () => 0.99999);
-    assert.notEqual(low, cur, "surprise dice never lands on current index (low)");
-    assert.notEqual(high, cur, "surprise dice never lands on current index (high)");
+    assert.notEqual(low, cur, "random picker never lands on current index (low)");
+    assert.notEqual(high, cur, "random picker never lands on current index (high)");
     assert.ok(low >= 0 && low < 9 && high >= 0 && high < 9);
   }
 });
 
-test("all 9 projects have concise monitor copy, cheeky quips, valid schematics, and zero interactive demo hooks", () => {
+test("filterProjects partitions live, systems, research, and experiments accurately", () => {
+  assert.equal(StudioMath.filterProjects(PROJECTS, "all").length, 9);
+  assert.equal(StudioMath.filterProjects(PROJECTS, "live").length, 3);
+  assert.equal(StudioMath.filterProjects(PROJECTS, "systems").length, 4);
+  assert.equal(StudioMath.filterProjects(PROJECTS, "research").length, 4);
+  assert.equal(StudioMath.filterProjects(PROJECTS, "experiments").length, 1);
+  assert.ok(StudioMath.filterProjects(PROJECTS, "live").every((p) => Boolean(p.site)));
+});
+
+test("filterNotes filters by tag and free-text query cleanly", () => {
+  const sample = [
+    { title: "Kubelka-Munk lipstick in a PWA", description: "Optical scattering", tags: ["optics", "browser"] },
+    { title: "Fixed-point EQ without an FPU", description: "Q28/Q30 biquad", tags: ["systems", "dsp"] },
+    { title: "Equal wall-clock VRPTW", description: "ALNS + HiGHS", tags: ["research", "optimization"] },
+  ];
+  assert.equal(StudioMath.filterNotes(sample, "all", "").length, 3);
+  assert.equal(StudioMath.filterNotes(sample, "dsp", "").length, 1);
+  assert.equal(StudioMath.filterNotes(sample, "all", "lipstick").length, 1);
+  assert.equal(StudioMath.filterNotes(sample, "dsp", "lipstick").length, 0);
+});
+
+test("buildContributionCalendar aligns 2026 commit art on exact Sunday rows without slicing days", () => {
+  // 2026-01-01 is a Thursday (UTC weekday 4) -> 4 leading empty pad cells before Jan 1
+  const days = [];
+  const start = new Date("2026-01-01T00:00:00Z");
+  for (let i = 0; i < 365; i++) {
+    const dt = new Date(start.getTime() + i * 86400000);
+    days.push({ date: dt.toISOString().slice(0, 10), level: i % 10 === 0 ? 4 : 1 });
+  }
+  const cal = StudioMath.buildContributionCalendar(days);
+  assert.equal(cal.weeks, 53);
+  assert.equal(cal.cells.length, 53 * 7);
+  assert.equal(cal.cells[0].empty, true);
+  assert.equal(cal.cells[3].empty, true);
+  assert.equal(cal.cells[4].empty, false);
+  assert.equal(cal.cells[4].date, "2026-01-01");
+  assert.equal(cal.cells[4].weekday, 4);
+  assert.equal(cal.activeDays, 365);
+  assert.equal(cal.peakDays, 37);
+  assert.ok(cal.months.length >= 11 && cal.months[0].label === "jan");
+});
+
+test("RAT LinUCB bandit router scores arms and updates posteriors deterministically across races", () => {
+  const s0 = StudioMath.createRatBandit();
+  const task = StudioMath.RAT_TASKS[0];
+  const scored = StudioMath.scoreRatArms(s0, task, 0.45);
+  assert.equal(scored.length, 3);
+  assert.ok(scored[0].ucb >= scored[1].ucb && scored[1].ucb >= scored[2].ucb);
+
+  const race1 = StudioMath.runRatRace(s0, task, 0.45, "dual", () => 0.15);
+  assert.equal(race1.state.round, 1);
+  assert.equal(race1.lanes.length, 2);
+  assert.equal(race1.winner.verified, true);
+  assert.ok(race1.tokensUsed < race1.frontierTokens, "dual worktree race saves tokens over frontier baseline");
+  assert.ok(race1.savedPct > 0);
+  assert.equal(race1.state.arms[race1.lanes[0].armId].pulls, 1);
+
+  // Escalation path when single lane fails deterministic tests
+  const raceFail = StudioMath.runRatRace(s0, StudioMath.RAT_TASKS[3], 0.45, "single", () => 0.99);
+  assert.equal(raceFail.escalated, true);
+  assert.equal(raceFail.winner.verified, true);
+});
+
+test("all 9 projects have complete engineering dossiers, cheeky quips, and valid schematics", () => {
   assert.equal(PROJECTS.length, 9);
   const live = PROJECTS.filter((p) => p.site);
   assert.equal(live.length, 3, "three projects have live websites");
@@ -102,17 +104,9 @@ test("all 9 projects have concise monitor copy, cheeky quips, valid schematics, 
     assert.ok(Array.isArray(p.decisions) && p.decisions.length >= 2, `${p.slug} lists engineering decisions`);
     assert.ok(p.results && p.results.length > 20, `${p.slug} states real results/status`);
     assert.ok(!JSON.stringify(p).includes("VRPTW-VI.pdf"), `${p.slug} has no broken PDF link`);
-    assert.ok(p.monitorMeta && p.monitorMeta.length <= 36, `${p.slug} has concise non-truncating monitorMeta`);
-    assert.ok(p.monitorDesc && p.monitorDesc.length <= 104, `${p.slug} has concise non-truncating monitorDesc`);
     assert.ok(p.quip && p.quip.length >= 10 && p.quip.length <= 64, `${p.slug} has cheeky hover quip`);
     assert.ok(p.site || p.repo, `${p.slug} has a direct product redirect URL`);
-    assert.equal(p.demo, undefined, `${p.slug} has gutted interactive demo metadata`);
     const svg = renderSchematic(p.schematic, p.title);
     assert.ok(svg.startsWith("<svg") && svg.includes("</svg>"), `${p.slug} renders valid inline SVG`);
-  }
-
-  for (const fn of [renderMacLightsIcon, renderMacDiceIcon, renderMacFolderIcon, renderMacNoteIcon, renderMonitorStandSvg]) {
-    const out = fn();
-    assert.ok(out.startsWith("<svg") && out.includes("</svg>"), `${fn.name} renders valid SVG`);
   }
 });

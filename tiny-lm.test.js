@@ -90,4 +90,9 @@ test("parseGitHubContributions extracts dates, levels, and yearly total", () => 
   assert.equal(parsed.days.length, 3);
   assert.deepEqual(parsed.days[0], { date: "2026-12-16", level: 0 });
   assert.deepEqual(parsed.days[2], { date: "2026-12-18", level: 4 });
+
+  const yearHtml = `<h2>5,523 contributions in 2026</h2><td data-date="2026-01-01" data-level="3"></td>`;
+  const parsedYear = parseGitHubContributions(yearHtml);
+  assert.equal(parsedYear.total, 5523);
+  assert.deepEqual(parsedYear.days, [{ date: "2026-01-01", level: 3 }]);
 });
