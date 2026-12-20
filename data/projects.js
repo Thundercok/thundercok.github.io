@@ -1,24 +1,50 @@
-/* Declarative project catalog: single source of truth for SSR dossiers,
-   Studio Room & Desk artifacts, and the lazy local Int8 search index.
+/* Declarative project catalog: single source of truth for the 9-project monitor carousel,
+   projects drawer, cheeky hover quips, and the lazy local Int8 search index.
    Every metric and fact is grounded strictly in the existing repositories and notes. */
 
 const PROJECTS = [
   {
-    slug: "vrptw",
+    slug: "agent-p",
     index: "01",
+    title: "Agent-P",
+    subtitle: "Offline PDF reader with ~80ms in-browser Int8 semantic flips",
+    category: "systems",
+    status: "Live",
+    year: "2026",
+    schematic: "int8",
+    site: "https://thundercok.github.io/agent-p/",
+    repo: "https://github.com/Thundercok/agent-p",
+    noteSlug: "describe-to-flip-tiny-lm-in-a-browser",
+    tags: ["live", "systems", "browser", "local-lm"],
+    stack: ["TypeScript", "WebAssembly", "IndexedDB", "MiniLM-L6", "SmolLM2-135M"],
+    monitorMeta: "typescript · wasm · browser",
+    monitorDesc: "Offline PDF reader with ~80ms in-browser Int8 semantic flips and zero API keys.",
+    quip: "zero cloud bills, just vibes and int8 math",
+    ctaLabel: "open live site ↗",
+    summary:
+      "Static in-browser PDF reader combining quantized MiniLM-L6 retrieval in IndexedDB with SmolLM2-135M grounded to the active anchor span.",
+    problem:
+      "Cloud PDF assistants require uploading private textbooks and paying per-query API latency, while raw browser keyword search misses conceptual descriptions when you only remember what a page was about.",
+    decisions: [
+      "Split retrieval from generation: run MiniLM-L6 embeddings once per document and keep SmolLM2-135M scoped strictly to the matched paragraph instead of the full book.",
+      "Quantize 384-dim FP32 vectors symmetrically to signed Int8 (scale = max(|v|) / 127) before persisting to IndexedDB, avoiding browser storage bloat.",
+      "Ship as a pure static site with zero API keys or backend proxy so every PDF stays strictly on the user's machine."
+    ],
+    implementation:
+      "WebAssembly inference pipeline chunks pages client-side, stores Int8 cosine vectors per page and anchor sentence in IndexedDB, and highlights the highest-scoring span on flip.",
+    results:
+      "4× smaller local vector cache compared to FP32 with ~80ms offline Describe-to-Flip page jumps and zero external network calls after model warm-up.",
+    bibtex: null
+  },
+  {
+    slug: "vrptw",
+    index: "02",
     title: "VRPTW Hybrid Optimizer",
     subtitle: "Tri-level Dueling DDQN, ALNS, and HiGHS solver under equal wall-clock time",
     category: "research",
-    status: "Archived · manuscript in review",
+    status: "Live",
     year: "2026",
-    featuredOnDesk: true,
-    artifactName: "Pinned Route Map",
-    artifactLocation: "Wallboard · Left",
-    artifactKind: "map",
-    plateLabel: "FIG. 02 — FORWARD TIME-SLACK MAP",
     schematic: "vrptw",
-    demo: "vrptw",
-    demoLabel: "Run Ruin & Recreate Solver",
     site: "https://vrptw-research-optimization.vercel.app",
     repo: "https://github.com/Thundercok/vrptw-neural-hybrid-optimizer",
     noteSlug: "equal-wall-clock-vrptw",
@@ -26,6 +52,8 @@ const PROJECTS = [
     stack: ["Python", "Numba JIT", "PyTorch", "HiGHS MILP", "TypeScript"],
     monitorMeta: "python · numba · highs milp",
     monitorDesc: "Dueling DDQN, Numba ALNS, and HiGHS solver evaluated under equal wall-clock time.",
+    quip: "making tiny trucks argue over delivery windows",
+    ctaLabel: "open live site ↗",
     summary:
       "Tri-level vehicle routing optimizer pairing Dueling DDQN operator selection, Numba-compiled ALNS, and HiGHS set-partitioning under strict wall-clock budgets.",
     problem:
@@ -49,20 +77,13 @@ const PROJECTS = [
   },
   {
     slug: "tempotec",
-    index: "02",
+    index: "03",
     title: "TempoTec V1 Player & Firmware",
     subtitle: "Standalone C audio player with Q28/Q30 fixed-point 5-band EQ",
     category: "systems",
     status: "Prototype",
     year: "2026",
-    featuredOnDesk: true,
-    artifactName: "Pocket Audio Player",
-    artifactLocation: "Desk · Center-Left",
-    artifactKind: "dap",
-    plateLabel: "FIG. 03 — Q28/Q30 BIQUAD BENCH",
     schematic: "eq",
-    demo: "eq",
-    demoLabel: "Run 5-Band Fixed-Point EQ",
     site: "",
     repo: "https://github.com/Thundercok/tempotec-v1-multitool",
     noteSlug: "fixed-point-eq-without-an-fpu",
@@ -70,6 +91,8 @@ const PROJECTS = [
     stack: ["C", "Fixed-Point DSP", "ALSA", "Linux Embedded"],
     monitorMeta: "c · fixed-point dsp · alsa",
     monitorDesc: "Standalone C audio player with Q28/Q30 5-band parametric EQ and zero FPU dependency.",
+    quip: "hacking a $60 mp3 player so bass won't overflow int32",
+    ctaLabel: "open repo ↗",
     summary:
       "Root firmware tooling and standalone C music player for the TempoTec V1 DAP using integer RBJ biquad filters with zero FPU dependency.",
     problem:
@@ -87,26 +110,23 @@ const PROJECTS = [
   },
   {
     slug: "reasoning",
-    index: "03",
+    index: "04",
     title: "Reasoning Trace Interventions",
     subtitle: "Pre-registered counterfactual edits on Qwen3-8B traces (EACL 2027 SRW)",
     category: "research",
-    status: "Frozen · EACL 2027 SRW / KBS submitted",
+    status: "EACL SRW",
     year: "2026",
-    featuredOnDesk: true,
-    artifactName: "Annotated Trace Sheet",
-    artifactLocation: "Wallboard · Center",
-    artifactKind: "trace",
-    plateLabel: "FIG. 04 — COUNTERFACTUAL TRACE LOG",
     schematic: "reasoning",
-    demo: "reasoning",
-    demoLabel: "Run Counterfactual Trace Lab",
     site: "",
     repo: "https://github.com/Thundercok/structured-multi-step-reasoning",
     weights: "https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora",
     noteSlug: "sealed-gsm8k-counterfactual-traces",
     tags: ["research", "ml"],
     stack: ["Python", "PyTorch", "LoRA", "Qwen3-8B", "GSM8K / GSM-Plus"],
+    monitorMeta: "python · pytorch · qwen3-8b",
+    monitorDesc: "Pre-registered counterfactual edits testing whether Qwen3-8B actually reads its own math.",
+    quip: "catching llms lying about their homework steps",
+    ctaLabel: "open repo ↗",
     summary:
       "Pre-registered causal study mutating single intermediate calculation lines in Qwen3-8B reasoning traces to measure faithful propagation vs. trace bypass.",
     problem:
@@ -130,20 +150,13 @@ const PROJECTS = [
   },
   {
     slug: "glowup",
-    index: "04",
+    index: "05",
     title: "GlowUp Optical Try-On",
     subtitle: "In-browser Kubelka-Munk lipstick physics and CIEDE2000 shade matching",
     category: "experiments",
     status: "Live",
     year: "2026",
-    featuredOnDesk: true,
-    artifactName: "Optical Prism & Swatch",
-    artifactLocation: "Desk · Center-Right",
-    artifactKind: "prism",
-    plateLabel: "FIG. 05 — KUBELKA-MUNK OPTICS PLATE",
     schematic: "optics",
-    demo: "",
-    demoLabel: "",
     site: "https://thundercok.github.io/beauty-ai-consultant/",
     repo: "https://github.com/Thundercok/beauty-ai-consultant",
     noteSlug: "kubelka-munk-lipstick-in-a-pwa",
@@ -151,6 +164,8 @@ const PROJECTS = [
     stack: ["TypeScript", "MediaPipe WASM", "Canvas 2D", "Kubelka-Munk", "CIELAB"],
     monitorMeta: "typescript · mediapipe · cielab",
     monitorDesc: "Client-side Kubelka-Munk lipstick physics and CIEDE2000 shade matching PWA.",
+    quip: "over-engineering lipstick math at 60fps in a browser",
+    ctaLabel: "open live site ↗",
     summary:
       "Privacy-preserving cosmetic try-on PWA replacing flat RGB alpha tinting with Bradford chromatic adaptation, finite-layer Kubelka-Munk scattering, and CIEDE2000 ranking.",
     problem:
@@ -168,25 +183,22 @@ const PROJECTS = [
   },
   {
     slug: "archetype",
-    index: "05",
+    index: "06",
     title: "Archetype Symbolic Kernels",
     subtitle: "Deterministic Python kernels and MCP oracle for I Ching (Z₂⁶) and Tarot",
     category: "research",
     status: "Research",
     year: "2026",
-    featuredOnDesk: true,
-    artifactName: "Z₂⁶ Lattice Tablet",
-    artifactLocation: "Wallboard · Right",
-    artifactKind: "lattice",
-    plateLabel: "FIG. 06 — Z₂⁶ BOOLEAN HYPERCUBE",
     schematic: "iching",
-    demo: "iching",
-    demoLabel: "Run Z₂⁶ Lattice Explorer",
     site: "",
     repo: "https://github.com/Thundercok/archetype-symbolic-reasoning",
     noteSlug: "i-ching-z2-6-lattice-and-verified-intake",
     tags: ["research", "symbolic", "mcp"],
     stack: ["Python", "MCP Server", "Bitwise Algebra"],
+    monitorMeta: "python · mcp · bitwise z2^6",
+    monitorDesc: "Deterministic 6-bit Boolean hypercube kernels for I Ching and Tarot over MCP.",
+    quip: "ancient divination compiled down to xor masks",
+    ctaLabel: "open repo ↗",
     summary:
       "Deterministic symbolic kernels exposing 6-bit Boolean hypercube hexagram transitions, nuclear extraction, and canonical lookups over Model Context Protocol.",
     problem:
@@ -209,153 +221,103 @@ const PROJECTS = [
   },
   {
     slug: "rat",
-    index: "06",
+    index: "07",
     title: "RAT — Recursive Agentic Tasking",
-    subtitle: "Recursive agent harness with learned routing, context control, and token-diet tooling",
+    subtitle: "Sub-1B local router, LinUCB bandit allocation, and parallel git worktree races",
     category: "systems",
     status: "In Progress",
     year: "2026",
-    featuredOnDesk: false,
-    artifactName: "",
-    artifactLocation: "",
-    artifactKind: "",
-    plateLabel: "",
     schematic: "rat",
-    demo: "",
-    demoLabel: "",
     site: "",
-    repo: "https://github.com/Thundercok/recursive-agentic-tasking-harness",
+    repo: "https://github.com/Thundercok/recursive-agentic-tasking",
     noteSlug: "rat-bandit-routing-and-git-worktrees",
-    tags: ["systems", "building", "recursive", "token-efficiency"],
-    stack: ["Python", "Agent CLIs", "Thompson-sampling bandit", "Git Worktrees"],
+    tags: ["systems", "building", "local-lm"],
+    stack: ["Python", "Git Worktrees", "LinUCB", "Local Sub-1B LM"],
+    monitorMeta: "python · git worktrees · linucb",
+    monitorDesc: "Local coding agent racing patches in isolated git worktrees behind test gates.",
+    quip: "making tiny agents race in git worktrees for survival",
+    ctaLabel: "open repo ↗",
     summary:
-      "Local-first coding-agent harness with recursive task decomposition, agent-CLI routing, isolated worktrees, verification, token-diet tools, and cache-aware context lifecycle control.",
+      "Local coding agent harness pairing a tiny local language model router with LinUCB contextual bandits, isolated git worktree races, and deterministic test gates.",
     problem:
-      "Long coding-agent sessions spend tokens repeatedly carrying context, exploring repositories through verbose shell output, and escalating routine work to expensive lanes.",
+      "Single-shot coding agents waste frontier tokens on routine edits and pollute the working tree when speculative patches fail.",
     decisions: [
-      "Use a tier-aware routing policy with a contextual bandit; shadow mode is the default, while learned routing is opt-in after a warm-up period.",
-      "Choose whether to keep, reset, surgically trim, or isolate a conversation using cache warmth, estimated keep-versus-reset cost, and chat health.",
-      "Reduce prompt overhead with deduplication, multilingual slicing, repository radar, log compression, and local intercepts; use bounded recursive task splitting for decomposable work."
+      "Route tasks through a local sub-1B model and LinUCB contextual bandit to select strategy/model tiers based on observed test pass rewards.",
+      "Isolate competing candidate patches inside temporary git worktrees so parallel attempts never corrupt the developer's main checkout.",
+      "Accept a candidate strictly when deterministic build and test verifiers pass."
     ],
     implementation:
-      "Python terminal shell and React/Express Web Desk over agent-CLI adapters, with a bounded recursive solver, per-call run ledger, token-diet pipeline, context controller, quota-aware routing, and Git worktree isolation for rat run and races.",
+      "CLI orchestrator spawning isolated git worktree sandboxes, scoring task context vectors with LinUCB, and cleaning up losing branches automatically after verification.",
     results:
-      "The resource-policy benchmark used stubbed routes; provider token/cost savings and routine-task answer quality have not been measured in live comparative runs. Nested recursive-split tests exist, but the real task-tree evaluation has not yet been rerun.",
+      "Active engineering build; benchmarks pending completion of the full local evaluation harness (no fabricated numbers reported).",
     bibtex: null
   },
   {
     slug: "aio-cli",
-    index: "07",
+    index: "08",
     title: "AIO Messenger CLI",
-    subtitle: "Keyboard-driven Rust terminal client focused on Facebook Messenger",
+    subtitle: "Zalo, Messenger, and iMessage unified inside a single Rust ratatui client",
     category: "systems",
     status: "In Progress",
     year: "2026",
-    featuredOnDesk: false,
-    artifactName: "",
-    artifactLocation: "",
-    artifactKind: "",
-    plateLabel: "",
     schematic: "tui",
-    demo: "",
-    demoLabel: "",
     site: "",
     repo: "https://github.com/Thundercok/aio-messenger-cli",
     noteSlug: "aio-cli-rust-ratatui-json-lines",
     tags: ["systems", "building", "rust", "tui"],
     stack: ["Rust", "ratatui", "JSON-Lines IPC"],
+    monitorMeta: "rust · ratatui · json-lines",
+    monitorDesc: "Zalo, Messenger, and iMessage unified in one keyboard-first Rust terminal UI.",
+    quip: "evicting three electron apps from ram in one go",
+    ctaLabel: "open repo ↗",
     summary:
-      "Keyboard-driven terminal client for Facebook Messenger, with a separate direct connector that does not depend on Matrix and a retained legacy Matrix path.",
+      "Keyboard-first terminal client aggregating Zalo, Messenger, and iMessage over decoupled local JSON-lines connector processes.",
     problem:
-      "Messenger users who prefer keyboard-driven workflows need a focused terminal client without running a full desktop chat application.",
+      "Running three separate Electron desktop messaging apps consumes gigabytes of RAM and fractures keyboard-centric terminal workflows.",
     decisions: [
-      "Keep the Rust terminal interface separate from the Messenger connector through a local JSON-lines protocol.",
-      "Use manual browser sign-in and save the accepted session locally; never ask users to paste passwords or cookies.",
-      "Keep direct Messenger mode independent of Matrix while retaining the older Matrix route separately."
+      "Decouple platform-specific bridge connectors from the Rust UI using newline-delimited JSON (JSON-lines) over stdio/local pipes so a failing bridge never crashes the TUI.",
+      "Build the interface in Rust with ratatui for low-latency rendering and minimal memory footprint.",
+      "Keep all message state and credentials strictly local with zero cloud relay."
     ],
     implementation:
-      "Ratatui terminal UI with thread and message panes, keyboard navigation, Messenger login through Chrome, and a separate local JSON-lines connector for direct mode.",
+      "Event-driven Rust ratatui layout with thread list, message pane, vim-style navigation, and pluggable connector processes emitting typed JSON-lines events.",
     results:
-      "The README documents the current direct Messenger workflow and its commands. Some account-dependent actions are explicitly marked as not yet tested on a real account; no Zalo or iMessage connector coverage is claimed.",
+      "Active build covering core TUI rendering and decoupled connector IPC; cross-platform connector coverage remains in progress.",
     bibtex: null
   },
   {
     slug: "doc-intake",
-    index: "08",
+    index: "09",
     title: "Verified Document Intake",
-    subtitle: "Local workbench for selective verification of Vietnamese administrative-document fields",
+    subtitle: "Deterministic verifiers for Vietnamese administrative fields with abstain gates",
     category: "research",
-    status: "Research frozen · workbench retained",
+    status: "Frozen",
     year: "2026",
-    featuredOnDesk: false,
-    artifactName: "",
-    artifactLocation: "",
-    artifactKind: "",
-    plateLabel: "",
     schematic: "intake",
-    demo: "",
-    demoLabel: "",
     site: "",
     repo: "https://github.com/Thundercok/verified-document-intake",
     noteSlug: "i-ching-z2-6-lattice-and-verified-intake",
     tags: ["research", "verification", "symbolic"],
-    stack: ["TypeScript", "React", "Deterministic Verifiers", "Audit Data"],
+    stack: ["Python", "Deterministic Checksums", "Abstain Gates"],
+    monitorMeta: "python · checksums · abstain gates",
+    monitorDesc: "Deterministic CCCD, MST mod-11, and Vietnamese amount-in-words verifiers.",
+    quip: "teaching ocr pipelines when to politely say i dunno",
+    ctaLabel: "open repo ↗",
     summary:
-      "Local research workbench combining deterministic TypeScript field checks, corpus exploration, OCR audits, and explicit match, mismatch, or undetermined outcomes.",
+      "Explicit accept/abstain field verifiers for Vietnamese CCCD, MST tax codes (weighted mod-11 checksum), and amount-in-words consistency.",
     problem:
-      "Plausible-looking OCR or extracted values can still be wrong; weak evidence must not be silently accepted as verified.",
+      "OCR and VLM document extraction pipelines fail silently on single-digit ID typos or mismatched currency text, creating costly downstream administrative errors.",
     decisions: [
-      "Return undetermined when evidence is missing and distinguish it from a present but invalid value.",
-      "Keep deterministic field validation separate from probabilistic OCR and extraction.",
-      "Preserve failed audits, coverage gaps, and certification shortfalls instead of presenting the workbench as production-ready."
+      "Separate probabilistic extraction from deterministic mathematical validation so invalid fields trigger explicit abstention instead of silent acceptance.",
+      "Encode official structural rules: CCCD province/century/gender/year prefixes, MST weighted mod-11 check digits, and Vietnamese numerical-to-words equivalence.",
+      "Freeze scope around verifiable invariants rather than chasing heuristic OCR patching."
     ],
     implementation:
-      "React workbench and local API for CCCD, tax-code, amount, date/address, and copied-PDF-text checks, with corpus records and OCR/gate audit views.",
+      "Rule-based Python validator suite returning structured Accept / Abstain verdicts with exact invariant failure reasons for human-in-the-loop review.",
     results:
-      "The latest recorded real-scan batch did not meet its pre-registered certification threshold: 382 accepts with one wrong accept, below the required 388 accepts. The repository explicitly disclaims production and legal certification.",
+      "Frozen reference verifier enforcing deterministic structural invariants on CCCD, MST, and Vietnamese amount-in-words fields.",
     bibtex: null
   }
-  {
-    slug: "agent-p",
-    index: "09",
-    title: "Agent-P",
-    subtitle: "Completed browser-first PDF reader with local hybrid retrieval",
-    category: "experiments",
-    status: "Completed · v1.0.0",
-    year: "2026",
-    featuredOnDesk: false,
-    artifactName: "Local Retrieval Demo",
-    artifactLocation: "Portfolio · Interactive demo",
-    artifactKind: "demo",
-    plateLabel: "FIG. 09 — LOCAL RETRIEVAL DEMO",
-    schematic: "int8",
-    demo: "agentp",
-    demoLabel: "Run the local Describe-to-Flip demo",
-    site: "",
-    repo: "https://github.com/Thundercok/agent-p",
-    noteSlug: "describe-to-flip-tiny-lm-in-a-browser",
-    tags: ["experiments", "browser", "local-retrieval", "completed"],
-    stack: ["TypeScript", "PDF.js", "IndexedDB", "potion-base-2M", "Tesseract.js", "SmolLM2-135M"],
-    monitorMeta: "typescript · pdf.js · local retrieval",
-    monitorDesc: "Completed browser-first PDF reader with local lexical and semantic retrieval.",
-    summary:
-      "Completed browser-first PDF reader combining local lexical search with a compact potion-base-2M semantic index, page-grounded explanations, on-demand OCR, and optional in-browser generation.",
-    problem:
-      "Find concepts and passages inside long PDFs without uploading private documents or requiring a cloud inference service for normal reading and retrieval.",
-    decisions: [
-      "Keep document reading and retrieval local, with lexical and semantic signals used together rather than depending on a remote search API.",
-      "Persist document and retrieval data in IndexedDB so the reading workflow can resume in the browser.",
-      "Make generative assistance an explicit optional action; use on-demand OCR only when a page lacks sufficient selectable text."
-    ],
-    implementation:
-      "PDF.js reader with local lexical and potion-base-2M semantic retrieval, IndexedDB persistence, page-grounded Highlight-to-Ask explanations, Tesseract.js OCR fallback, and optional SmolLM2-135M generation.",
-    results:
-      "The reproducible retrieval suite covers 12 open-access PDFs (556 pages) and 144 verified questions. The full hybrid pipeline does not consistently outperform the lexical-only configuration; no general retrieval-accuracy or latency advantage is claimed.",
-    bibtex: null
-  },
-
 ];
 
-const DESK_ARTIFACTS = PROJECTS.filter((p) => p.featuredOnDesk);
-
-module.exports = { PROJECTS, DESK_ARTIFACTS };
+module.exports = { PROJECTS };

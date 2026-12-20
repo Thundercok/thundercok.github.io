@@ -2,6 +2,13 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const StudioMath = require("../lib/studio-math");
 const { renderSchematic } = require("../lib/schematics");
+const {
+  renderMacLightsIcon,
+  renderMacDiceIcon,
+  renderMacFolderIcon,
+  renderMacNoteIcon,
+  renderMonitorStandSvg,
+} = require("../lib/room-hardware");
 const { PROJECTS } = require("../data/projects");
 
 test("computeRoomParallax separates foreground props from recessed wall cleanly and stays edge-safe", () => {
@@ -65,36 +72,47 @@ test("drawer state machine enforces a single active drawer and toggles cleanly",
   assert.equal(StudioMath.selectActiveDrawer("about", "unknown"), null);
 });
 
-test("formatDeskClock produces zero-padded tabular numerals and cycleIndex wraps cleanly", () => {
-  const d = new Date(2026, 11, 19, 7, 5, 9);
+test("formatDeskClock, cycleIndex, and pickRandomIndex behave deterministically", () => {
+  const d = new Date(2026, 11, 20, 7, 5, 9);
   const formatted = StudioMath.formatDeskClock(d);
   assert.equal(formatted.hhmm, "07:05");
   assert.equal(formatted.secs, "09");
   assert.equal(formatted.hhmmss, "07:05:09");
-  assert.equal(formatted.dateLabel, "sat dec 19");
+  assert.equal(formatted.dateLabel, "sun dec 20");
 
-  assert.equal(StudioMath.cycleIndex(0, -1, 4), 3);
-  assert.equal(StudioMath.cycleIndex(3, 1, 4), 0);
-  assert.equal(StudioMath.cycleIndex(1, 1, 4), 2);
+  assert.equal(StudioMath.cycleIndex(0, -1, 9), 8);
+  assert.equal(StudioMath.cycleIndex(8, 1, 9), 0);
+  assert.equal(StudioMath.cycleIndex(3, 1, 9), 4);
+
+  for (let cur = 0; cur < 9; cur++) {
+    const low = StudioMath.pickRandomIndex(cur, 9, () => 0);
+    const high = StudioMath.pickRandomIndex(cur, 9, () => 0.99999);
+    assert.notEqual(low, cur, "surprise dice never lands on current index (low)");
+    assert.notEqual(high, cur, "surprise dice never lands on current index (high)");
+    assert.ok(low >= 0 && low < 9 && high >= 0 && high < 9);
+  }
 });
 
-test("all 9 projects have valid handcrafted SVG schematics and zero broken VRPTW PDF links", () => {
+test("all 9 projects have concise monitor copy, cheeky quips, valid schematics, and zero interactive demo hooks", () => {
   assert.equal(PROJECTS.length, 9);
   const live = PROJECTS.filter((p) => p.site);
-  assert.equal(live.length, 3, "three projects have live demo websites");
+  assert.equal(live.length, 3, "three projects have live websites");
   for (const p of PROJECTS) {
     assert.ok(p.problem && p.problem.length > 20, `${p.slug} has a problem statement`);
     assert.ok(Array.isArray(p.decisions) && p.decisions.length >= 2, `${p.slug} lists engineering decisions`);
     assert.ok(p.results && p.results.length > 20, `${p.slug} states real results/status`);
     assert.ok(!JSON.stringify(p).includes("VRPTW-VI.pdf"), `${p.slug} has no broken PDF link`);
+    assert.ok(p.monitorMeta && p.monitorMeta.length <= 36, `${p.slug} has concise non-truncating monitorMeta`);
+    assert.ok(p.monitorDesc && p.monitorDesc.length <= 104, `${p.slug} has concise non-truncating monitorDesc`);
+    assert.ok(p.quip && p.quip.length >= 10 && p.quip.length <= 64, `${p.slug} has cheeky hover quip`);
+    assert.ok(p.site || p.repo, `${p.slug} has a direct product redirect URL`);
+    assert.equal(p.demo, undefined, `${p.slug} has gutted interactive demo metadata`);
     const svg = renderSchematic(p.schematic, p.title);
     assert.ok(svg.startsWith("<svg") && svg.includes("</svg>"), `${p.slug} renders valid inline SVG`);
   }
-  const featured = ["agent-p", "vrptw", "glowup", "tempotec"].map((s) => PROJECTS.find((p) => p.slug === s));
-  for (const p of featured) {
-    assert.ok(p && p.monitorMeta && p.monitorMeta.length <= 36, `${p.slug} has concise non-truncating monitorMeta`);
-    assert.ok(p && p.monitorDesc && p.monitorDesc.length <= 96, `${p.slug} has concise non-truncating monitorDesc`);
+
+  for (const fn of [renderMacLightsIcon, renderMacDiceIcon, renderMacFolderIcon, renderMacNoteIcon, renderMonitorStandSvg]) {
+    const out = fn();
+    assert.ok(out.startsWith("<svg") && out.includes("</svg>"), `${fn.name} renders valid SVG`);
   }
-  const rat = PROJECTS.find((p) => p.slug === "rat");
-  assert.equal(rat.demo, "", "RAT keeps no interactive demo per user preference");
 });

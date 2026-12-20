@@ -6,28 +6,21 @@ const { marked } = require("marked");
 const { PROJECTS } = require("./data/projects");
 const { renderSchematic } = require("./lib/schematics");
 const {
-  renderDeskLampSvg,
-  renderTempoTecSvg,
-  renderNotebookSvg,
+  renderMacLightsIcon,
+  renderMacDiceIcon,
+  renderMacFolderIcon,
+  renderMacNoteIcon,
   renderMonitorStandSvg,
 } = require("./lib/room-hardware");
 
 const app = express();
 const PORT = 3000;
 const HOST = "0.0.0.0";
-const ASSET_V = "20";
+const ASSET_V = "29";
 const SITE_URL = process.env.APP_URL || "https://thundercok.github.io";
 
 const rootDir = __dirname;
 const notesDir = path.join(rootDir, "notes");
-
-const DEMO_LABELS = {
-  "agent-p": "agent-p · int8 describe-to-flip",
-  tempotec: "tempotec v1 · fixed-point 5-band eq",
-  vrptw: "vrptw · ruin & recreate solver",
-  reasoning: "reasoning · counterfactual trace lab",
-  archetype: "archetype · i ching z₂⁶ lattice",
-};
 
 /* ---------- lightweight built-in gzip compression + security headers ---------- */
 app.use((req, res, next) => {
@@ -138,7 +131,7 @@ function loadNotes() {
     const slug = slugMatch ? slugMatch[2] : file.replace(/\.md$/, "");
     const title = meta.title || slug.replace(/-/g, " ");
     const description = meta.description || "";
-    const demo = (meta.demo || "").trim();
+    const projectRef = (meta.demo || "").trim();
     const tags = (meta.tags || "")
       .split(",")
       .map((t) => t.trim().toLowerCase())
@@ -151,7 +144,7 @@ function loadNotes() {
       slug,
       title,
       description,
-      demo,
+      projectRef,
       tags,
       dateStr,
       dates,
@@ -162,6 +155,15 @@ function loadNotes() {
   });
   notes.sort((a, b) => b.dateStr.localeCompare(a.dateStr));
   return notes;
+}
+
+function findCompanionProject(note) {
+  if (!note) return null;
+  if (note.projectRef) {
+    const byRef = PROJECTS.find((p) => p.slug === note.projectRef);
+    if (byRef) return byRef;
+  }
+  return PROJECTS.find((p) => p.noteSlug === note.slug) || null;
 }
 
 /* ---------- real GitHub contribution parser + 30-min cache ---------- */
@@ -188,7 +190,7 @@ async function fetchGitHubActivity() {
   if (ghCache.data && Date.now() - ghCache.t < 30 * 60 * 1000) return ghCache.data;
   try {
     const resp = await fetch("https://github.com/users/Thundercok/contributions", {
-      headers: { "User-Agent": "huy-huynh-portfolio/3.0", Accept: "text/html" },
+      headers: { "User-Agent": "huy-huynh-portfolio/3.1", Accept: "text/html" },
       signal: AbortSignal.timeout(5000),
     });
     if (resp.ok) {
@@ -206,7 +208,7 @@ async function fetchGitHubActivity() {
 
   try {
     const evResp = await fetch("https://api.github.com/users/Thundercok/events/public?per_page=100", {
-      headers: { "User-Agent": "huy-huynh-portfolio/3.0", Accept: "application/vnd.github+json" },
+      headers: { "User-Agent": "huy-huynh-portfolio/3.1", Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(5000),
     });
     if (evResp.ok) {
@@ -248,7 +250,7 @@ const OTHER_PROJECTS = PROJECTS.filter((p) => !p.site);
 const ORDERED_PROJECTS = [...LIVE_PROJECTS, ...OTHER_PROJECTS];
 
 /* ---------- shared HTML helpers ---------- */
-function renderHead({ title, description, pathName = "/", type = "website", jsonLd = null, extraScripts = "" }) {
+function renderHead({ title, description, pathName = "/", type = "website", jsonLd = null }) {
   const t = escapeHtml(title);
   const d = escapeHtml(description);
   const url = escapeHtml(SITE_URL.replace(/\/$/, "") + pathName);
@@ -284,7 +286,7 @@ ${ldScript}
   })();
 </script>
 <script src="/ink.js?v=${ASSET_V}" defer></script>
-${extraScripts}
+<script src="/lib/studio-math.js?v=${ASSET_V}" defer></script>
 <script src="/main.js?v=${ASSET_V}" defer></script>`;
 }
 
@@ -293,31 +295,31 @@ function renderProjectsMenu() {
     (p) => `<li>
       <a class="pm-item" href="${escapeHtml(p.site)}" target="_blank" rel="noopener">
         <span class="pm-name">${escapeHtml(p.title.toLowerCase())} ↗</span>
-        <span class="pm-sub">${escapeHtml(p.subtitle.toLowerCase())}</span>
+        <span class="pm-sub">${escapeHtml(p.quip || p.subtitle.toLowerCase())}</span>
       </a>
     </li>`
   ).join("");
 
   const otherItems = OTHER_PROJECTS.map(
     (p) => `<li>
-      <a class="pm-item" href="/#${escapeHtml(p.slug)}" data-project-jump="${escapeHtml(p.slug)}">
-        <span class="pm-name">${escapeHtml(p.title.toLowerCase())}${p.demo ? " ▸" : ""}</span>
-        <span class="pm-sub">${escapeHtml(p.stack.slice(0, 3).join(" · ").toLowerCase())}</span>
+      <a class="pm-item" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener">
+        <span class="pm-name">${escapeHtml(p.title.toLowerCase())} ↗</span>
+        <span class="pm-sub">${escapeHtml(p.quip || p.stack.slice(0, 3).join(" · ").toLowerCase())}</span>
       </a>
     </li>`
   ).join("");
 
   return `<div class="projects-menu" id="projects-menu" hidden role="menu" aria-label="Projects and live websites">
   <div class="pm-group">
-    <div class="pm-label">live demo websites</div>
+    <div class="pm-label">live websites</div>
     <ul>${liveItems}</ul>
   </div>
   <div class="pm-group">
-    <div class="pm-label">systems, research &amp; local demos</div>
+    <div class="pm-label">github repos &amp; research</div>
     <ul>${otherItems}</ul>
   </div>
   <div class="pm-foot">
-    <a href="/#projects" data-open-drawer="projects" data-close-projects>all ${PROJECTS.length} projects →</a>
+    <a href="/#projects" data-open-drawer="projects" data-close-projects>browse all ${PROJECTS.length} →</a>
     <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
   </div>
 </div>`;
@@ -394,7 +396,7 @@ ${renderBotanicals()}
     <a class="brand" href="/">huy</a>
     <nav class="corner-nav" aria-label="Site navigation">
       <div class="pm-anchor">
-        <button type="button" class="ck ck-projects" id="projects-btn" aria-expanded="false" aria-controls="projects-menu">projects ▾</button>
+        <button type="button" class="ck ck-projects" id="projects-btn" aria-expanded="false" aria-controls="projects-menu">projects<span class="ck-caret" aria-hidden="true">▾</span></button>
         ${renderProjectsMenu()}
       </div>
       ${link("/notes", "notes", "notes", "", "notes")}
@@ -406,6 +408,21 @@ ${renderBotanicals()}
     </div>
   </div>
 </header>`;
+}
+
+/* Global detached Utility Dock — rendered on EVERY page with mood toggle, ink preset, live tabular clock, and / search */
+function renderUtilityDock() {
+  return `<aside class="utility-dock" aria-label="Status bar and quick shortcuts">
+  <button type="button" class="dock-btn dock-mood" id="dock-mood" data-theme-toggle title="Cycle day / dusk / night lighting (shortcut: l)" aria-label="Lighting mood: day">day</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-date" id="desk-clock-date">sun dec 20</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-clock" id="desk-clock-full">00:00:00</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
+</aside>`;
 }
 
 function renderFooter() {
@@ -428,7 +445,7 @@ function renderPaletteHtml() {
   <div class="palette-box">
     <div class="palette-head">
       <span class="palette-prompt" aria-hidden="true">/</span>
-      <input type="text" id="palette-in" placeholder="describe a project, note, or interactive demo…" autocomplete="off" spellcheck="false" aria-label="Search query" />
+      <input type="text" id="palette-in" placeholder="describe a project, repo, or note…" autocomplete="off" spellcheck="false" aria-label="Search query" />
       <button type="button" class="ctrl-btn" id="palette-close" aria-label="Close search">esc</button>
     </div>
     <ul class="palette-list" id="palette-list"></ul>
@@ -442,28 +459,14 @@ function renderPaletteHtml() {
 
 function renderProjectCard(p, isLiveLead) {
   const decisions = p.decisions.map((d) => `<li>${escapeHtml(d)}</li>`).join("");
-  let primaryAction = "";
+  const targetUrl = p.site || p.repo;
+  const primaryLabel = p.site ? "live site ↗" : "open repo ↗";
+  const primaryAction = `<a class="btn-primary has-quip" href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" data-quip="${escapeHtml(p.quip || "")}">${primaryLabel}</a>`;
+
   const secondaryLinks = [];
-
-  if (p.site) {
-    primaryAction = `<a class="btn-primary" href="${escapeHtml(p.site)}" target="_blank" rel="noopener">live site ↗</a>`;
-    if (p.demo) {
-      secondaryLinks.push(
-        `<button type="button" class="text-link" data-launch-demo="${escapeHtml(p.demo)}" data-demo-slug="${escapeHtml(p.slug)}">demo</button>`
-      );
-    }
-    if (p.repo) {
-      secondaryLinks.push(`<a class="text-link" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener">source</a>`);
-    }
-  } else if (p.demo) {
-    primaryAction = `<button type="button" class="btn-primary" data-launch-demo="${escapeHtml(p.demo)}" data-demo-slug="${escapeHtml(p.slug)}">run demo ▸</button>`;
-    if (p.repo) {
-      secondaryLinks.push(`<a class="text-link" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener">source</a>`);
-    }
-  } else if (p.repo) {
-    primaryAction = `<a class="btn-primary" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener">source ↗</a>`;
+  if (p.site && p.repo) {
+    secondaryLinks.push(`<a class="text-link" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener">source</a>`);
   }
-
   if (p.weights) {
     secondaryLinks.push(`<a class="text-link" href="${escapeHtml(p.weights)}" target="_blank" rel="noopener">weights</a>`);
   }
@@ -474,11 +477,9 @@ function renderProjectCard(p, isLiveLead) {
     secondaryLinks.push(`<button type="button" class="text-link" data-copy-bib="${escapeHtml(p.slug)}">bibtex</button>`);
   }
 
-  const metaBits = [p.site ? "live website" : p.status.toLowerCase(), p.demo ? "interactive demo" : "", p.year]
-    .filter(Boolean)
-    .join(" · ");
+  const metaBits = [p.site ? "live website" : p.status.toLowerCase(), p.year].filter(Boolean).join(" · ");
 
-  return `<article class="proj-card${isLiveLead ? " is-live" : ""}" id="${escapeHtml(p.slug)}" data-slug="${escapeHtml(p.slug)}" data-category="${escapeHtml(p.category)}" data-live="${p.site ? "1" : "0"}" data-demo="${escapeHtml(p.demo || "")}">
+  return `<article class="proj-card${isLiveLead ? " is-live" : ""}" id="${escapeHtml(p.slug)}" data-slug="${escapeHtml(p.slug)}" data-category="${escapeHtml(p.category)}" data-live="${p.site ? "1" : "0"}">
   <div class="card-top">
     <span class="card-meta">${escapeHtml(p.index)} · ${escapeHtml(metaBits)}</span>
     <span class="card-stack">${escapeHtml(p.stack.slice(0, 3).join(" · ").toLowerCase())}</span>
@@ -515,45 +516,47 @@ function renderProjectCard(p, isLiveLead) {
 app.get("/", (_req, res) => {
   const notes = loadNotes();
   const liveCount = LIVE_PROJECTS.length;
-  const demoCount = PROJECTS.filter((p) => p.demo).length;
 
   const liveCardsHtml = LIVE_PROJECTS.map((p) => renderProjectCard(p, true)).join("\n");
   const otherCardsHtml = OTHER_PROJECTS.map((p) => renderProjectCard(p, false)).join("\n");
 
-  /* Interactive Desk Monitor slides: 3 Live Demo Websites FIRST + TempoTec V1 DSP */
-  const monitorProjects = [...LIVE_PROJECTS, PROJECTS.find((p) => p.slug === "tempotec")].filter(Boolean);
+  /* Interactive Desk Monitor Carousel: ALL 9 Projects (Live Demo Websites FIRST) */
+  const monitorProjects = ORDERED_PROJECTS;
   const monTotal = String(monitorProjects.length).padStart(2, "0");
 
-  const monitorTabsHtml = monitorProjects
+  const monitorPipsHtml = monitorProjects
     .map(
       (p, idx) =>
-        `<button type="button" class="mon-tab${idx === 0 ? " is-active" : ""}" data-monitor-tab="${escapeHtml(p.slug)}" data-monitor-idx="${idx}" aria-pressed="${idx === 0 ? "true" : "false"}">${escapeHtml(p.title.split(" ")[0].toLowerCase())}</button>`
+        `<button type="button" class="mon-pip${idx === 0 ? " is-active" : ""}" data-monitor-tab="${escapeHtml(p.slug)}" data-monitor-idx="${idx}" aria-label="${escapeHtml(String(idx + 1).padStart(2, "0") + ": " + p.title)}" aria-pressed="${idx === 0 ? "true" : "false"}" title="${escapeHtml(p.title)}"></button>`
     )
     .join("");
 
   const monitorSlidesHtml = monitorProjects
     .map((p, idx) => {
-      const primaryBtn = p.site
-        ? `<a class="btn-primary mon-primary" href="${escapeHtml(p.site)}" target="_blank" rel="noopener">live site ↗</a>`
-        : `<button type="button" class="btn-primary mon-primary" data-launch-demo="${escapeHtml(p.demo)}" data-demo-slug="${escapeHtml(p.slug)}">run demo ▸</button>`;
+      const targetUrl = p.site || p.repo;
+      const primaryLabel = p.ctaLabel || (p.site ? "open live site ↗" : "open repo ↗");
+      const primaryBtn = `<a class="btn-primary mon-primary has-quip" href="${escapeHtml(targetUrl)}" target="_blank" rel="noopener" data-quip="${escapeHtml(p.quip || "")}">${primaryLabel}</a>`;
+
       const secondaryLinks = [];
-      if (p.site && p.demo) {
-        secondaryLinks.push(
-          `<button type="button" class="text-link" data-launch-demo="${escapeHtml(p.demo)}" data-demo-slug="${escapeHtml(p.slug)}">demo</button>`
-        );
-      }
-      if (p.repo) {
+      if (p.site && p.repo) {
         secondaryLinks.push(`<a class="text-link" href="${escapeHtml(p.repo)}" target="_blank" rel="noopener">source</a>`);
+      }
+      if (p.weights) {
+        secondaryLinks.push(`<a class="text-link" href="${escapeHtml(p.weights)}" target="_blank" rel="noopener">weights</a>`);
       }
       if (p.noteSlug) {
         secondaryLinks.push(
           `<button type="button" class="text-link" data-read-note="${escapeHtml(p.noteSlug)}">note</button>`
         );
       }
+      if (p.bibtex) {
+        secondaryLinks.push(`<button type="button" class="text-link" data-copy-bib="${escapeHtml(p.slug)}">bibtex</button>`);
+      }
+
       const metaLine = p.monitorMeta || p.stack.slice(0, 3).join(" · ").toLowerCase();
       const descLine = p.monitorDesc || p.subtitle;
 
-      return `<div class="mon-slide${idx === 0 ? " is-active" : ""}" data-monitor-slide="${escapeHtml(p.slug)}" data-monitor-idx="${idx}"${idx === 0 ? "" : " hidden"}>
+      return `<div class="mon-slide${idx === 0 ? " is-active" : ""}" data-monitor-slide="${escapeHtml(p.slug)}" data-monitor-idx="${idx}" data-title="${escapeHtml(p.title)}" data-url="${escapeHtml(targetUrl)}" data-quip="${escapeHtml(p.quip || "")}"${idx === 0 ? "" : " hidden"}>
       <div class="mon-copy">
         <div class="mon-kicker">${escapeHtml(metaLine)}</div>
         <h2 class="mon-title">${escapeHtml(p.title)}</h2>
@@ -607,7 +610,6 @@ app.get("/", (_req, res) => {
     description: "cs student. local models, agent harnesses, solvers and pocket audio players.",
     pathName: "/",
     jsonLd,
-    extraScripts: `<script src="/lib/studio-math.js?v=${ASSET_V}" defer></script>`,
   });
 
   res.type("html").send(`<!doctype html>
@@ -617,130 +619,143 @@ app.get("/", (_req, res) => {
 ${renderCornerBar("home")}
 
 <main id="content" class="room-stage" data-testid="room-stage">
-  <!-- Ambient warm desk-lamp veil synchronized to Day / Dusk / Night -->
+  <!-- Ambient warm lighting veil synchronized to Day / Dusk / Night -->
   <div class="room-lighting" aria-hidden="true"></div>
 
   <div class="room-scene" id="room-scene">
-    <!-- TOP BAND: Balanced 2-Column Editorial Windows floating cleanly over the trippy backdrop -->
-    <section class="room-wall" data-plane="pinned" aria-label="Profile and GitHub activity">
-      <!-- Left: Compact Editorial Hero Card -->
-      <article class="wall-board wall-intro" aria-label="Introduction">
-        <div class="intro-head">
-          <h1 class="hero-title">hi, i'm huy</h1>
-          <span class="intro-loc">saigon · taipei · ostrava</span>
-        </div>
-        <p class="hero-bio">cs student building local models, routing solvers, agent harnesses, and pocket audio players.</p>
-        <div class="focus-strip" aria-label="Focus areas">
-          <button type="button" class="focus-link" data-project-jump="agent-p">local ai</button>
-          <span class="focus-dot" aria-hidden="true">·</span>
-          <button type="button" class="focus-link" data-project-jump="vrptw">routing</button>
-          <span class="focus-dot" aria-hidden="true">·</span>
-          <button type="button" class="focus-link" data-project-jump="reasoning">evals</button>
-        </div>
-        <div class="intro-actions">
-          <button type="button" class="btn-primary" data-open-drawer="projects">projects →</button>
-          <div class="intro-sec-links">
-            <button type="button" class="text-link" data-open-drawer="notes">notes (${notes.length})</button>
-            <button type="button" class="text-link" data-open-drawer="about">about</button>
-          </div>
-        </div>
-      </article>
-
-      <!-- Right: Compact GitHub Activity Card -->
-      <article class="wall-board wall-github" id="gh-activity" aria-label="GitHub contribution activity">
-        <div class="gh-head">
-          <span class="gh-title">github</span>
-          <a class="gh-handle" href="https://github.com/Thundercok" target="_blank" rel="noopener">@Thundercok ↗</a>
-        </div>
-        <div class="gh-grid-wrap" id="gh-grid-wrap">
-          <div class="gh-grid" id="gh-grid" aria-label="GitHub contribution heatmap"></div>
-        </div>
-        <div class="gh-foot">
-          <span class="gh-total" id="gh-total">loading activity…</span>
-          <span class="gh-legend" aria-hidden="true">less <i class="gh-day l0"></i><i class="gh-day l1"></i><i class="gh-day l2"></i><i class="gh-day l3"></i><i class="gh-day l4"></i> more</span>
-        </div>
-      </article>
-    </section>
-
-    <!-- CENTERPIECE: Grounded Interactive Desk Scene anchored onto one unified horizontal baseline -->
-    <section class="room-desk-zone" aria-label="Interactive desk workspace">
+    <!-- SOLE HERO CENTERPIECE: Big Classic-OS Studio Monitor flanked by 4 Tiny Classic Mac Icons -->
+    <section class="room-desk-zone" aria-label="Interactive studio desk">
       <div class="desk-surface" data-plane="desk" aria-hidden="true">
         <div class="desk-horizon"></div>
       </div>
 
       <div class="desk-baseline" data-plane="props">
-        <!-- 1. Articulated Desk Lamp (toggles warm ambient day / dusk / night overlay) -->
-        <button type="button" class="desk-prop prop-lamp" data-prop="lamp" data-theme-toggle aria-label="Desk lamp: switch between day, dusk, and night lighting">
-          <span class="prop-figure">${renderDeskLampSvg()}</span>
-          <span class="prop-caption">lamp · <em id="prop-lamp-state">day</em></span>
-        </button>
+        <!-- Left Wing: Tiny Classic Mac Icons (Lights + Surprise Dice) -->
+        <div class="mac-wing mac-wing-left" aria-label="Desk controls">
+          <div class="mac-slot">
+            <div class="icon-quip" id="lights-quip" role="tooltip">blindingly productive</div>
+            <button type="button" class="desk-prop mac-icon" data-prop="lights" data-theme-toggle aria-label="Switch lighting mood between day, dusk, and night">
+              <span class="mac-figure">${renderMacLightsIcon()}</span>
+              <span class="prop-caption">lights · <em id="prop-lamp-state">day</em></span>
+            </button>
+          </div>
 
-        <!-- 2. TempoTec V1 Pocket Audio Player with clean above-player hardware tooltip -->
-        <button type="button" class="desk-prop prop-dap" data-prop="tempotec" data-launch-demo="eq" data-demo-slug="tempotec" aria-label="TempoTec V1 pocket audio player: run Q28/Q30 5-band fixed-point EQ demo">
-          <span class="dap-tooltip" role="tooltip">
-            <span class="dap-tt-title">q28/q30 5-band eq</span>
-            <span class="dap-tt-sub">48 khz · click to open</span>
-          </span>
-          <span class="prop-figure">${renderTempoTecSvg()}</span>
-          <span class="prop-caption">tempotec v1</span>
-        </button>
+          <div class="mac-slot" id="dice-slot">
+            <div class="icon-quip dice-quip" id="dice-quip" role="status" aria-live="polite">
+              <span id="dice-quip-text">feeling indecisive? roll me</span>
+              <a class="quip-launch" id="dice-quip-link" href="${escapeHtml(monitorProjects[0].site || monitorProjects[0].repo)}" target="_blank" rel="noopener" hidden>beam there ↗</a>
+            </div>
+            <button type="button" class="desk-prop mac-icon mac-dice" id="surprise-dice" data-prop="dice" data-face="5" aria-label="Roll surprise dice to jump to a random project">
+              <span class="mac-figure">${renderMacDiceIcon()}</span>
+              <span class="prop-caption">roll dice</span>
+            </button>
+          </div>
+        </div>
 
-        <!-- 3. Classic-OS Editorial Project Monitor (Live Demo Websites First) -->
-        <div class="desk-monitor" aria-label="Interactive project monitor">
+        <!-- BIG HERO STUDIO MONITOR (Identity + Live GitHub + All 9 Projects Showcase) -->
+        <div class="desk-monitor" aria-label="Studio workstation monitor">
           <div class="monitor-bezel">
             <div class="monitor-screen" id="desk-monitor-screen">
+              <!-- Classic Macintosh Pinstripe Window Bar -->
               <div class="mon-top">
                 <div class="mon-nav-group">
-                  <div class="mon-arrows" aria-label="Switch featured project">
-                    <button type="button" class="mon-arrow" id="mon-prev" aria-label="Previous project">←</button>
+                  <div class="mon-arrows" aria-label="Switch project">
+                    <button type="button" class="mon-arrow" id="mon-prev" aria-label="Previous project (Left arrow)">←</button>
                     <span class="mon-index" id="mon-index">01 / ${monTotal}</span>
-                    <button type="button" class="mon-arrow" id="mon-next" aria-label="Next project">→</button>
+                    <button type="button" class="mon-arrow" id="mon-next" aria-label="Next project (Right arrow)">→</button>
                   </div>
-                  <div class="mon-tabs" role="tablist" aria-label="Featured projects">
-                    ${monitorTabsHtml}
+                  <div class="mon-pips" role="tablist" aria-label="All ${PROJECTS.length} projects">
+                    ${monitorPipsHtml}
                   </div>
                 </div>
-                <button type="button" class="mon-all-btn" data-open-drawer="projects">all ${PROJECTS.length} →</button>
+                <button type="button" class="mon-all-btn" data-open-drawer="projects">all ${PROJECTS.length} projects →</button>
               </div>
+
+              <!-- Upper Screen Band: Compact Editorial Identity + Live GitHub Heatmap -->
+              <div class="mon-identity">
+                <div class="mon-bio-pane" aria-label="Introduction">
+                  <div class="intro-head">
+                    <h1 class="hero-title">hi, i'm huy</h1>
+                    <span class="intro-loc">saigon · taipei · ostrava</span>
+                  </div>
+                  <p class="hero-bio">cs student building local models, routing solvers, agent harnesses, and pocket audio players.</p>
+                  <div class="mon-bio-foot">
+                    <div class="focus-strip" aria-label="Focus areas">
+                      <button type="button" class="focus-link" data-monitor-jump="agent-p">local ai</button>
+                      <span class="focus-dot" aria-hidden="true">·</span>
+                      <button type="button" class="focus-link" data-monitor-jump="vrptw">routing</button>
+                      <span class="focus-dot" aria-hidden="true">·</span>
+                      <button type="button" class="focus-link" data-monitor-jump="reasoning">evals</button>
+                    </div>
+                    <div class="intro-sec-links">
+                      <button type="button" class="text-link" data-open-drawer="notes">notes (${notes.length})</button>
+                      <button type="button" class="text-link" data-open-drawer="about">about</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="mon-gh-pane" id="gh-activity" aria-label="GitHub contribution activity">
+                  <div class="gh-head">
+                    <span class="gh-title">github</span>
+                    <a class="gh-handle" href="https://github.com/Thundercok" target="_blank" rel="noopener">@Thundercok ↗</a>
+                  </div>
+                  <div class="gh-grid-wrap" id="gh-grid-wrap">
+                    <div class="gh-grid" id="gh-grid" aria-label="GitHub contribution heatmap"></div>
+                  </div>
+                  <div class="gh-foot">
+                    <span class="gh-total" id="gh-total">loading activity…</span>
+                    <span class="gh-legend" aria-hidden="true"><span>less</span><span class="gh-swatches"><i class="gh-day l0"></i><i class="gh-day l1"></i><i class="gh-day l2"></i><i class="gh-day l3"></i><i class="gh-day l4"></i></span><span>more</span></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Lower Hero Stage: Spacious 9-Project Showcase + Big Architectural Blueprint -->
               <div class="mon-body">
                 ${monitorSlidesHtml}
               </div>
             </div>
+            <div class="mon-chin" aria-hidden="true">
+              <span class="mon-vents"><i></i><i></i><i></i><i></i></span>
+              <span class="mon-badge">huy · studio 01</span>
+            </div>
           </div>
           <div class="monitor-stand" aria-hidden="true">${renderMonitorStandSvg()}</div>
-          <span class="prop-caption">monitor</span>
         </div>
 
-        <!-- 4. Open Field Notebook (opens Notes Drawer + inline Markdown reader) -->
-        <button type="button" class="desk-prop prop-notebook" data-prop="notes" data-open-drawer="notes" aria-label="Open field notebook: browse ${notes.length} engineering notes">
-          <span class="prop-figure">${renderNotebookSvg()}</span>
-          <span class="prop-caption">notebook · ${notes.length}</span>
-        </button>
+        <!-- Right Wing: Tiny Classic Mac Icons (Projects Folder + notes.txt) -->
+        <div class="mac-wing mac-wing-right" aria-label="Desk drawers">
+          <div class="mac-slot">
+            <div class="icon-quip" role="tooltip">9 questionable ideas, 3 live</div>
+            <button type="button" class="desk-prop mac-icon" data-prop="projects" data-open-drawer="projects" aria-label="Open projects folder: browse all ${PROJECTS.length} projects">
+              <span class="mac-figure">${renderMacFolderIcon()}</span>
+              <span class="prop-caption">projects · ${PROJECTS.length}</span>
+            </button>
+          </div>
+
+          <div class="mac-slot">
+            <div class="icon-quip" role="tooltip">${notes.length} markdown ramblings</div>
+            <button type="button" class="desk-prop mac-icon" data-prop="notes" data-open-drawer="notes" aria-label="Open notes.txt: browse ${notes.length} engineering notes">
+              <span class="mac-figure">${renderMacNoteIcon()}</span>
+              <span class="prop-caption">notes.txt</span>
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   </div>
 
-  <!-- DEDICATED UTILITY DOCK: Completely detached from desk props, tabular clock, crisp hairline dividers -->
-  <aside class="utility-dock" aria-label="Desk status and local search">
-    <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
-    <span class="dock-div" aria-hidden="true"></span>
-    <span class="dock-date" id="desk-clock-date">sat dec 19</span>
-    <span class="dock-div" aria-hidden="true"></span>
-    <span class="dock-clock" id="desk-clock-full">00:00:00</span>
-    <span class="dock-div" aria-hidden="true"></span>
-    <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
-  </aside>
+  ${renderUtilityDock()}
 </main>
 
-<!-- Backdrop + Mutually-Exclusive Slide-Over Frosted Drawers -->
+<!-- Backdrop + Mutually-Exclusive Slide-Over Editorial Drawers -->
 <div class="drawer-backdrop" id="drawer-backdrop" hidden></div>
 
-<!-- 1. Projects & Instruments Drawer (Live Demo Websites FIRST) -->
+<!-- 1. Projects Drawer (Live Demo Websites FIRST) -->
 <section class="room-drawer" id="drawer-projects" data-drawer="projects" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-projects-title">
   <div class="drawer-head">
     <div>
-      <h2 class="drawer-title" id="drawer-projects-title">projects &amp; instruments</h2>
-      <p class="drawer-sub">live demo websites first, followed by local engines, research threads, and hardware prototypes.</p>
+      <h2 class="drawer-title" id="drawer-projects-title">projects &amp; repos</h2>
+      <p class="drawer-sub">live websites first, followed by local systems, research threads, and hardware builds.</p>
     </div>
     <button type="button" class="ctrl-btn" data-close-drawer aria-label="Close projects drawer">close · esc</button>
   </div>
@@ -748,16 +763,15 @@ ${renderCornerBar("home")}
     <div class="filter-bar" role="toolbar" aria-label="Filter projects">
       <button type="button" class="filter-tab is-active" data-filter="all" aria-pressed="true">all (${PROJECTS.length})</button>
       <button type="button" class="filter-tab" data-filter="live" aria-pressed="false">live sites (${liveCount})</button>
-      <button type="button" class="filter-tab" data-filter="interactive" aria-pressed="false">demos (${demoCount})</button>
       <button type="button" class="filter-tab" data-filter="systems" aria-pressed="false">systems</button>
       <button type="button" class="filter-tab" data-filter="research" aria-pressed="false">research</button>
     </div>
   </div>
   <div class="drawer-body" id="projects">
-    <div class="sub-kicker" data-group-label="live">01 · live demo websites</div>
+    <div class="sub-kicker" data-group-label="live">01 · live websites</div>
     <div class="card-grid drawer-grid" id="live-grid">${liveCardsHtml}</div>
 
-    <div class="sub-kicker" data-group-label="other">02 · systems, research &amp; local demos</div>
+    <div class="sub-kicker" data-group-label="other">02 · systems &amp; research</div>
     <div class="card-grid drawer-grid" id="other-grid">${otherCardsHtml}</div>
   </div>
 </section>
@@ -766,8 +780,8 @@ ${renderCornerBar("home")}
 <section class="room-drawer" id="drawer-notes" data-drawer="notes" hidden role="dialog" aria-modal="true" aria-labelledby="drawer-notes-title">
   <div class="drawer-head">
     <div>
-      <h2 class="drawer-title" id="drawer-notes-title">field notebook · notes</h2>
-      <p class="drawer-sub">${notes.length} local markdown entries · click any note to read right on the desk</p>
+      <h2 class="drawer-title" id="drawer-notes-title">notes.txt</h2>
+      <p class="drawer-sub">${notes.length} local markdown entries · click any note to read right here</p>
     </div>
     <div class="drawer-head-actions">
       <a class="ctrl-btn" href="/notes">full archive ↗</a>
@@ -792,7 +806,7 @@ ${renderCornerBar("home")}
         <h3 class="reader-title" id="reader-title"></h3>
         <p class="tape" id="reader-meta"></p>
       </header>
-      <div id="reader-demo-slot"></div>
+      <div id="reader-project-slot"></div>
       <div class="prose" id="reader-prose"></div>
     </article>
   </div>
@@ -827,20 +841,6 @@ ${renderCornerBar("home")}
     </div>
   </div>
 </section>
-
-<!-- Interactive Demo Workbench Modal (5 Lazy-Loaded Instruments) -->
-<div class="demo-modal" id="demo-modal" hidden role="dialog" aria-modal="true" aria-labelledby="demo-modal-title">
-  <div class="demo-modal-box">
-    <div class="demo-modal-bar">
-      <span class="demo-modal-title" id="demo-modal-title">interactive instrument</span>
-      <div class="demo-modal-actions">
-        <span class="demo-modal-links" id="demo-modal-links"></span>
-        <button type="button" class="ctrl-btn" id="demo-modal-close" aria-label="Close demo">close · esc</button>
-      </div>
-    </div>
-    <div class="stage" id="stage"></div>
-  </div>
-</div>
 
 ${renderPaletteHtml()}
 </body>
@@ -893,6 +893,7 @@ ${renderCornerBar("about")}
   </article>
 </main>
 ${renderFooter()}
+${renderUtilityDock()}
 ${renderPaletteHtml()}
 </body>
 </html>`);
@@ -940,19 +941,22 @@ ${renderCornerBar("notes")}
     <a href="/feed.xml">atom feed</a>
   </div>
   <article class="vellum-sheet sheet">
-    <header>
-      <h1 class="note-title">notes</h1>
-      <p class="tape">${notes.length} entries · local markdown · press / anywhere for semantic search</p>
+    <header class="sheet-head-row">
+      <div>
+        <h1 class="note-title">notes</h1>
+        <p class="tape">${notes.length} entries · local markdown · ← → switches topic · / searches everything</p>
+      </div>
+      <input type="search" class="notes-search" id="notes-filter-in" placeholder="filter titles &amp; topics…" aria-label="Filter notes" autocomplete="off" spellcheck="false" />
     </header>
     <div class="notes-controls">
       <div class="notes-tags" role="toolbar" aria-label="Filter notes by topic">${tagButtons}</div>
-      <input type="search" class="notes-search" id="notes-filter-in" placeholder="filter titles &amp; topics…" aria-label="Filter notes" autocomplete="off" spellcheck="false" />
     </div>
     <ul class="note-ledger" id="notes-list">${items}</ul>
     <p class="notes-empty" id="notes-empty" hidden>no matching notes.</p>
   </article>
 </main>
 ${renderFooter()}
+${renderUtilityDock()}
 ${renderPaletteHtml()}
 </body>
 </html>`);
@@ -977,6 +981,7 @@ ${renderCornerBar("notes")}
   </article>
 </main>
 ${renderFooter()}
+${renderUtilityDock()}
 ${renderPaletteHtml()}
 </body>
 </html>`);
@@ -988,15 +993,16 @@ ${renderPaletteHtml()}
   const navHtml =
     prevNote || nextNote
       ? `<nav class="note-nav" aria-label="Adjacent notes">
-      <div>${prevNote ? `<a href="/notes/${encodeURIComponent(prevNote.slug)}">← ${escapeHtml(prevNote.title)}</a>` : ""}</div>
-      <div>${nextNote ? `<a href="/notes/${encodeURIComponent(nextNote.slug)}">${escapeHtml(nextNote.title)} →</a>` : ""}</div>
+      <div>${prevNote ? `<a data-nav-prev href="/notes/${encodeURIComponent(prevNote.slug)}">← ${escapeHtml(prevNote.title)}</a>` : ""}</div>
+      <div>${nextNote ? `<a data-nav-next href="/notes/${encodeURIComponent(nextNote.slug)}">${escapeHtml(nextNote.title)} →</a>` : ""}</div>
     </nav>`
       : "";
 
-  const demoCallout = note.demo
+  const companion = findCompanionProject(note);
+  const projectCallout = companion
     ? `<div class="note-demo-bar">
-      <span>companion demo · ${escapeHtml(DEMO_LABELS[note.demo] || note.demo)}</span>
-      <a class="btn-primary" href="/#${encodeURIComponent(note.demo)}:demo">run demo ▸</a>
+      <span>companion project · ${escapeHtml(companion.title.toLowerCase())}</span>
+      <a class="btn-primary has-quip" href="${escapeHtml(companion.site || companion.repo)}" target="_blank" rel="noopener" data-quip="${escapeHtml(companion.quip || "")}">${companion.site ? "open live site ↗" : "open repo ↗"}</a>
     </div>`
     : "";
 
@@ -1032,12 +1038,13 @@ ${renderCornerBar("notes")}
       <h1 class="note-title">${escapeHtml(note.title)}</h1>
       <p class="tape"><time datetime="${escapeHtml(note.dates.iso)}">${escapeHtml(note.dates.full)}</time> · ${note.readMin} min read${tagTape}</p>
     </header>
-    ${demoCallout}
+    ${projectCallout}
     <div class="prose">${note.html}</div>
     ${navHtml}
   </article>
 </main>
 ${renderFooter()}
+${renderUtilityDock()}
 ${renderPaletteHtml()}
 </body>
 </html>`);
@@ -1094,6 +1101,7 @@ ${renderCornerBar("cv")}
   </article>
 </main>
 ${renderFooter()}
+${renderUtilityDock()}
 ${renderPaletteHtml()}
 </body>
 </html>`);
@@ -1115,13 +1123,7 @@ app.get("/api/notes/:slug", (req, res) => {
   const notes = loadNotes();
   const note = notes.find((n) => n.slug === req.params.slug);
   if (!note) return res.status(404).json({ error: "not_found" });
-  const DEMO_KEY_MAP = {
-    "agent-p": "agentp",
-    tempotec: "eq",
-    vrptw: "vrptw",
-    reasoning: "reasoning",
-    archetype: "iching",
-  };
+  const companion = findCompanionProject(note);
   res.json({
     slug: note.slug,
     title: note.title,
@@ -1129,9 +1131,14 @@ app.get("/api/notes/:slug", (req, res) => {
     dateFull: note.dates.full,
     readMin: note.readMin,
     tags: note.tags,
-    demo: DEMO_KEY_MAP[note.demo] || note.demo || "",
-    demoSlug: note.demo || "",
-    demoLabel: DEMO_LABELS[note.demo] || note.demo || "",
+    project: companion
+      ? {
+          title: companion.title,
+          url: companion.site || companion.repo,
+          label: companion.site ? "open live site ↗" : "open repo ↗",
+          quip: companion.quip || "",
+        }
+      : null,
     html: note.html,
   });
 });
@@ -1148,13 +1155,13 @@ app.get("/api/search-index", (_req, res) => {
   }));
   const projects = ORDERED_PROJECTS.map((p) => ({
     id: "proj:" + p.slug,
-    kind: p.site ? "live" : p.demo ? "demo" : p.category,
+    kind: p.site ? "live" : p.category,
     title: p.title,
-    sub: p.subtitle,
+    sub: p.quip || p.subtitle,
     text: `${p.summary} ${p.problem} ${p.implementation} ${p.results}`,
     tags: p.tags,
     slug: p.slug,
-    demo: p.demo,
+    url: p.site || p.repo,
     href: `/#${p.slug}`,
   }));
   const pages = [

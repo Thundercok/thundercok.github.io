@@ -1,15 +1,16 @@
 /* Client controller for Huy Huỳnh's Handcrafted Editorial OS Portfolio:
    - Preserves the full-bleed animated WebGL2 trippy watercolor backdrop (ink.js)
-     across Day / Dusk / Night desk lighting and 4 live ink presets (wash / silk / surge / calm).
-   - Drives edge-safe CSS 3D room parallax, classic-OS project monitor (tabs + prev/next arrows),
-     tactile desk props (Lamp mood toggle, TempoTec V1 EQ demo, Field Notebook drawer),
-     detached tabular-numeral Utility Dock (ink preset | date | clock | / search),
-     mutually-exclusive slide-over drawers, 5 lazy-loaded demos, live GitHub map, and / Int8 search. */
+     across Day / Dusk / Night moods and 4 live shader presets (wash / silk / surge / calm).
+   - Drives 9-project monitor carousel (tabs/pips + prev/next arrows + Left/Right keyboard),
+     4 tiny Classic Mac desktop icons (lights, surprise dice, projects folder, notes.txt)
+     with cheeky hover quips and direct product launches,
+     global detached Utility Dock (mood | ink | date | tabular clock | / search) on EVERY page,
+     slide-over drawers, live GitHub heatmap, and local Int8 / semantic search. */
 (function () {
   var root = document.documentElement;
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
-  var ASSET_V = "20";
+  var ASSET_V = "21";
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function escHtml(s) {
@@ -37,6 +38,20 @@
     return loadedScripts[src];
   }
 
+  /* ---------- Global Detached Utility Dock Live Clock (Runs on EVERY Page) ---------- */
+  var clockFull = $("#desk-clock-full");
+  var clockDate = $("#desk-clock-date");
+  function tickClock() {
+    if (!clockFull) return;
+    var fmt = window.StudioMath && window.StudioMath.formatDeskClock
+      ? window.StudioMath.formatDeskClock(new Date())
+      : { hhmmss: "00:00:00", dateLabel: "local" };
+    clockFull.textContent = fmt.hhmmss || (fmt.hhmm + ":" + fmt.secs);
+    if (clockDate) clockDate.textContent = fmt.dateLabel;
+  }
+  tickClock();
+  setInterval(tickClock, 1000);
+
   /* ---------- Ink Shader Preset Toggle (wash / silk / surge / calm) ---------- */
   var inkBtn = $("#ink-preset");
   function syncInkLabel(preset) {
@@ -60,12 +75,19 @@
     if (e.detail && e.detail.preset) syncInkLabel(e.detail.preset);
   });
 
-  /* ---------- 3-Mood Watercolor & Warm Ambient Lamp System (Day / Dusk / Night) ---------- */
+  /* ---------- 3-Mood Watercolor & Ambient Lighting System (Day / Dusk / Night) ---------- */
   var MOOD_ORDER = ["day", "dusk", "night"];
   var MOOD_COLORS = { day: "#fbf9f5", dusk: "#fbf9f5", night: "#191918" };
+  var MOOD_QUIPS = {
+    day: "blindingly productive",
+    dusk: "golden hour procrastination",
+    night: "2am commit energy",
+  };
   var metaTheme = $('meta[name="theme-color"]');
   var roomStage = $("#content.room-stage");
   var propLampState = $("#prop-lamp-state");
+  var dockMoodBtn = $("#dock-mood");
+  var lightsQuip = $("#lights-quip");
 
   function getMood() {
     var m = root.dataset.theme;
@@ -91,6 +113,11 @@
       btn.setAttribute("aria-pressed", String(mood !== "day"));
     });
     if (propLampState) propLampState.textContent = mood;
+    if (dockMoodBtn) {
+      dockMoodBtn.textContent = mood;
+      dockMoodBtn.setAttribute("aria-label", "Lighting mood: " + mood + ". Click to cycle.");
+    }
+    if (lightsQuip) lightsQuip.textContent = MOOD_QUIPS[mood] || MOOD_QUIPS.day;
     if (window.__inkControl && window.__inkControl.setMood) window.__inkControl.setMood(mood);
     else if (window.__inkControl && window.__inkControl.setTheme) window.__inkControl.setTheme(isNight);
     applyLampVars(0, 0);
@@ -109,17 +136,18 @@
   }
   syncThemeUI();
 
+  function cycleMoodAction() {
+    var cur = getMood();
+    var next = window.StudioMath && window.StudioMath.nextMood
+      ? window.StudioMath.nextMood(cur)
+      : MOOD_ORDER[(MOOD_ORDER.indexOf(cur) + 1) % MOOD_ORDER.length];
+    setMood(next);
+  }
   $$("[data-theme-toggle]").forEach(function (btn) {
-    btn.addEventListener("click", function () {
-      var cur = getMood();
-      var next = window.StudioMath && window.StudioMath.nextMood
-        ? window.StudioMath.nextMood(cur)
-        : MOOD_ORDER[(MOOD_ORDER.indexOf(cur) + 1) % MOOD_ORDER.length];
-      setMood(next);
-    });
+    btn.addEventListener("click", cycleMoodAction);
   });
 
-  /* ---------- Projects Dropdown Menu (Live Demo Websites First) ---------- */
+  /* ---------- Projects Dropdown Menu (Live Websites First) ---------- */
   var projectsBtn = $("#projects-btn");
   var projectsMenu = $("#projects-menu");
   function setProjectsOpen(open) {
@@ -214,9 +242,11 @@
 
   /* ---------- Notes Tag & Search Filter (/notes + Notes Drawer) ---------- */
   var notesListEl = $("#notes-list");
+  var noteTagBtns = [];
+  var selectNoteTagByIndex = null;
   if (notesListEl) {
     var noteRows = $$("li", notesListEl);
-    var noteTagBtns = $$("[data-note-tag]");
+    noteTagBtns = $$("[data-note-tag]");
     var noteFilterIn = $("#notes-filter-in");
     var noteEmpty = $("#notes-empty");
     var activeNoteTag = "all";
@@ -235,16 +265,21 @@
       if (noteEmpty) noteEmpty.hidden = vis > 0;
     }
 
-    noteTagBtns.forEach(function (b) {
-      b.addEventListener("click", function () {
-        activeNoteTag = b.dataset.noteTag;
-        noteTagBtns.forEach(function (o) {
-          var on = o === b;
-          o.classList.toggle("is-active", on);
-          o.setAttribute("aria-pressed", String(on));
-        });
-        filterNotesList();
+    selectNoteTagByIndex = function (idx) {
+      if (!noteTagBtns.length) return;
+      var wrapped = ((idx % noteTagBtns.length) + noteTagBtns.length) % noteTagBtns.length;
+      var target = noteTagBtns[wrapped];
+      activeNoteTag = target.dataset.noteTag;
+      noteTagBtns.forEach(function (o, i) {
+        var on = i === wrapped;
+        o.classList.toggle("is-active", on);
+        o.setAttribute("aria-pressed", String(on));
       });
+      filterNotesList();
+    };
+
+    noteTagBtns.forEach(function (b, idx) {
+      b.addEventListener("click", function () { selectNoteTagByIndex(idx); });
     });
     if (noteFilterIn) noteFilterIn.addEventListener("input", filterNotesList);
   }
@@ -288,7 +323,7 @@
   function runPaletteItem(it) {
     closePalette();
     if (homeProjectRunner && it.slug) {
-      if (homeProjectRunner(it.slug, false)) return;
+      if (homeProjectRunner(it.slug)) return;
     }
     if (homeNoteRunner && it.kind === "note" && it.id && it.id.indexOf("note:") === 0) {
       homeNoteRunner(it.id.slice(5));
@@ -371,6 +406,7 @@
     });
   }
 
+  /* ---------- Global Keyboard Shortcuts (All Pages) ---------- */
   addEventListener("keydown", function (e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
       e.preventDefault();
@@ -380,10 +416,46 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (palEl && !palEl.hidden) return;
     var t = e.target;
-    var inField = t && t.closest && t.closest("#stage,input,textarea,select");
-    if (e.key === "/" && !inField) {
+    var inField = t && t.closest && t.closest("input,textarea,select,[contenteditable='true']");
+    if (inField) return;
+
+    if (e.key === "/") {
       e.preventDefault();
       openPalette();
+      return;
+    }
+    if (e.key === "l" || e.key === "L") {
+      cycleMoodAction();
+      return;
+    }
+
+    /* Secondary page arrow shortcuts (/notes/:slug prev/next + /notes topic filter cycle) */
+    if (!roomStage) {
+      if (e.key === "ArrowLeft") {
+        var prevLink = $("[data-nav-prev]");
+        if (prevLink && prevLink.href) {
+          e.preventDefault();
+          location.href = prevLink.href;
+          return;
+        }
+        if (selectNoteTagByIndex && noteTagBtns.length) {
+          var curIdx = noteTagBtns.findIndex(function (b) { return b.classList.contains("is-active"); });
+          e.preventDefault();
+          selectNoteTagByIndex((curIdx < 0 ? 0 : curIdx) - 1);
+        }
+      } else if (e.key === "ArrowRight") {
+        var nextLink = $("[data-nav-next]");
+        if (nextLink && nextLink.href) {
+          e.preventDefault();
+          location.href = nextLink.href;
+          return;
+        }
+        if (selectNoteTagByIndex && noteTagBtns.length) {
+          var curIdx2 = noteTagBtns.findIndex(function (b) { return b.classList.contains("is-active"); });
+          e.preventDefault();
+          selectNoteTagByIndex((curIdx2 < 0 ? 0 : curIdx2) + 1);
+        }
+      }
     }
   });
 
@@ -434,12 +506,12 @@
     openDrawer(target);
   });
 
-  /* 2. Inline Field Notebook Markdown Reader inside Notes Drawer */
+  /* 2. Inline Notes.txt Markdown Reader inside Notes Drawer */
   var drawerNotesIndex = $("#drawer-notes-index");
   var drawerNoteReader = $("#drawer-note-reader");
   var readerTitle = $("#reader-title");
   var readerMeta = $("#reader-meta");
-  var readerDemoSlot = $("#reader-demo-slot");
+  var readerProjectSlot = $("#reader-project-slot");
   var readerProse = $("#reader-prose");
   var readerFullLink = $("#reader-full-link");
   var readerBackBtn = $("#reader-back-btn");
@@ -457,7 +529,7 @@
     drawerNoteReader.hidden = false;
     if (readerTitle) readerTitle.textContent = "loading note…";
     if (readerMeta) readerMeta.textContent = "";
-    if (readerDemoSlot) readerDemoSlot.innerHTML = "";
+    if (readerProjectSlot) readerProjectSlot.innerHTML = "";
     if (readerProse) readerProse.innerHTML = '<p class="loading">fetching markdown note…</p>';
     if (readerFullLink) readerFullLink.href = "/notes/" + encodeURIComponent(slug);
 
@@ -472,18 +544,20 @@
         if (readerTitle) readerTitle.textContent = n.title;
         var tagStr = n.tags && n.tags.length ? " · " + n.tags.join(" · ") : "";
         if (readerMeta) readerMeta.textContent = n.dateFull + " · " + n.readMin + " min read" + tagStr;
-        if (readerDemoSlot) {
-          if (n.demo) {
-            readerDemoSlot.innerHTML =
-              '<div class="note-demo-bar"><span>companion demo · ' +
-              escHtml(n.demoLabel || n.demo) +
-              '</span><button type="button" class="btn-primary" data-launch-demo="' +
-              escHtml(n.demo) +
-              '" data-demo-slug="' +
-              escHtml(n.demoSlug || "") +
-              '">run demo ▸</button></div>';
+        if (readerProjectSlot) {
+          if (n.project && n.project.url) {
+            readerProjectSlot.innerHTML =
+              '<div class="note-demo-bar"><span>companion project · ' +
+              escHtml(n.project.title.toLowerCase()) +
+              '</span><a class="btn-primary has-quip" href="' +
+              escHtml(n.project.url) +
+              '" target="_blank" rel="noopener" data-quip="' +
+              escHtml(n.project.quip || "") +
+              '">' +
+              escHtml(n.project.label) +
+              "</a></div>";
           } else {
-            readerDemoSlot.innerHTML = "";
+            readerProjectSlot.innerHTML = "";
           }
         }
         if (readerProse) {
@@ -507,25 +581,26 @@
     openNoteInDrawer(lnk.dataset.readNote);
   });
 
-  /* 3. Classic-OS Monitor Switcher (Tabs + Prev/Next Arrows + 01 / 04 Index) */
-  var monTabs = $$("[data-monitor-tab]");
+  /* 3. Classic-OS 9-Project Monitor Carousel (Pips + Prev/Next Arrows + Keyboard) */
+  var monPips = $$("[data-monitor-tab]");
   var monSlides = $$("[data-monitor-slide]");
   var monIndexEl = $("#mon-index");
   var monPrev = $("#mon-prev");
   var monNext = $("#mon-next");
+  var monScreen = $("#desk-monitor-screen");
   var monActiveIdx = 0;
 
-  function setMonitorIndex(nextIdx) {
+  function setMonitorIndex(nextIdx, animate) {
     var total = monSlides.length;
     if (!total) return;
     monActiveIdx = window.StudioMath && window.StudioMath.cycleIndex
       ? window.StudioMath.cycleIndex(nextIdx, 0, total)
       : ((nextIdx % total) + total) % total;
     var activeSlug = monSlides[monActiveIdx].dataset.monitorSlide;
-    monTabs.forEach(function (t) {
-      var on = t.dataset.monitorTab === activeSlug;
-      t.classList.toggle("is-active", on);
-      t.setAttribute("aria-pressed", String(on));
+    monPips.forEach(function (pip) {
+      var on = pip.dataset.monitorTab === activeSlug;
+      pip.classList.toggle("is-active", on);
+      pip.setAttribute("aria-pressed", String(on));
     });
     monSlides.forEach(function (slide, idx) {
       var on = idx === monActiveIdx;
@@ -536,88 +611,94 @@
       monIndexEl.textContent =
         String(monActiveIdx + 1).padStart(2, "0") + " / " + String(total).padStart(2, "0");
     }
+    if (animate && monScreen && !still) {
+      monScreen.classList.remove("is-flipping");
+      void monScreen.offsetWidth;
+      monScreen.classList.add("is-flipping");
+    }
   }
 
-  monTabs.forEach(function (tab, idx) {
-    tab.addEventListener("click", function () { setMonitorIndex(idx); });
+  function stepMonitor(delta) {
+    var next = window.StudioMath && window.StudioMath.cycleIndex
+      ? window.StudioMath.cycleIndex(monActiveIdx, delta, monSlides.length)
+      : (monActiveIdx + delta + monSlides.length) % monSlides.length;
+    setMonitorIndex(next, true);
+  }
+
+  monPips.forEach(function (pip, idx) {
+    pip.addEventListener("click", function () { setMonitorIndex(idx, true); });
   });
-  if (monPrev) {
-    monPrev.addEventListener("click", function () {
-      var next = window.StudioMath && window.StudioMath.cycleIndex
-        ? window.StudioMath.cycleIndex(monActiveIdx, -1, monSlides.length)
-        : (monActiveIdx - 1 + monSlides.length) % monSlides.length;
-      setMonitorIndex(next);
+  if (monPrev) monPrev.addEventListener("click", function () { stepMonitor(-1); });
+  if (monNext) monNext.addEventListener("click", function () { stepMonitor(1); });
+
+  /* Focus strip quick jumps directly on the monitor */
+  $$("[data-monitor-jump]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var slug = btn.dataset.monitorJump;
+      var idx = monSlides.findIndex(function (s) { return s.dataset.monitorSlide === slug; });
+      if (idx >= 0) setMonitorIndex(idx, true);
     });
-  }
-  if (monNext) {
-    monNext.addEventListener("click", function () {
-      var next = window.StudioMath && window.StudioMath.cycleIndex
-        ? window.StudioMath.cycleIndex(monActiveIdx, 1, monSlides.length)
-        : (monActiveIdx + 1) % monSlides.length;
-      setMonitorIndex(next);
-    });
-  }
+  });
 
-  /* 4. Interactive Demo Workbench Modal (5 Lazy-Loaded Instruments) */
-  var demoModal = $("#demo-modal");
-  var demoModalTitle = $("#demo-modal-title");
-  var demoModalLinks = $("#demo-modal-links");
-  var demoModalClose = $("#demo-modal-close");
-  var stage = $("#stage");
-  var stopDemo = null, activeDemoName = null;
+  /* 4. Surprise Dice Classic Mac Icon (Tumble + Random Project Jump + Direct Launch Bubble) */
+  var diceBtn = $("#surprise-dice");
+  var diceSlot = $("#dice-slot");
+  var diceQuipText = $("#dice-quip-text");
+  var diceQuipLink = $("#dice-quip-link");
+  var diceFace = 5;
+  var dicePinTimer = null;
+  var diceRollTimer = null;
+  var DICE_INTROS = [
+    "fate rolled",
+    "no refunds:",
+    "dice picked",
+    "try this one:",
+    "random drop:",
+    "certified side quest:",
+  ];
 
-  function closeDemo() {
-    if (stopDemo) stopDemo();
-    stopDemo = activeDemoName = null;
-    if (stage) stage.innerHTML = "";
-    if (demoModal) demoModal.hidden = true;
-    scheduleParallax();
-  }
+  function rollSurpriseDice() {
+    if (!diceBtn || !monSlides.length) return;
+    var nextIdx = window.StudioMath && window.StudioMath.pickRandomIndex
+      ? window.StudioMath.pickRandomIndex(monActiveIdx, monSlides.length)
+      : (monActiveIdx + 1) % monSlides.length;
 
-  function openDemo(name, slug) {
-    if (!demoModal || !stage || !name) return;
-    closeDemo();
-    activeDemoName = name;
-    var card = slug ? $('.proj-card[data-slug="' + slug + '"]') : null;
-    var titleText = card ? ($(".card-title", card).textContent || name) : name;
-    if (demoModalTitle) demoModalTitle.textContent = titleText.toLowerCase() + " · interactive demo";
-    if (demoModalLinks) {
-      demoModalLinks.innerHTML = "";
-      if (card) {
-        $$(".card-actions a", card).slice(0, 2).forEach(function (a) {
-          var lnk = document.createElement("a");
-          lnk.href = a.href;
-          lnk.textContent = a.textContent;
-          if (/^https?:/.test(a.href)) { lnk.target = "_blank"; lnk.rel = "noopener"; }
-          demoModalLinks.appendChild(lnk);
-        });
+    /* Pick a new die face 1..6 */
+    var nextFace = 1 + ((diceFace + Math.floor(Math.random() * 5)) % 6);
+    diceFace = nextFace;
+    diceBtn.dataset.face = String(diceFace);
+
+    if (!still) {
+      diceBtn.classList.remove("is-rolling");
+      void diceBtn.offsetWidth;
+      diceBtn.classList.add("is-rolling");
+      clearTimeout(diceRollTimer);
+      diceRollTimer = setTimeout(function () { diceBtn.classList.remove("is-rolling"); }, 380);
+    }
+
+    setMonitorIndex(nextIdx, true);
+
+    var slide = monSlides[nextIdx];
+    if (slide && diceQuipText && diceQuipLink) {
+      var rawTitle = (slide.dataset.title || "").toLowerCase();
+      var shortTitle = rawTitle.length > 26 && rawTitle.indexOf(" — ") > 0
+        ? rawTitle.split(" — ")[0]
+        : rawTitle;
+      var url = slide.dataset.url || "#";
+      var intro = DICE_INTROS[(diceFace - 1) % DICE_INTROS.length];
+      diceQuipText.textContent = intro + " " + shortTitle;
+      diceQuipLink.href = url;
+      diceQuipLink.hidden = false;
+      if (diceSlot) {
+        diceSlot.classList.add("is-pinned");
+        clearTimeout(dicePinTimer);
+        dicePinTimer = setTimeout(function () {
+          diceSlot.classList.remove("is-pinned");
+        }, 6500);
       }
     }
-    demoModal.hidden = false;
-    stage.innerHTML = '<p class="loading">loading interactive demo…</p>';
-    scheduleParallax();
-
-    var reqs = [loadScript("/demos.js?v=" + ASSET_V)];
-    if (name === "agentp") reqs.unshift(loadScript("/tiny-lm.js?v=" + ASSET_V));
-
-    Promise.all(reqs).then(function () {
-      if (activeDemoName !== name || !window.Demos || !window.Demos[name]) return;
-      stage.innerHTML = "";
-      stopDemo = window.Demos[name](stage, { blip: function () {}, still: still });
-      var focusEl = $("input,button,canvas", stage) || demoModalClose;
-      if (focusEl) focusEl.focus({ preventScroll: true });
-    }).catch(function () {
-      stage.innerHTML = '<p class="loading">could not load demo.</p>';
-    });
   }
-
-  if (demoModalClose) demoModalClose.addEventListener("click", closeDemo);
-  if (demoModal) demoModal.addEventListener("click", function (e) { if (e.target === demoModal) closeDemo(); });
-  document.addEventListener("click", function (e) {
-    var btn = e.target.closest && e.target.closest("[data-launch-demo]");
-    if (!btn) return;
-    openDemo(btn.dataset.launchDemo, btn.dataset.demoSlug || "");
-  });
+  if (diceBtn) diceBtn.addEventListener("click", rollSurpriseDice);
 
   /* 5. Projects Drawer Filters & Deep Jump */
   var cards = $$(".proj-card");
@@ -636,7 +717,6 @@
       var show =
         kind === "all" ||
         (kind === "live" && c.dataset.live === "1") ||
-        (kind === "interactive" && !!c.dataset.demo) ||
         c.dataset.category === kind;
       c.hidden = !show;
       if (show) {
@@ -651,8 +731,10 @@
     tab.addEventListener("click", function () { applyFilter(tab.dataset.filter); });
   });
 
-  function jumpToProject(slug, wantDemo) {
+  function jumpToProject(slug) {
     var norm = slug === "agentp" ? "agent-p" : slug;
+    var slideIdx = monSlides.findIndex(function (s) { return s.dataset.monitorSlide === norm; });
+    if (slideIdx >= 0) setMonitorIndex(slideIdx, true);
     var c = $('.proj-card[data-slug="' + norm + '"]');
     if (!c) return false;
     setProjectsOpen(false);
@@ -663,17 +745,9 @@
     requestAnimationFrame(function () {
       c.scrollIntoView({ behavior: still ? "auto" : "smooth", block: "center" });
     });
-    if (wantDemo && c.dataset.demo) openDemo(c.dataset.demo, norm);
     return true;
   }
   homeProjectRunner = jumpToProject;
-
-  $$("[data-project-jump]").forEach(function (a) {
-    a.addEventListener("click", function (e) {
-      e.preventDefault();
-      jumpToProject(a.dataset.projectJump, false);
-    });
-  });
 
   /* 6. Live Editorial GitHub Contribution Heatmap */
   var ghGrid = $("#gh-grid"), ghTotal = $("#gh-total");
@@ -687,7 +761,7 @@
       if (ghTotal) ghTotal.textContent = baseGhStatText;
       return;
     }
-    var maxDays = window.innerWidth <= 560 ? 182 : 364;
+    var maxDays = window.innerWidth <= 560 ? 182 : 252;
     var days = data.days.slice(-maxDays);
     var frag = document.createDocumentFragment();
     days.forEach(function (d) {
@@ -703,7 +777,7 @@
     if (typeof data.total === "number") {
       baseGhStatText =
         data.total.toLocaleString("en-US") +
-        (data.source === "github-contributions" ? " contributions · last year" : " recent events");
+        (data.source === "github-contributions" ? " · last year" : " recent events");
     }
     if (ghTotal) ghTotal.textContent = baseGhStatText;
   }
@@ -748,21 +822,7 @@
     });
   }
 
-  /* 7. Detached Utility Dock Live Clock (Tabular Numerals, Zero Jitter) */
-  var clockFull = $("#desk-clock-full");
-  var clockDate = $("#desk-clock-date");
-  function tickClock() {
-    if (!clockFull) return;
-    var fmt = window.StudioMath && window.StudioMath.formatDeskClock
-      ? window.StudioMath.formatDeskClock(new Date())
-      : { hhmmss: "00:00:00", dateLabel: "local" };
-    clockFull.textContent = fmt.hhmmss || (fmt.hhmm + ":" + fmt.secs);
-    if (clockDate) clockDate.textContent = fmt.dateLabel;
-  }
-  tickClock();
-  setInterval(tickClock, 1000);
-
-  /* 8. Multi-Plane CSS 3D Room Parallax Engine (Compositor-Only, Self-Settling) */
+  /* 7. Multi-Plane CSS 3D Room Parallax Engine (Compositor-Only, Self-Settling) */
   var pointerNx = 0, pointerNy = 0;
   var pState = window.StudioMath && window.StudioMath.computeRoomParallax
     ? window.StudioMath.computeRoomParallax(0, 0, { viewportW: window.innerWidth })
@@ -787,7 +847,7 @@
     pRaf = 0;
     var dt = pLastT ? Math.min(0.05, (now - pLastT) / 1000) : 1 / 60;
     pLastT = now;
-    var overlayOpen = !!activeDrawer || !!activeDemoName || (palEl && !palEl.hidden);
+    var overlayOpen = !!activeDrawer || (palEl && !palEl.hidden);
     var target = window.StudioMath && window.StudioMath.computeRoomParallax
       ? window.StudioMath.computeRoomParallax(pointerNx, pointerNy, {
           viewportW: window.innerWidth,
@@ -814,7 +874,7 @@
   }
 
   window.addEventListener("pointermove", function (e) {
-    if (e.pointerType === "touch") return;
+    if (e.pointerType === "touch" || window.innerWidth <= 1040) return;
     var vw = window.innerWidth || 1440;
     var vh = window.innerHeight || 900;
     pointerNx = (e.clientX / vw) * 2 - 1;
@@ -822,26 +882,39 @@
     scheduleParallax();
   }, { passive: true });
 
+  window.addEventListener("resize", function () {
+    pointerNx = 0;
+    pointerNy = 0;
+    scheduleParallax();
+  });
+
   document.addEventListener("pointerleave", function () {
     pointerNx = 0;
     pointerNy = 0;
     scheduleParallax();
   });
 
-  /* 9. Global Room Shortcuts & Hash Deep Links */
+  /* 8. Home Keyboard Shortcuts (Escape, Left/Right Monitor Arrows, 'r' Surprise Dice) */
   addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (palEl && !palEl.hidden) return;
     var t = e.target;
-    var inField = t && t.closest && t.closest("#stage,input,textarea,select");
+    var inField = t && t.closest && t.closest("input,textarea,select,[contenteditable='true']");
     if (e.key === "Escape") {
-      if (activeDemoName) { closeDemo(); return; }
       if (activeDrawer) { closeDrawer(); return; }
+      if (diceSlot) diceSlot.classList.remove("is-pinned");
       return;
     }
-    if (inField || activeDemoName) return;
-    if (e.key === "l" || e.key === "L") {
-      setMood(MOOD_ORDER[(MOOD_ORDER.indexOf(getMood()) + 1) % MOOD_ORDER.length]);
+    if (inField || activeDrawer) return;
+    if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      stepMonitor(-1);
+    } else if (e.key === "ArrowRight") {
+      e.preventDefault();
+      stepMonitor(1);
+    } else if (e.key === "r" || e.key === "R") {
+      e.preventDefault();
+      rollSurpriseDice();
     }
   });
 
@@ -851,14 +924,9 @@
     if (raw === "projects") { openDrawer("projects"); return; }
     if (raw === "notes" || raw === "notes-recent") { showNotesIndex(); openDrawer("notes"); return; }
     if (raw === "about") { openDrawer("about"); return; }
-    var parts = raw.split(":");
-    var slug = parts[0] === "agentp" ? "agent-p" : parts[0];
-    if (parts[1] === "demo") {
-      var demoMap = { "agent-p": "agentp", tempotec: "eq", vrptw: "vrptw", reasoning: "reasoning", archetype: "iching" };
-      openDemo(demoMap[slug] || slug, slug);
-      return;
-    }
-    jumpToProject(slug, false);
+    var slug = raw.split(":")[0];
+    if (slug === "agentp") slug = "agent-p";
+    jumpToProject(slug);
   }
   applyHash();
   addEventListener("hashchange", applyHash);
