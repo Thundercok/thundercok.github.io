@@ -53,7 +53,7 @@ test("buildTinyIndex and queryTinyIndex flip accurately across all 5 sample quer
 
 test("buildSiteIndex and searchSiteIndex semantically retrieve real markdown notes", () => {
   const notes = loadNotes();
-  assert.ok(notes.length >= 8, `expected at least 8 notes, got ${notes.length}`);
+  assert.ok(notes.length >= 10, `expected at least 10 notes, got ${notes.length}`);
 
   const items = notes.map((n) => ({
     id: n.slug,
@@ -73,7 +73,7 @@ test("buildSiteIndex and searchSiteIndex semantically retrieve real markdown not
   assert.ok(q2.length > 0 && q2[0].item.id.includes("kubelka-munk"), `expected kubelka-munk note, got ${q2[0] && q2[0].item.id}`);
 
   const q3 = TinyLM.searchSiteIndex(idx, "vietnamese id checksum", 3);
-  assert.ok(q3.length > 0 && q3[0].item.id.includes("verified-intake"), `expected verified-intake note, got ${q3[0] && q3[0].item.id}`);
+  assert.ok(q3.length > 0 && q3[0].item.id.includes("verified-document-intake"), `expected verified-document-intake note, got ${q3[0] && q3[0].item.id}`);
 });
 
 test("parseGitHubContributions extracts dates, levels, and yearly total", () => {

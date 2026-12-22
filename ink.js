@@ -279,9 +279,9 @@ void main() {
     var w = 1, h = 1;
 
     function resize() {
-      var scale = probe.isSoftwareGl ? 0.55 : Math.min(1.25, (window.devicePixelRatio || 1) * 0.72);
-      w = Math.max(240, Math.round(window.innerWidth * scale));
-      h = Math.max(200, Math.round(window.innerHeight * scale));
+      var scale = probe.isSoftwareGl ? 0.38 : 0.48;
+      w = Math.max(220, Math.min(640, Math.round(window.innerWidth * scale)));
+      h = Math.max(160, Math.min(420, Math.round(window.innerHeight * scale)));
       canvas.width = w;
       canvas.height = h;
       if (useWebGL && gl) {
@@ -369,14 +369,35 @@ void main() {
       frames += 1;
     }
 
-    function tick() {
-      if (document.hidden) {
-        frameId = window.setTimeout(tick, 280);
+    var saveData = !!(navigator.connection && navigator.connection.saveData);
+    var minFrameMs = probe.isSoftwareGl ? 120 : 33;
+    var lastDraw = 0;
+
+    function scheduleNext() {
+      if (document.hidden || saveData) {
+        frameId = 0;
         return;
       }
-      var now = performance.now();
+      if (probe.isSoftwareGl) {
+        frameId = window.setTimeout(tick, minFrameMs);
+      } else {
+        frameId = requestAnimationFrame(tick);
+      }
+    }
+
+    function tick(nowArg) {
+      if (document.hidden) {
+        frameId = 0;
+        return;
+      }
+      var now = typeof nowArg === "number" ? nowArg : performance.now();
+      if (lastDraw && now - lastDraw < minFrameMs) {
+        frameId = requestAnimationFrame(tick);
+        return;
+      }
       var dt = Math.min(0.08, Math.max(0.01, (now - lastNow) / 1000));
       lastNow = now;
+      lastDraw = now;
       var p = PRESETS[activePreset] || PRESETS.wash;
       simTime += dt * p.speed;
       ripple.age += dt;
@@ -393,15 +414,28 @@ void main() {
       if (Math.abs(nightMix - targetNight) < 0.002) nightMix = targetNight;
 
       renderFrame();
-
-      if (probe.isSoftwareGl) {
-        frameId = window.setTimeout(tick, 110);
-      } else {
-        frameId = requestAnimationFrame(tick);
-      }
+      scheduleNext();
     }
 
-    tick();
+    document.addEventListener("visibilitychange", function () {
+      if (document.hidden) {
+        if (frameId) {
+          if (probe.isSoftwareGl) clearTimeout(frameId);
+          else cancelAnimationFrame(frameId);
+          frameId = 0;
+        }
+      } else if (!frameId && !saveData) {
+        lastNow = performance.now();
+        lastDraw = 0;
+        scheduleNext();
+      }
+    });
+
+    if (saveData) {
+      renderFrame();
+    } else {
+      tick();
+    }
 
     window.__inkControl = {
       setPreset: setPreset,
@@ -422,9 +456,17 @@ void main() {
     };
   }
 
+  function bootIdle() {
+    if (typeof window.requestIdleCallback === "function") {
+      window.requestIdleCallback(initInkBackground, { timeout: 140 });
+    } else {
+      window.setTimeout(initInkBackground, 16);
+    }
+  }
+
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initInkBackground);
+    document.addEventListener("DOMContentLoaded", bootIdle);
   } else {
-    initInkBackground();
+    bootIdle();
   }
 })();

@@ -336,7 +336,8 @@
   function buildSiteIndex(items, dim) {
     var d = dim || DIM;
     var entries = (items || []).map(function (it) {
-      var blob = [it.title, it.sub, (it.tags || []).join(" "), it.text || ""].join(" ");
+      var tagStr = (it.tags || []).join(" ");
+      var blob = [it.title, it.title, it.sub, tagStr, tagStr, it.text || ""].join(" ");
       var qv = quantizeInt8(embedFp32(blob, d));
       var sents = splitSentences(it.text || it.sub || it.title);
       var sentVecs = sents.map(function (s) {
@@ -346,6 +347,7 @@
         item: it,
         haystack: blob.toLowerCase(),
         titleLow: String(it.title || "").toLowerCase(),
+        tagLow: tagStr.toLowerCase(),
         qv: qv,
         sentVecs: sentVecs
       };
@@ -363,6 +365,7 @@
         return { item: e.item, score: 0, semantic: false, snippet: "" };
       });
     }
+    var qTokens = tokenize(qRaw);
     var qQv = quantizeInt8(embedFp32(qRaw, index.dim));
     var scored = [];
     var maxCos = 0;
@@ -372,8 +375,15 @@
       if (cos > maxCos) maxCos = cos;
       var titleHit = e.titleLow.indexOf(qLow) >= 0;
       var subHit = e.haystack.indexOf(qLow) >= 0;
-      var combined = cos + (titleHit ? 0.85 : subHit ? 0.42 : 0);
-      if (titleHit || subHit || cos >= 0.22) {
+      var tokBoost = 0;
+      for (var t = 0; t < qTokens.length; t++) {
+        var qt = qTokens[t];
+        if (e.titleLow.indexOf(qt) >= 0) tokBoost += 0.24;
+        else if (e.tagLow && e.tagLow.indexOf(qt) >= 0) tokBoost += 0.14;
+      }
+      if (tokBoost > 0.65) tokBoost = 0.65;
+      var combined = cos + tokBoost + (titleHit ? 0.85 : subHit ? 0.42 : 0);
+      if (titleHit || subHit || tokBoost > 0 || cos >= 0.22) {
         var snippet = "";
         if (!titleHit && e.sentVecs.length) {
           var bestS = -2;
@@ -386,9 +396,9 @@
           item: e.item,
           score: +(Math.max(0, cos) * 100).toFixed(0),
           cos: cos,
-          lexical: titleHit || subHit,
+          lexical: titleHit || subHit || tokBoost > 0,
           combined: combined,
-          semantic: !titleHit && !subHit && cos >= 0.22,
+          semantic: !titleHit && !subHit && tokBoost === 0 && cos >= 0.22,
           snippet: snippet
         });
       }
