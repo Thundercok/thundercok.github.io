@@ -2046,6 +2046,19 @@ app.use((req, res) => {
   return renderNotFoundPage(req, res);
 });
 
+/* Errors such as a malformed %-escape in a URL: Express's default error page prints the stack
+   trace and the server's file paths, so answer with a short status message instead. */
+// eslint-disable-next-line no-unused-vars
+app.use((err, req, res, _next) => {
+  const status = err && Number.isInteger(err.status) && err.status >= 400 && err.status < 600 ? err.status : 500;
+  if (status >= 500) console.error(err);
+  if (res.headersSent) return res.end();
+  const message = status < 500 ? "Bad request" : "Server error";
+  res.setHeader("Cache-Control", "no-store");
+  if (req.path.startsWith("/api/")) return res.status(status).json({ error: message });
+  return res.status(status).type("text/plain; charset=utf-8").send(message);
+});
+
 if (require.main === module) {
   app.listen(PORT, HOST, () => {
     console.log(`Server listening on http://${HOST}:${PORT}`);
