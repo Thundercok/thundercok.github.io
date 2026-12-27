@@ -105,7 +105,7 @@ const PROJECTS = [
     decisions: [
       "Store forward gain b0 in Q28 (headroom up to ±8.0) and normalized taps b1/b0, b2/b0, -a1, -a2 in Q30 (strictly inside [-2, 2)) to prevent int32 overflow while maximizing precision.",
       "Bypass any band at 0 dB completely before entering the Direct Form I loop so flat playback stays bit-exact.",
-      "Apply automatic preamp attenuation equal to the peak positive band boost to prevent digital clipping."
+      "Give every preset a preamp that takes off its largest boost, and warn in the menu when a custom curve can clip a full-scale track."
     ],
     implementation:
       "Zero-heap C audio loop using 64-bit intermediate products shifted back to 32-bit state registers, precomputed RBJ biquad design tables, and custom root firmware packaging tools.",
