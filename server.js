@@ -1638,21 +1638,21 @@ ${renderCornerBar("cv")}
             <h3 class="cv-item-title">RAT — Recursive Agentic Tasking</h3>
             <span class="cv-item-meta">2026 · Python · LinUCB Bandit · Git Worktrees</span>
           </div>
-          <p class="cv-item-desc">Local-first coding-agent harness combining a sub-1B lane router, shadow-mode LinUCB bandit allocation, Token Diet context compression, and isolated git worktree races gated by deterministic test suites.</p>
+          <p class="cv-item-desc">Local-first coding-agent harness combining rule-based lane routing, a shadow-mode Thompson-sampling bandit, Token Diet context compression, and isolated git worktree races gated by deterministic test suites.</p>
           <div class="cv-item-links">
-            <a href="https://github.com/Thundercok/recursive-agentic-tasking" target="_blank" rel="noopener">code ↗</a>
+            <a href="https://github.com/Thundercok/recursive-agentic-tasking-harness" target="_blank" rel="noopener">code ↗</a>
             <a href="/notes/rat-bandit-routing-and-git-worktrees">field note →</a>
           </div>
         </div>
 
         <div class="cv-item">
           <div class="cv-item-head">
-            <h3 class="cv-item-title">AIO Messenger CLI</h3>
+            <h3 class="cv-item-title">Discreet Messenger</h3>
             <span class="cv-item-meta">2026 · Rust · ratatui · Stdio JSON-Lines IPC</span>
           </div>
-          <p class="cv-item-desc">Keyboard-first Rust terminal client unifying Messenger, Zalo, and iMessage behind process-isolated stdio JSON-lines connectors so fragile chat bridge restarts never crash the TUI.</p>
+          <p class="cv-item-desc">Local-first Facebook Messenger client: a Rust TUI and a 127.0.0.1 web UI behind a spreadsheet disguise, with the connector in a separate AGPL process over JSON-lines. Encrypted chats are implemented and unit-tested; real-account verification is in progress.</p>
           <div class="cv-item-links">
-            <a href="https://github.com/Thundercok/aio-messenger-cli" target="_blank" rel="noopener">code ↗</a>
+            <a href="https://github.com/Thundercok/discrete-messenger" target="_blank" rel="noopener">code ↗</a>
             <a href="/notes/aio-cli-rust-ratatui-json-lines">field note →</a>
           </div>
         </div>

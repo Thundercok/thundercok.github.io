@@ -7,9 +7,9 @@ const PROJECTS = [
     slug: "agent-p",
     index: "01",
     title: "Agent-P",
-    subtitle: "Offline PDF reader with ~80ms in-browser Int8 semantic flips",
+    subtitle: "Offline-first PDF reader: local lexical search plus a 2.2 MB static-embedding index",
     category: "systems",
-    status: "Live",
+    status: "Local build",
     year: "2026",
     schematic: "int8",
     site: "https://thundercok.github.io/agent-p/",
@@ -19,7 +19,7 @@ const PROJECTS = [
     stack: ["TypeScript", "PDF.js", "potion-base-2M", "IndexedDB", "Tesseract.js"],
     monitorMeta: "typescript · pdf.js · potion-base-2m",
     liveHost: "thundercok.github.io/agent-p",
-    metric: "2.23 mb model · 4× smaller int8 cache · 0 api keys",
+    metric: "2.23 mb model · int8 vectors · 0 api keys",
     monitorDesc: "Offline PDF reader with local potion-base-2M semantic indexing, IndexedDB persistence, and zero API keys.",
     quip: "zero cloud bills, just vibes and int8 math",
     ctaLabel: "open live site ↗",
@@ -29,13 +29,13 @@ const PROJECTS = [
       "Cloud PDF assistants require uploading private textbooks and paying per-query API latency, while raw browser keyword search misses conceptual descriptions when you only remember what a page was about.",
     decisions: [
       "Split retrieval from generation: run PDF.js + compact potion-base-2M (2.23 MB) semantic indexing locally and keep optional SmolLM2-135M scoped strictly to Highlight-to-Ask.",
-      "Quantize embedding vectors symmetrically to signed Int8 (scale = max(|v|) / 127) before persisting to IndexedDB, cutting cached vector storage by 4×.",
+      "Store passage vectors as signed int8 with a fixed 1/127 scale on unit vectors (64 bytes each, 4× smaller than FP32); passage text dominates the cache, so the whole cache is about 1.1× smaller.",
       "Run Tesseract.js OCR strictly on demand for scanned pages and benchmark hybrid vs. lexical retrieval transparently across 12 open-access PDFs (556 pages, 144 questions)."
     ],
     implementation:
-      "Browser-first pipeline extracts text via PDF.js (or on-demand Tesseract.js OCR), stores compact Int8 vectors in IndexedDB, and jumps straight to the highest-scoring anchor span with zero external network calls.",
+      "Browser-first pipeline extracts text via PDF.js (or on-demand Tesseract.js OCR), stores compact Int8 vectors in IndexedDB, and jumps to the highest-scoring anchor span. Reading and search make no network calls; OCR, formula reading and the optional SmolLM2 model download their engines on first use.",
     results:
-      "4× smaller local vector cache vs. FP32 with zero API keys, full offline persistence, and a public 12-PDF / 144-question retrieval ablation reporting both semantic wins and lexical baselines honestly.",
+      "Zero API keys and offline persistence of indexed PDFs. On the public 12-PDF / 144-question ablation, no hybrid configuration beats lexical retrieval significantly (full pipeline vs lexical ΔMRR +0.015, p = 0.54).",
     bibtex: null
   },
   {
@@ -44,7 +44,7 @@ const PROJECTS = [
     title: "VRPTW Hybrid Optimizer",
     subtitle: "Tri-level Dueling DDQN, ALNS, and HiGHS solver under equal wall-clock time",
     category: "research",
-    status: "Live",
+    status: "Archived",
     year: "2026",
     schematic: "vrptw",
     site: "https://vrptw-research-optimization.vercel.app",
@@ -83,7 +83,7 @@ const PROJECTS = [
     slug: "tempotec",
     index: "03",
     title: "TempoTec V1 Player & Firmware",
-    subtitle: "Standalone C audio player with Q28/Q30 fixed-point 5-band EQ",
+    subtitle: "Native C music player and pocket Linux toolkit replacing the stock V1 system (alpha)",
     category: "systems",
     status: "Prototype",
     year: "2026",
@@ -94,14 +94,14 @@ const PROJECTS = [
     tags: ["systems", "dsp", "embedded"],
     stack: ["C", "Fixed-Point DSP", "ALSA", "Linux Embedded"],
     monitorMeta: "c · fixed-point dsp · alsa",
-    metric: "q28/q30 int32 · zero fpu · 48 khz",
-    monitorDesc: "Standalone C audio player with Q28/Q30 5-band parametric EQ and zero FPU dependency.",
+    metric: "q28/q30 eq · 2.6 s start · ~4 % cpu on flac",
+    monitorDesc: "Five-key C music player for the TempoTec V1 with a Q28/Q30 fixed-point 5-band EQ; alpha, run on one device.",
     quip: "hacking a $60 mp3 player so bass won't overflow int32",
     ctaLabel: "open repo ↗",
     summary:
-      "Root firmware tooling and standalone C music player for the TempoTec V1 DAP using integer RBJ biquad filters with zero FPU dependency.",
+      "Root firmware tooling and standalone C music player for the TempoTec V1 DAP with an integer RBJ biquad equalizer. Alpha: it has run on one V1, the author's.",
     problem:
-      "Running a 5-band parametric equalizer in real time on a pocket audio player without a hardware FPU risks software-float dropouts or int32 accumulator overflow at +12 dB shelf boosts.",
+      "A 5-band parametric equalizer on a pocket player risks int32 accumulator overflow at +12 dB shelf boosts if the coefficients are not scaled with headroom.",
     decisions: [
       "Store forward gain b0 in Q28 (headroom up to ±8.0) and normalized taps b1/b0, b2/b0, -a1, -a2 in Q30 (strictly inside [-2, 2)) to prevent int32 overflow while maximizing precision.",
       "Bypass any band at 0 dB completely before entering the Direct Form I loop so flat playback stays bit-exact.",
@@ -170,7 +170,7 @@ const PROJECTS = [
     stack: ["TypeScript", "MediaPipe WASM", "Canvas 2D", "Kubelka-Munk", "CIELAB"],
     monitorMeta: "typescript · mediapipe · cielab",
     liveHost: "thundercok.github.io/beauty-ai-consultant",
-    metric: "478 landmarks · 465 shades · 100% client-side",
+    metric: "478 landmarks · 495 shades · photos stay in the browser",
     monitorDesc: "Client-side Kubelka-Munk lipstick physics and CIEDE2000 shade matching PWA.",
     quip: "over-engineering lipstick math at 60fps in a browser",
     ctaLabel: "open live site ↗",
@@ -181,12 +181,12 @@ const PROJECTS = [
     decisions: [
       "Normalize scene white balance first using Planckian Grey-Edge estimation and Bradford chromatic adaptation before sampling skin and lip CIELAB patches.",
       "Model finite-layer pigment reflectance via Kubelka-Munk absorption (K) and scattering (S) terms rather than additive alpha overlays.",
-      "Run MediaPipe 478-point Face Landmarker entirely in WebAssembly so zero user photos ever leave the browser."
+      "Run the MediaPipe 478-point Face Landmarker in WebAssembly so photos never leave the browser (fonts load from Google Fonts; the share card includes the portrait unless turned off)."
     ],
     implementation:
-      "Static PWA extracting lip masks from 478 facial landmarks, compositing finite-layer K/S reflectance per pixel, and ranking 465 catalog shades by CIEDE2000 perceptual distance.",
+      "Static PWA extracting lip masks from 478 facial landmarks, compositing finite-layer K/S reflectance per pixel, and ranking 495 catalog shades by CIEDE2000 perceptual distance.",
     results:
-      "100% client-side execution with zero photo uploads, ranking 465 cosmetic shades perceptually in real time inside a static web bundle.",
+      "No photo upload: analysis and try-on run in the browser, ranking 495 catalog shades by CIEDE2000. The PlanckPhys white-balance model is a draft study and not yet validated on real captures.",
     bibtex: null
   },
   {
@@ -232,32 +232,32 @@ const PROJECTS = [
     slug: "rat",
     index: "07",
     title: "RAT — Recursive Agentic Tasking",
-    subtitle: "Sub-1B local router, LinUCB bandit allocation, and parallel git worktree races",
+    subtitle: "Rule-based lane routing with a shadow-mode Thompson-sampling bandit, and git worktree races",
     category: "systems",
     status: "In Progress",
     year: "2026",
     schematic: "rat",
     site: "",
-    repo: "https://github.com/Thundercok/recursive-agentic-tasking",
+    repo: "https://github.com/Thundercok/recursive-agentic-tasking-harness",
     noteSlug: "rat-bandit-routing-and-git-worktrees",
     tags: ["systems", "building", "local-lm"],
-    stack: ["Python", "Git Worktrees", "LinUCB", "Local Sub-1B LM"],
-    monitorMeta: "python · git worktrees · linucb",
-    metric: "sub-1b router · linucb · isolated worktrees",
-    monitorDesc: "Local coding agent racing patches in isolated git worktrees behind test gates.",
+    stack: ["Python", "TypeScript", "Git Worktrees", "Thompson sampling"],
+    monitorMeta: "python · git worktrees · thompson sampling",
+    metric: "thompson-sampling bandit (shadow) · worktree races",
+    monitorDesc: "Local harness that routes prompts to agent CLIs and races patches in throwaway git worktrees.",
     quip: "making tiny agents race in git worktrees for survival",
     ctaLabel: "open repo ↗",
     summary:
-      "Local coding agent harness pairing a tiny local language model router with LinUCB contextual bandits, isolated git worktree races, and deterministic test gates.",
+      "Local-first harness that routes prompts to agent CLIs (Claude Code, Antigravity, Ollama) by rules, with a Thompson-sampling bandit learning in shadow mode; one-shot runs and races work in throwaway git worktrees.",
     problem:
       "Single-shot coding agents waste frontier tokens on routine edits and pollute the working tree when speculative patches fail.",
     decisions: [
-      "Route tasks through a local sub-1B model and LinUCB contextual bandit to select strategy/model tiers based on observed test pass rewards.",
+      "Route by rules (lane order, quota, health) while a Thompson-sampling bandit learns per-tier success and token cost in shadow mode; it takes over routing only when switched to learned mode.",
       "Isolate competing candidate patches inside temporary git worktrees so parallel attempts never corrupt the developer's main checkout.",
-      "Accept a candidate strictly when deterministic build and test verifiers pass."
+      "Pick the race winner with a rule-based verifier that checks each agent's claims against its raw logs and git diff; a project check (/check) gates shell turns."
     ],
     implementation:
-      "CLI orchestrator spawning isolated git worktree sandboxes, scoring task context vectors with LinUCB, and cleaning up losing branches automatically after verification.",
+      "CLI orchestrator spawning isolated git worktree sandboxes, recording bandit outcomes, and cleaning up losing branches automatically after verification.",
     results:
       "Active engineering build; benchmarks pending completion of the full local evaluation harness (no fabricated numbers reported).",
     bibtex: null
@@ -265,24 +265,24 @@ const PROJECTS = [
   {
     slug: "aio-cli",
     index: "08",
-    title: "AIO Messenger CLI",
-    subtitle: "Zalo, Messenger, and iMessage unified inside a single Rust ratatui client",
+    title: "Discreet Messenger",
+    subtitle: "Local-first Messenger client: Rust TUI, guarded local web UI, spreadsheet disguise",
     category: "systems",
     status: "In Progress",
     year: "2026",
     schematic: "tui",
     site: "",
-    repo: "https://github.com/Thundercok/aio-messenger-cli",
+    repo: "https://github.com/Thundercok/discrete-messenger",
     noteSlug: "aio-cli-rust-ratatui-json-lines",
     tags: ["systems", "building", "rust", "tui"],
     stack: ["Rust", "ratatui", "JSON-Lines IPC"],
     monitorMeta: "rust · ratatui · json-lines",
-    metric: "3 messengers · rust ratatui · local ipc",
-    monitorDesc: "Zalo, Messenger, and iMessage unified in one keyboard-first Rust terminal UI.",
+    metric: "1 messenger · rust · local-only bridge",
+    monitorDesc: "Facebook Messenger in a Rust TUI or a 127.0.0.1 web UI that hides behind a spreadsheet.",
     quip: "evicting three electron apps from ram in one go",
     ctaLabel: "open repo ↗",
     summary:
-      "Keyboard-first terminal client aggregating Zalo, Messenger, and iMessage over decoupled local JSON-lines connector processes.",
+      "Messenger client whose connector runs as a separate AGPL process over JSON-lines; encrypted chats via its own Signal-protocol device (implemented and unit-tested, not yet verified end to end on a real account).",
     problem:
       "Running three separate Electron desktop messaging apps consumes gigabytes of RAM and fractures keyboard-centric terminal workflows.",
     decisions: [
@@ -293,7 +293,7 @@ const PROJECTS = [
     implementation:
       "Event-driven Rust ratatui layout with thread list, message pane, vim-style navigation, and pluggable connector processes emitting typed JSON-lines events.",
     results:
-      "Active build covering core TUI rendering and decoupled connector IPC; cross-platform connector coverage remains in progress.",
+      "Plain group chats run on a real account; encrypted chats are implemented and unit-tested, with real-account verification in progress. Successor of AIO Messenger CLI.",
     bibtex: null
   },
   {
@@ -309,8 +309,8 @@ const PROJECTS = [
     repo: "https://github.com/Thundercok/verified-document-intake",
     noteSlug: "verified-document-intake-abstain-gates",
     tags: ["research", "verification", "symbolic"],
-    stack: ["Python", "Deterministic Checksums", "Abstain Gates"],
-    monitorMeta: "python · checksums · abstain gates",
+    stack: ["TypeScript", "Python", "Deterministic Checksums", "Abstain Gates"],
+    monitorMeta: "typescript · checksums · abstain gates",
     metric: "cccd / mst mod-11 · explicit abstain gates",
     monitorDesc: "Deterministic CCCD, MST mod-11, and Vietnamese amount-in-words verifiers.",
     quip: "teaching ocr pipelines when to politely say i dunno",
@@ -325,9 +325,9 @@ const PROJECTS = [
       "Freeze scope around verifiable invariants rather than chasing heuristic OCR patching."
     ],
     implementation:
-      "Rule-based Python validator suite returning structured Accept / Abstain verdicts with exact invariant failure reasons for human-in-the-loop review.",
+      "Rule-based TypeScript validator suite (Python audit scripts) returning structured Accept / Abstain verdicts with exact invariant failure reasons for human-in-the-loop review.",
     results:
-      "Frozen reference verifier enforcing deterministic structural invariants on CCCD, MST, and Vietnamese amount-in-words fields.",
+      "Frozen reference verifier for CCCD, MST and Vietnamese amount-in-words fields. The pre-registered real-scan audit certified 3 of 12 batches against the portal listing (7 of 12 after reviewer adjudication), short of the certification threshold.",
     bibtex: null
   }
 ];
