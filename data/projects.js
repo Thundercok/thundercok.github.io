@@ -7,7 +7,7 @@ const PROJECTS = [
     slug: "agent-p",
     index: "01",
     title: "Agent-P",
-    subtitle: "Offline-first PDF reader: local lexical search plus a 2.2 MB static-embedding index",
+    subtitle: "Offline-first PDF reader: local lexical search plus a 2.2 MB static-embedding model",
     category: "systems",
     status: "Local build",
     year: "2026",
@@ -170,7 +170,7 @@ const PROJECTS = [
     stack: ["TypeScript", "MediaPipe WASM", "Canvas 2D", "Kubelka-Munk", "CIELAB"],
     monitorMeta: "typescript · mediapipe · cielab",
     liveHost: "thundercok.github.io/beauty-ai-consultant",
-    metric: "478 landmarks · 495 shades · photos stay in the browser",
+    metric: "478 landmarks · 457 shades ranked · photos stay in the browser",
     monitorDesc: "Client-side Kubelka-Munk lipstick physics and CIEDE2000 shade matching PWA.",
     quip: "over-engineering lipstick math at 60fps in a browser",
     ctaLabel: "open live site ↗",
@@ -184,9 +184,9 @@ const PROJECTS = [
       "Run the MediaPipe 478-point Face Landmarker in WebAssembly so photos never leave the browser (fonts load from Google Fonts; the share card includes the portrait unless turned off)."
     ],
     implementation:
-      "Static PWA extracting lip masks from 478 facial landmarks, compositing finite-layer K/S reflectance per pixel, and ranking 495 catalog shades by CIEDE2000 perceptual distance.",
+      "Static PWA extracting lip masks from 478 facial landmarks, compositing finite-layer K/S reflectance per pixel, and ranking the catalog's 457 colour-cosmetic shades by CIEDE2000 perceptual distance.",
     results:
-      "No photo upload: analysis and try-on run in the browser, ranking 495 catalog shades by CIEDE2000. The PlanckPhys white-balance model is a draft study and not yet validated on real captures.",
+      "No photo upload: analysis and try-on run in the browser, ranking 457 shades (of 495 catalog products) by CIEDE2000. The PlanckPhys white-balance model is a draft study and not yet validated on real captures.",
     bibtex: null
   },
   {
@@ -327,7 +327,7 @@ const PROJECTS = [
     implementation:
       "Rule-based TypeScript validator suite (Python audit scripts) returning structured Accept / Abstain verdicts with exact invariant failure reasons for human-in-the-loop review.",
     results:
-      "Frozen reference verifier for CCCD, MST and Vietnamese amount-in-words fields. The pre-registered real-scan audit certified 3 of 12 batches against the portal listing (7 of 12 after reviewer adjudication), short of the certification threshold.",
+      "Frozen reference verifier for CCCD, MST and Vietnamese amount-in-words fields. The pre-registered real-scan audit certified 3 of 12 batches against the portal listing (7 of 12 after adjudication against the page, done by agents, not a person), short of the certification threshold.",
     bibtex: null
   }
 ];

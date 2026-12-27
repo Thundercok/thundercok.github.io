@@ -46,7 +46,7 @@ One parameter (`S * d`, optical thickness) naturally unifies completely differen
 
 ## step 3: perceptual ranking with ciede2000
 
-Euclidean distance in sRGB treats perceptual color jumps wildly unevenly—especially in red-rose and warm-terracotta regions where cosmetic undertones live. Once the calibrated **CIELAB** vector is extracted from the adapted frame, GlowUp ranks all **465 catalog shades** using **CIEDE2000 (ΔE₀₀)** perceptual distance right inside the browser tab.
+Euclidean distance in sRGB treats perceptual color jumps wildly unevenly—especially in red-rose and warm-terracotta regions where cosmetic undertones live. Once the calibrated **CIELAB** vector is extracted from the adapted frame, GlowUp ranks the **457 colour-cosmetic shades** of its 495-product catalog using **CIEDE2000 (ΔE₀₀)** perceptual distance right inside the browser tab.
 
 ## why I loved building this
 

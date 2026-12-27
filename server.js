@@ -1678,7 +1678,7 @@ ${renderCornerBar("cv")}
             <h3 class="cv-item-title">GlowUp Optical Try-On <span class="cv-item-tag">Live</span></h3>
             <span class="cv-item-meta">2026 · TypeScript · MediaPipe · Kubelka-Munk · CIELAB</span>
           </div>
-          <p class="cv-item-desc">Client-side PWA combining MediaPipe 478-point face landmarks, Bradford D65 chromatic adaptation, finite-layer Kubelka-Munk pigment scattering, and CIEDE2000 matching across 465 shades.</p>
+          <p class="cv-item-desc">Client-side PWA combining MediaPipe 478-point face landmarks, Bradford D65 chromatic adaptation, finite-layer Kubelka-Munk pigment scattering, and CIEDE2000 matching across 457 shades.</p>
           <div class="cv-item-links">
             <a href="https://thundercok.github.io/beauty-ai-consultant/" target="_blank" rel="noopener">live site ↗</a>
             <a href="https://github.com/Thundercok/beauty-ai-consultant" target="_blank" rel="noopener">code ↗</a>
