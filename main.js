@@ -9,7 +9,8 @@
   var root = document.documentElement;
   var $ = function (s, el) { return (el || document).querySelector(s); };
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
-  var ASSET_V = "42";
+  var assetMeta = document.querySelector('meta[name="asset-version"]');
+  var ASSET_V = (assetMeta && assetMeta.getAttribute("content")) || "dev";
   var still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   function escHtml(s) {
@@ -1289,7 +1290,7 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", function () {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function () {});
+      navigator.serviceWorker.register("/sw.js?v=" + encodeURIComponent(ASSET_V), { scope: "/" }).catch(function () {});
     });
   }
 

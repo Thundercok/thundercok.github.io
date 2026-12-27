@@ -4,7 +4,10 @@
      engineering essays (/notes/:slug), /cv, and /about remain readable offline.
    - Stale-while-revalidate for static assets and Google Fonts. */
 
-const CACHE_NAME = "huy-portfolio-v42";
+// The page registers /sw.js?v=<content hash of the client assets> (server.js ASSET_V), so a
+// deploy that changes any asset installs a new worker with a new cache and new ?v= URLs.
+const ASSET_V = new URL(self.location.href).searchParams.get("v") || "dev";
+const CACHE_NAME = "huy-portfolio-" + ASSET_V;
 const CORE_PRECACHE = [
   "/",
   "/notes",
@@ -15,11 +18,11 @@ const CORE_PRECACHE = [
   "/pwa-192x192.png",
   "/pwa-512x512.png",
   "/apple-touch-icon.png",
-  "/style.css?v=42",
-  "/ink.js?v=42",
-  "/lib/studio-math.js?v=42",
-  "/main.js?v=42",
-  "/tiny-lm.js?v=42",
+  "/style.css?v=" + ASSET_V,
+  "/ink.js?v=" + ASSET_V,
+  "/lib/studio-math.js?v=" + ASSET_V,
+  "/main.js?v=" + ASSET_V,
+  "/tiny-lm.js?v=" + ASSET_V,
   "/api/search-index",
 ];
 

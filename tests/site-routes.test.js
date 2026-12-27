@@ -91,3 +91,36 @@ test("the CV tags a project with the catalog's status", async () => {
   }
   assert.ok(checked >= 3, `checked ${checked} tagged CV items`);
 });
+
+test("asset ?v= version is a hash of the client files, so a changed file gets a new URL", async () => {
+  const fs = require("fs");
+  const os = require("os");
+  const path = require("path");
+  const { ASSET_V, computeAssetVersion, CLIENT_ASSET_FILES } = require("../server");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "site-assets-"));
+  try {
+    for (const rel of CLIENT_ASSET_FILES) {
+      fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
+      fs.copyFileSync(path.join(__dirname, "..", rel), path.join(dir, rel));
+    }
+    assert.equal(computeAssetVersion(CLIENT_ASSET_FILES, dir), ASSET_V);
+    fs.appendFileSync(path.join(dir, "tiny-lm.js"), "\n// edited\n");
+    assert.notEqual(computeAssetVersion(CLIENT_ASSET_FILES, dir), ASSET_V);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+
+  const html = await (await get("/")).text();
+  assert.match(html, new RegExp(`<meta name="asset-version" content="${ASSET_V}" />`));
+  for (const asset of ["/style.css", "/main.js", "/ink.js", "/lib/studio-math.js"]) {
+    assert.ok(html.includes(`${asset}?v=${ASSET_V}`), `${asset} carries the content version`);
+  }
+  // the service worker script itself is never cached long, whatever its ?v=
+  const sw = await get(`/sw.js?v=${ASSET_V}`);
+  assert.equal(sw.status, 200);
+  assert.equal(sw.headers.get("cache-control"), "no-cache");
+  const swText = await sw.text();
+  assert.doesNotMatch(swText, /v=42|v42/, "no hand-maintained version left in sw.js");
+  const mainJs = await (await get(`/main.js?v=${ASSET_V}`)).text();
+  assert.doesNotMatch(mainJs, /ASSET_V\s*=\s*"42"/, "main.js reads the version from the page");
+});

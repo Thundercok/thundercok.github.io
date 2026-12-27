@@ -1,5 +1,6 @@
 const express = require("express");
 const fs = require("fs");
+const crypto = require("crypto");
 const path = require("path");
 const zlib = require("zlib");
 const { marked } = require("marked");
@@ -14,7 +15,21 @@ const app = express();
 app.set("etag", "weak");
 const PORT = 3000;
 const HOST = "0.0.0.0";
-const ASSET_V = "42";
+/* Cache-busting version for the client assets: a hash of their bytes, so every deploy that
+   changes one of them gets new ?v= URLs. They are served immutable for a year, so a
+   hand-maintained number that is not bumped leaves returning visitors on the old file. */
+const CLIENT_ASSET_FILES = ["style.css", "main.js", "ink.js", "lib/studio-math.js", "tiny-lm.js", "public/sw.js"];
+function computeAssetVersion(files, baseDir = __dirname) {
+  const h = crypto.createHash("sha256");
+  for (const rel of files) {
+    h.update(rel);
+    h.update("\0");
+    h.update(fs.readFileSync(path.join(baseDir, rel)));
+    h.update("\0");
+  }
+  return h.digest("hex").slice(0, 10);
+}
+const ASSET_V = computeAssetVersion(CLIENT_ASSET_FILES);
 const SITE_URL = process.env.APP_URL || "https://thundercok.github.io";
 
 const rootDir = __dirname;
@@ -412,6 +427,7 @@ function renderHead({
 
   return `<meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="asset-version" content="${ASSET_V}" />
 <title>${t}</title>
 <meta name="description" content="${d}" />
 <meta name="theme-color" content="#fbf9f5" />
@@ -2065,4 +2081,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, parseGitHubContributions, loadNotes, findRelatedNotes };
+module.exports = { app, parseGitHubContributions, loadNotes, findRelatedNotes, ASSET_V, computeAssetVersion, CLIENT_ASSET_FILES };
