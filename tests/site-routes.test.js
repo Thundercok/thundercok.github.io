@@ -124,3 +124,26 @@ test("asset ?v= version is a hash of the client files, so a changed file gets a 
   const mainJs = await (await get(`/main.js?v=${ASSET_V}`)).text();
   assert.doesNotMatch(mainJs, /ASSET_V\s*=\s*"42"/, "main.js reads the version from the page");
 });
+
+test("share cards: every linked /og/ card is 200, an unknown note or project card is 404", async () => {
+  const linked = new Set();
+  for (const page of ["/", "/notes", "/cv", "/about"]) {
+    const html = await (await get(page)).text();
+    for (const m of html.matchAll(/href="(\/(?:notes|projects)\/[^"#?]+)"/g)) linked.add(m[1]);
+  }
+  const ogUrls = new Set();
+  for (const page of ["/", "/notes", "/cv", "/about", ...linked]) {
+    const html = await (await get(page)).text();
+    for (const m of html.matchAll(/<meta property="og:image" content="https?:\/\/[^/"]+(\/og\/[^"]+)"/g)) ogUrls.add(m[1]);
+  }
+  assert.ok(ogUrls.size > 5, `found ${ogUrls.size} og cards`);
+  for (const u of ogUrls) {
+    const res = await get(u);
+    assert.equal(res.status, 200, u);
+    assert.match(res.headers.get("content-type") || "", /image\/svg\+xml/);
+  }
+  for (const u of ["/og/note/no-such-note.svg", "/og/project/no-such-build.svg"]) {
+    const res = await get(u);
+    assert.equal(res.status, 404, u);
+  }
+});

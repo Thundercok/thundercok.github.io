@@ -1706,10 +1706,13 @@ ${renderPaletteHtml()}
 });
 
 /* ---------- Dynamic OpenGraph Share Cards (1200×630 Archival SVG) ---------- */
-function sendOgSvg(res, svg) {
+function sendOgSvg(res, svg, status = 200) {
   res.setHeader("Content-Type", "image/svg+xml; charset=utf-8");
-  res.setHeader("Cache-Control", "public, max-age=86400, stale-while-revalidate=604800");
-  res.send(svg);
+  res.setHeader(
+    "Cache-Control",
+    status === 200 ? "public, max-age=86400, stale-while-revalidate=604800" : "public, max-age=300"
+  );
+  res.status(status).send(svg);
 }
 
 app.get("/og/home.svg", (_req, res) => {
@@ -1779,7 +1782,8 @@ app.get("/og/note/:slug.svg", (req, res) => {
         title: "huy huỳnh — engineering notes",
         subtitle: "Architecture deep-dives across local models, optimization, and embedded systems.",
         meta: `${notes.length} essays · thundercok.github.io`,
-      })
+      }),
+      404
     );
   }
   sendOgSvg(
@@ -1805,9 +1809,10 @@ app.get("/og/project/:slug.svg", (req, res) => {
         kicker: "engineering dossier",
         badge: "portfolio",
         title: "huy huỳnh — systems & research builds",
-        subtitle: "Architecture schematics and technical dossiers across 9 repositories.",
+        subtitle: `Architecture schematics and technical dossiers across ${ORDERED_PROJECTS.length} repositories.`,
         meta: `${ORDERED_PROJECTS.length} builds · thundercok.github.io`,
-      })
+      }),
+      404
     );
   }
   const num = String(idx + 1).padStart(2, "0");
