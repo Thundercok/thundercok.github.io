@@ -1980,14 +1980,6 @@ app.use(
   })
 );
 
-app.use(
-  express.static(rootDir, {
-    extensions: ["html"],
-    dotfiles: "ignore",
-    index: false,
-    cacheControl: false,
-  })
-);
 
 /* ---------- Archival 404 Catch-All ---------- */
 function renderNotFoundPage(req, res, { kind = "page" } = {}) {

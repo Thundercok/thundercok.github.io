@@ -147,3 +147,21 @@ test("share cards: every linked /og/ card is 200, an unknown note or project car
     assert.equal(res.status, 404, u);
   }
 });
+
+test("the repository root is not served: no server source, lockfile, tests or node_modules", async () => {
+  for (const path of [
+    "/server.js",
+    "/package.json",
+    "/bun.lock",
+    "/tests/site-routes.test.js",
+    "/data/projects.js",
+    "/node_modules/express/package.json",
+  ]) {
+    const res = await get(path);
+    assert.equal(res.status, 404, path);
+  }
+  // the client files keep working
+  for (const path of ["/main.js", "/ink.js", "/tiny-lm.js", "/lib/studio-math.js", "/style.css", "/robots.txt", "/icon.svg"]) {
+    assert.equal((await get(path)).status, 200, path);
+  }
+});
