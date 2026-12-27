@@ -64,3 +64,30 @@ test("every internal link and asset on the crawled pages resolves, and every <im
   assert.ok(seen.size > 20, `crawled only ${seen.size} paths`);
   assert.deepEqual(problems, []);
 });
+
+const norm = (s) => String(s).toLowerCase().replace(/[^a-z]/g, "");
+
+test("each project's field note gives the same stage as the project catalog", () => {
+  const notes = new Map(loadNotes().map((n) => [n.slug, n]));
+  for (const p of PROJECTS) {
+    if (!p.noteSlug) continue;
+    const note = notes.get(p.noteSlug);
+    assert.ok(note, `${p.slug}: note ${p.noteSlug} exists`);
+    assert.equal(norm(note.stage), norm(p.status), `${p.slug}: note stage "${note.stage}" vs catalog status "${p.status}"`);
+  }
+});
+
+test("the CV tags a project with the catalog's status", async () => {
+  const html = await (await get("/cv")).text();
+  const items = html.split('<div class="cv-item">').slice(1);
+  let checked = 0;
+  for (const p of PROJECTS) {
+    if (!p.repo) continue;
+    const item = items.find((it) => it.includes(`href="${p.repo}"`));
+    const tag = item && /class="cv-item-tag">([^<]+)</.exec(item);
+    if (!tag) continue;
+    checked++;
+    assert.equal(norm(tag[1]), norm(p.status), `${p.slug}: CV tag "${tag[1]}" vs catalog status "${p.status}"`);
+  }
+  assert.ok(checked >= 3, `checked ${checked} tagged CV items`);
+});

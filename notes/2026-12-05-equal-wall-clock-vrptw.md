@@ -4,7 +4,7 @@ date: 2026-12-05
 tags: optimization, research, python, numba
 demo: vrptw
 arc: optimization & evals
-stage: live
+stage: archived
 takeaway: compare neural heuristics and classical search under identical wall-clock timers, never iteration counts
 description: designing a tri-level Dueling DDQN, Numba ALNS, and HiGHS solver for VRPTW—and documenting honestly where neural inference meets compiled speed.
 ---

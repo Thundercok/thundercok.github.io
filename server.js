@@ -1568,7 +1568,7 @@ ${renderCornerBar("cv")}
 
         <div class="cv-item">
           <div class="cv-item-head">
-            <h3 class="cv-item-title">Tri-Level VRPTW Hybrid Optimizer <span class="cv-item-tag">Live</span></h3>
+            <h3 class="cv-item-title">Tri-Level VRPTW Hybrid Optimizer <span class="cv-item-tag">Archived</span></h3>
             <span class="cv-item-meta">2026 · Python · Numba JIT · HiGHS MILP</span>
           </div>
           <p class="cv-item-desc">Dueling DDQN operator selector, Numba-compiled ALNS with O(1) time-window slack checks, and HiGHS set-partitioning benchmarked under equal 300s wall-clock budgets across 74 Solomon/Gehring-Homberger instances.</p>
@@ -1610,10 +1610,10 @@ ${renderCornerBar("cv")}
       <div class="cv-items">
         <div class="cv-item">
           <div class="cv-item-head">
-            <h3 class="cv-item-title">Agent-P <span class="cv-item-tag">Live</span></h3>
+            <h3 class="cv-item-title">Agent-P <span class="cv-item-tag">Local build</span></h3>
             <span class="cv-item-meta">2026 · TypeScript · PDF.js · potion-base-2M · IndexedDB</span>
           </div>
-          <p class="cv-item-desc">Offline browser PDF reader pairing PDF.js, compact potion-base-2M (2.23 MB) semantic indexing with 4× smaller symmetric Int8 IndexedDB storage, on-demand Tesseract.js OCR, optional SmolLM2-135M Highlight-to-Ask, and a public 12-PDF / 144-question retrieval ablation.</p>
+          <p class="cv-item-desc">Offline browser PDF reader pairing PDF.js, compact potion-base-2M (2.23 MB) semantic indexing with int8 passage vectors in IndexedDB (4× smaller than FP32 per vector), on-demand Tesseract.js OCR, optional SmolLM2-135M Highlight-to-Ask, and a public 12-PDF / 144-question retrieval ablation.</p>
           <div class="cv-item-links">
             <a href="https://thundercok.github.io/agent-p/" target="_blank" rel="noopener">live site ↗</a>
             <a href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener">code ↗</a>
