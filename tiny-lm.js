@@ -219,15 +219,15 @@
       id: "int8-flip",
       kicker: "agent-p · static pdf reader",
       title: "Int8 vector caching & Describe to Flip",
-      keywords: ["smollm2", "minilm", "int8", "indexeddb", "80ms", "browser", "pdf", "static", "quantization"],
+      keywords: ["smollm2", "potion", "int8", "indexeddb", "browser", "pdf", "static", "quantization"],
       sentences: [
-        "Agent-P embeds PDF page chunks with MiniLM-L6 in WebAssembly and quantizes each vector to signed Int8 before saving to IndexedDB.",
-        "Symmetric Int8 quantization shrinks cached textbook embeddings by 4x so Describe-to-Flip ranks hundreds of pages in ~80ms offline.",
+        "Agent-P embeds PDF page chunks with the 2.23 MB potion-base-2M static model and stores each unit vector as signed Int8 in IndexedDB.",
+        "A fixed 1/127 scale makes each 64-dimension vector 64 bytes, 4x smaller than FP32, though passage text keeps the whole cache only about 1.1x smaller.",
         "SmolLM2-135M-Instruct never sees the whole book—it only summarizes the grounded anchor span highlighted on the active page."
       ],
-      text: "Agent-P embeds PDF page chunks with MiniLM-L6 in WebAssembly and quantizes each vector to signed Int8 before saving to IndexedDB. Symmetric Int8 quantization shrinks cached textbook embeddings by 4x so Describe-to-Flip ranks hundreds of pages in ~80ms offline. SmolLM2-135M-Instruct never sees the whole book—it only summarizes the grounded anchor span highlighted on the active page.",
+      text: "Agent-P embeds PDF page chunks with the 2.23 MB potion-base-2M static model and stores each unit vector as signed Int8 in IndexedDB. A fixed 1/127 scale makes each 64-dimension vector 64 bytes, 4x smaller than FP32, though passage text keeps the whole cache only about 1.1x smaller. SmolLM2-135M-Instruct never sees the whole book—it only summarizes the grounded anchor span highlighted on the active page.",
       terms: [
-        { term: "Int8", explain: "Signed 8-bit integer quantization ([-127, 127]) with per-vector scale = max(|v|)/127, cutting memory 4x vs FP32.", defPage: 1 },
+        { term: "Int8", explain: "Signed 8-bit integers ([-127, 127]): a unit vector is stored as round(v × 127), 4x smaller than FP32.", defPage: 1 },
         { term: "Q28/Q30", explain: "Fixed-point binary scaling used in the TempoTec V1 audio EQ to avoid floating-point math.", defPage: 2 }
       ],
       lensNote: "SmolLM2-135M lens: Retrieval isolates 1 anchor span via Int8 cosine dot products (~4x smaller than FP32), keeping generation tiny and strictly grounded to p.1."
