@@ -1631,7 +1631,6 @@ ${renderCornerBar("cv")}
           </div>
           <p class="cv-item-desc">Offline browser PDF reader pairing PDF.js, compact potion-base-2M (2.23 MB) semantic indexing with int8 passage vectors in IndexedDB (4× smaller than FP32 per vector), on-demand Tesseract.js OCR, optional SmolLM2-135M Highlight-to-Ask, and a public 12-PDF / 144-question retrieval ablation.</p>
           <div class="cv-item-links">
-            <a href="https://thundercok.github.io/agent-p/" target="_blank" rel="noopener">live site ↗</a>
             <a href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener">code ↗</a>
             <a href="/notes/describe-to-flip-tiny-lm-in-a-browser">field note →</a>
           </div>
