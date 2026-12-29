@@ -122,7 +122,7 @@ const PROJECTS = [
     year: "2026",
     schematic: "reasoning",
     site: "",
-    repo: "https://github.com/Thundercok/structured-multi-step-reasoning",
+    repo: "https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221",
     weights: "https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora",
     noteSlug: "sealed-gsm8k-counterfactual-traces",
     tags: ["research", "ml"],
@@ -150,7 +150,7 @@ const PROJECTS = [
   author    = {Huynh, Huy},
   booktitle = {Proceedings of the EACL 2027 Student Research Workshop},
   year      = {2027},
-  url       = {https://github.com/Thundercok/structured-multi-step-reasoning}
+  url       = {https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221}
 }`
   },
   {

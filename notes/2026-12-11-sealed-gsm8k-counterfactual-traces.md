@@ -47,4 +47,4 @@ Looking closely at both splits tells a far more interesting story than a cherry-
 
 Fine-tuning on formatted reasoning traces can quietly train a model to *imitate* the look of step-by-step math while relying *less* on what it wrote. And when a mitigation works in-distribution (GSM8K) yet fades under perturbation (GSM-Plus), reporting the exact confidence interval is what turns a class project into real science.
 
-Inspect the [Reasoning Trace Interventions dossier](/#reasoning), browse the code and pre-registration docs in [structured-multi-step-reasoning](https://github.com/Thundercok/structured-multi-step-reasoning), or download the published adapter weights on [HuggingFace](https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora).
+Inspect the [Reasoning Trace Interventions dossier](/#reasoning), browse the code and pre-registration docs in [local-lm-maker/archive/h1_h7_20261221](https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221), or download the published adapter weights on [HuggingFace](https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora).

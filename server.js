@@ -1576,7 +1576,7 @@ ${renderCornerBar("cv")}
           </div>
           <p class="cv-item-desc">Pre-registered counterfactual step edits on Qwen3-8B over 671 sealed GSM8K traces (81.1% CF vs. 76.3% SFT), paired with raw audit logs, CORRECTION.md, and transparent null replication on GSM-Plus.</p>
           <div class="cv-item-links">
-            <a href="https://github.com/Thundercok/structured-multi-step-reasoning" target="_blank" rel="noopener">code ↗</a>
+            <a href="https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221" target="_blank" rel="noopener">code ↗</a>
             <a href="https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora" target="_blank" rel="noopener">weights ↗</a>
             <a href="/notes/sealed-gsm8k-counterfactual-traces">field note →</a>
           </div>
