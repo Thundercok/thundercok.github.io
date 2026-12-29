@@ -936,7 +936,7 @@ ${renderCornerBar("home")}
     <div class="section-head section-head-wrap">
       <div>
         <h2 class="section-title" id="notes-title">03. Engineering Notes &amp; Journey</h2>
-        <p class="section-sub">${notes.length} architecture deep-dives (~${totalWords.toLocaleString()} words · ${totalReadMin} min) spanning every build — from no-FPU C and VRPTW solvers to causal evals, Rust TUIs, and browser optics.</p>
+        <p class="section-sub">${notes.length} architecture deep-dives (~${totalWords.toLocaleString()} words · ${totalReadMin} min) spanning every build — from fixed-point C and VRPTW solvers to causal evals, Rust TUIs, and browser optics.</p>
       </div>
       <a class="section-link" href="/notes">full journey archive (${notes.length}) →</a>
     </div>
@@ -962,7 +962,7 @@ ${renderCornerBar("home")}
           </div>
           <div class="np-col">
             <span class="np-kicker">03 · local-first close to metal</span>
-            <p class="np-body">No-FPU C on PocketCHIP, Rust ratatui IPC, 2.23 MB Int8 browser search, and Kubelka-Munk optics with zero cloud lock-in.</p>
+            <p class="np-body">Fixed-point C on the TempoTec V1, Rust ratatui IPC, 2.23 MB Int8 browser search, and Kubelka-Munk optics with zero cloud lock-in.</p>
           </div>
         </div>
       </div>` : ""}
@@ -987,7 +987,7 @@ ${renderCornerBar("home")}
       <div class="about-col">
         <h2 class="about-band-title" id="about-band-title">04. About &amp; Study</h2>
         <p class="about-statement">I practice computer tomfoolery, and things.</p>
-        <p class="about-body">Most of my work lives where small local models meet deterministic verification — quantized in-browser retrieval, fixed-point C audio loops without an FPU, Rust terminal clients, and pre-registered causal evaluations.</p>
+        <p class="about-body">Most of my work lives where small local models meet deterministic verification — quantized in-browser retrieval, fixed-point C audio loops on a pocket player, Rust terminal clients, and pre-registered causal evaluations.</p>
       </div>
       <div class="about-col about-col-right">
         <ul class="study-list">
@@ -1610,7 +1610,7 @@ ${renderCornerBar("cv")}
         <div class="cv-item">
           <div class="cv-item-head">
             <h3 class="cv-item-title">Verified Document Intake</h3>
-            <span class="cv-item-meta">2026 · Python · Deterministic Verifiers · Abstain Gates</span>
+            <span class="cv-item-meta">2026 · TypeScript · Deterministic Verifiers · Abstain Gates</span>
           </div>
           <p class="cv-item-desc">Separates probabilistic OCR extraction from deterministic Vietnamese administrative validators (CCCD province/century structure, MST mod-11 checksums, amount-in-words cross-checks) with explicit accept/abstain gates.</p>
           <div class="cv-item-links">
@@ -1642,7 +1642,7 @@ ${renderCornerBar("cv")}
             <h3 class="cv-item-title">TempoTec V1 Player &amp; Firmware Tooling</h3>
             <span class="cv-item-meta">2026 · C · Q28/Q30 Fixed-Point DSP · ALSA</span>
           </div>
-          <p class="cv-item-desc">Standalone zero-heap C music player with a 5-band RBJ biquad equalizer split across Q28/Q30 integer taps so +12 dB boosts never saturate int32 on a $60 no-FPU pocket audio target at 48 kHz.</p>
+          <p class="cv-item-desc">Standalone zero-heap C music player with a 5-band RBJ biquad equalizer split across Q28/Q30 integer taps so +12 dB boosts never saturate int32 on a $60 pocket audio player at 48 kHz.</p>
           <div class="cv-item-links">
             <a href="https://github.com/Thundercok/tempotec-v1-multitool" target="_blank" rel="noopener">code ↗</a>
             <a href="/notes/fixed-point-eq-without-an-fpu">field note →</a>
@@ -1652,9 +1652,9 @@ ${renderCornerBar("cv")}
         <div class="cv-item">
           <div class="cv-item-head">
             <h3 class="cv-item-title">RAT — Recursive Agentic Tasking</h3>
-            <span class="cv-item-meta">2026 · Python · LinUCB Bandit · Git Worktrees</span>
+            <span class="cv-item-meta">2026 · Python · Thompson-Sampling Bandit (shadow) · Git Worktrees</span>
           </div>
-          <p class="cv-item-desc">Local-first coding-agent harness combining rule-based lane routing, a shadow-mode Thompson-sampling bandit, Token Diet context compression, and isolated git worktree races gated by deterministic test suites.</p>
+          <p class="cv-item-desc">Local-first coding-agent harness combining rule-based lane routing, a shadow-mode Thompson-sampling bandit, Token Diet context compression, and races in throwaway git worktrees judged by a rule-based verifier that checks each agent's claims against its raw logs and git diff.</p>
           <div class="cv-item-links">
             <a href="https://github.com/Thundercok/recursive-agentic-tasking-harness" target="_blank" rel="noopener">code ↗</a>
             <a href="/notes/rat-bandit-routing-and-git-worktrees">field note →</a>
