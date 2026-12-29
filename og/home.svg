@@ -30,6 +30,6 @@
   <text x="96" y="422" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="24" font-weight="400" fill="#4b4a46">solvers, and fixed-point pocket audio players.</text>
   <!-- Bottom ledger rule & metadata -->
   <line x1="96" y1="504" x2="1104" y2="504" stroke="#141413" stroke-opacity="0.18" stroke-width="1.5"/>
-  <text x="96" y="544" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="19" font-weight="500" fill="#141413">9 builds · 2 live sites · 10 engineering notes</text>
+  <text x="96" y="544" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="19" font-weight="500" fill="#141413">10 builds · 2 live sites · 10 engineering notes</text>
   <text x="1104" y="544" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="19" font-weight="600" fill="#1d4ed8">huy huỳnh · thundercok.github.io</text>
 </svg>

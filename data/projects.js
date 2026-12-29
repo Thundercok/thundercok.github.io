@@ -1,4 +1,4 @@
-/* Declarative project catalog: single source of truth for the 9-project monitor carousel,
+/* Declarative project catalog: single source of truth for the 10-project monitor carousel,
    projects drawer, cheeky hover quips, and the lazy local Int8 search index.
    Every metric and fact is grounded strictly in the existing repositories and notes. */
 
@@ -327,6 +327,40 @@ const PROJECTS = [
       "Rule-based TypeScript validator suite (Python audit scripts) returning structured Accept / Abstain verdicts with exact invariant failure reasons for human-in-the-loop review.",
     results:
       "Frozen reference verifier for CCCD, MST and Vietnamese amount-in-words fields. The pre-registered real-scan audit certified 3 of 12 batches against the portal listing (7 of 12 after adjudication against the page, done by agents, not a person), short of the certification threshold.",
+    bibtex: null
+  },
+  {
+    slug: "local-lm-maker",
+    index: "10",
+    title: "local-lm-maker",
+    subtitle: "An easy way for anyone to make a small, private language model that runs on their own machine",
+    category: "research",
+    status: "In progress",
+    year: "2026",
+    schematic: "maker",
+    site: "",
+    repo: "https://github.com/Thundercok/local-lm-maker",
+    noteSlug: null,
+    tags: ["research", "ml", "local-lm"],
+    stack: ["Python", "PyTorch", "MLX", "LoRA", "Qwen3-8B"],
+    monitorMeta: "python · pytorch · mlx",
+    metric: "78–90% over 3 seeds · 386 human-written requests",
+    monitorDesc: "Make a small, private model for one narrow job, with a local teacher and a test frozen before training.",
+    quip: "homemade language models, no cloud in the recipe",
+    ctaLabel: "open repo ↗",
+    summary:
+      "A method for making a small language model for one narrow job on your own computer: a larger local model writes the training examples, and a frozen test says whether the result is worth using.",
+    problem:
+      "A company or a person who cannot send data to a cloud model has no simple way to get a small model for their own task, or to know whether it works on real requests rather than on synthetic ones.",
+    decisions: [
+      "Freeze the test and write down the pass and stop rules before any scoring, then score each model once.",
+      "Use a local teacher (Qwen3-8B on MLX) for training data, so nothing leaves the machine.",
+      "Compare a 0.5B open model fine-tuned with LoRA against tiny models trained from scratch on the same rows, and publish the runs that failed."
+    ],
+    implementation:
+      "One Python script per experiment stage: teacher labelling, LoRA fine-tuning of Qwen2.5-0.5B on an M1 with 16 GB, a from-scratch student of about 2.5M parameters that trains on a CPU, and exact McNemar tests. One command per step is not built yet.",
+    results:
+      "Mixed on requests written by people. On 386 CLINC150 requests, the fine-tuned model scored 90.2%, 84.7% and 78.2% for three seeds against 74.6% for the from-scratch ensemble; the weakest seed is not significantly better. On 400 MASSIVE requests, teacher data made the from-scratch model worse (47.75% against 58.0%). Labels come from rules, and tool arguments are not scored.",
     bibtex: null
   }
 ];

@@ -1169,7 +1169,7 @@ ${renderCornerBar("notes")}
       <div>
         <p class="note-kicker">developer journey · saigon · ostrava · taipei</p>
         <h1 class="note-title">engineering notes</h1>
-        <p class="tape">${notes.length} entries · ~${totalReadMin} min total · all ${PROJECTS.length} builds documented with derivations, failures, and honest limits</p>
+        <p class="tape">${notes.length} entries · ~${totalReadMin} min total · ${PROJECTS.filter((p) => p.noteSlug).length} of ${PROJECTS.length} builds documented with derivations, failures, and honest limits</p>
       </div>
       <input type="search" class="notes-search" id="notes-filter-in" placeholder="filter notes &amp; topics…" aria-label="Filter notes" autocomplete="off" spellcheck="false" />
     </header>
@@ -1616,6 +1616,17 @@ ${renderCornerBar("cv")}
           <div class="cv-item-links">
             <a href="https://github.com/Thundercok/verified-document-intake" target="_blank" rel="noopener">code ↗</a>
             <a href="/notes/verified-document-intake-abstain-gates">field note →</a>
+          </div>
+        </div>
+
+        <div class="cv-item">
+          <div class="cv-item-head">
+            <h3 class="cv-item-title">local-lm-maker <span class="cv-item-tag">In progress</span></h3>
+            <span class="cv-item-meta">2026 · Python · PyTorch · MLX · LoRA</span>
+          </div>
+          <p class="cv-item-desc">A method for making a small, private language model for one narrow job on your own machine, tested with pre-registered criteria and frozen test sets. On 386 human-written requests, a fine-tuned 0.5B model chose the right tool or refusal 78.2% to 90.2% of the time across three seeds, against 74.6% for a 2.5M-parameter-per-model ensemble trained from scratch on the same data.</p>
+          <div class="cv-item-links">
+            <a href="https://github.com/Thundercok/local-lm-maker" target="_blank" rel="noopener">code ↗</a>
           </div>
         </div>
       </div>

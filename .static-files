@@ -5,6 +5,7 @@ api/dossier/aio-cli
 api/dossier/archetype
 api/dossier/doc-intake
 api/dossier/glowup
+api/dossier/local-lm-maker
 api/dossier/rat
 api/dossier/reasoning
 api/dossier/tempotec
@@ -46,6 +47,7 @@ og/project/aio-cli.svg
 og/project/archetype.svg
 og/project/doc-intake.svg
 og/project/glowup.svg
+og/project/local-lm-maker.svg
 og/project/rat.svg
 og/project/reasoning.svg
 og/project/tempotec.svg
@@ -55,6 +57,7 @@ projects/aio-cli/index.html
 projects/archetype/index.html
 projects/doc-intake/index.html
 projects/glowup/index.html
+projects/local-lm-maker/index.html
 projects/rat/index.html
 projects/reasoning/index.html
 projects/tempotec/index.html

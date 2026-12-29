@@ -40,10 +40,10 @@ test("formatDeskClock, cycleIndex, and pickRandomIndex behave deterministically"
 });
 
 test("filterProjects partitions live, systems, research, and experiments accurately", () => {
-  assert.equal(StudioMath.filterProjects(PROJECTS, "all").length, 9);
+  assert.equal(StudioMath.filterProjects(PROJECTS, "all").length, 10);
   assert.equal(StudioMath.filterProjects(PROJECTS, "live").length, 2);
   assert.equal(StudioMath.filterProjects(PROJECTS, "systems").length, 4);
-  assert.equal(StudioMath.filterProjects(PROJECTS, "research").length, 4);
+  assert.equal(StudioMath.filterProjects(PROJECTS, "research").length, 5);
   assert.equal(StudioMath.filterProjects(PROJECTS, "experiments").length, 1);
   assert.ok(StudioMath.filterProjects(PROJECTS, "live").every((p) => Boolean(p.site)));
 });
@@ -87,8 +87,8 @@ test("StudioMath exports only active portfolio utilities after removing legacy w
   assert.equal(typeof StudioMath.filterProjects, "function");
 });
 
-test("all 9 projects have complete dossiers, grounded metrics, live hosts, quips, and schematics", () => {
-  assert.equal(PROJECTS.length, 9);
+test("all 10 projects have complete dossiers, grounded metrics, live hosts, quips, and schematics", () => {
+  assert.equal(PROJECTS.length, 10);
   const live = PROJECTS.filter((p) => p.site);
   assert.equal(live.length, 2, "two projects have live websites (agent-p: GitHub Pages is not enabled)");
   for (const p of PROJECTS) {
