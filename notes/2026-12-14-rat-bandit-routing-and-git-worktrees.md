@@ -49,4 +49,4 @@ When running `rat run` or parallel candidate races inside a Git repository, cand
 
 Right now, the resource-policy benchmark still runs against stubbed routes; live comparative token/cost savings and routine-task answer quality have not yet been measured end-to-end. Keeping that boundary explicit in both the docs and the run ledger keeps the harness honest while it matures.
 
-Inspect the [RAT architecture dossier](/#rat) or follow ongoing commits in [recursive-agentic-tasking](https://github.com/Thundercok/recursive-agentic-tasking).
+Inspect the [RAT architecture dossier](/#rat) or follow ongoing commits in [recursive-agentic-tasking-harness](https://github.com/Thundercok/recursive-agentic-tasking-harness).
