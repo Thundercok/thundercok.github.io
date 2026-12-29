@@ -1571,7 +1571,7 @@ ${renderCornerBar("cv")}
       <div class="cv-items">
         <div class="cv-item">
           <div class="cv-item-head">
-            <h3 class="cv-item-title">Reasoning Trace Interventions <span class="cv-item-tag">EACL 2027 SRW</span></h3>
+            <h3 class="cv-item-title">Reasoning Trace Interventions <span class="cv-item-tag">EACL 2027 SRW · submitted</span></h3>
             <span class="cv-item-meta">2026 · PyTorch · LoRA · Qwen3-8B</span>
           </div>
           <p class="cv-item-desc">Pre-registered counterfactual step edits on Qwen3-8B over 671 sealed GSM8K traces (81.1% CF vs. 76.3% SFT), paired with raw audit logs, CORRECTION.md, and transparent null replication on GSM-Plus.</p>
@@ -1735,7 +1735,7 @@ app.get("/og/cv.svg", (_req, res) => {
       kicker: "curriculum vitae · printable pdf",
       badge: "saigon · ostrava · taipei",
       title: "huy huỳnh — systems & research cv",
-      subtitle: "EACL 2027 SRW trace interventions, Numba/HiGHS VRPTW, Agent-P browser ML, Q28/Q30 C DSP, and Rust TUIs.",
+      subtitle: "EACL 2027 SRW submission on trace interventions, Numba/HiGHS VRPTW, Agent-P browser ML, Q28/Q30 C DSP, and Rust TUIs.",
       meta: "python · c · c++ · rust · typescript · swift",
     })
   );

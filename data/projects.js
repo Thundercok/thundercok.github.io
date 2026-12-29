@@ -116,9 +116,9 @@ const PROJECTS = [
     slug: "reasoning",
     index: "04",
     title: "Reasoning Trace Interventions",
-    subtitle: "Pre-registered counterfactual edits on Qwen3-8B traces (EACL 2027 SRW)",
+    subtitle: "Pre-registered counterfactual edits on Qwen3-8B traces (submitted to EACL 2027 SRW)",
     category: "research",
-    status: "EACL SRW",
+    status: "EACL SRW submitted",
     year: "2026",
     schematic: "reasoning",
     site: "",
@@ -145,10 +145,10 @@ const PROJECTS = [
       "Automated trace parser locates arithmetic step boundaries, injects minimal counterfactual value mutations, resumes generation from the edited prefix, and scores propagation faithfulness.",
     results:
       "On sealed GSM8K, CF LoRA followed edited steps 81.1% vs. 76.3% for Plain SFT (p = 0.0018), while Base led clean accuracy at 88.5%. On GSM-Plus, Plain SFT's faithfulness drop replicated (p = 0.0076), whereas CF LoRA's gain over Plain shrank to +1.4 pts (95% CI [-1.6, +4.5]).",
-    bibtex: `@inproceedings{huynh2027counterfactual,
+    bibtex: `@unpublished{huynh2027counterfactual,
   title     = {Pre-Registered Counterfactual Step Interventions on Qwen3-8B Reasoning Traces},
   author    = {Huynh, Huy},
-  booktitle = {Proceedings of the EACL 2027 Student Research Workshop},
+  note      = {Submitted to the EACL 2027 Student Research Workshop},
   year      = {2027},
   url       = {https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221}
 }`

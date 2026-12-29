@@ -4,12 +4,12 @@ date: 2026-12-11
 tags: ml, research, pytorch, evals
 demo: reasoning
 arc: optimization & evals
-stage: eacl srw
+stage: eacl srw submitted
 takeaway: pre-registration, raw audit dumps, and a honest CORRECTION.md outlast any single p-value
-description: pre-registered counterfactual step interventions on Qwen3-8B (EACL 2027 SRW), why plain SFT hurt step-following, and what failed to replicate on GSM-Plus.
+description: pre-registered counterfactual step interventions on Qwen3-8B (submitted to EACL 2027 SRW), why plain SFT hurt step-following, and what failed to replicate on GSM-Plus.
 ---
 
-When a reasoning model prints neat `Step 1`, `Step 2`, and `Calc` lines before writing its final answer, it is dangerously easy to assume the answer actually came from those intermediate calculations. In **structured-multi-step-reasoning** (accepted to the **EACL 2027 Student Research Workshop**), I wanted to test that assumption causally rather than staring at final-answer accuracy.
+When a reasoning model prints neat `Step 1`, `Step 2`, and `Calc` lines before writing its final answer, it is dangerously easy to assume the answer actually came from those intermediate calculations. In **structured-multi-step-reasoning** (submitted to the **EACL 2027 Student Research Workshop**), I wanted to test that assumption causally rather than staring at final-answer accuracy.
 
 The intervention is deliberately surgical: let Qwen3-8B generate its own step-by-step arithmetic trace, mutate **one** intermediate number in the prefix, and resume generation from the edited step. If the model genuinely computes from its written trace, the downstream math must propagate the edited number. If it is running a shortcut prior in its weights, it will ignore the edit and snap back to the original answer.
 

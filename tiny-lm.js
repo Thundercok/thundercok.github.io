@@ -271,7 +271,7 @@
     {
       page: 4,
       id: "gsm8k-cf",
-      kicker: "structured-multi-step-reasoning · eacl 2027 srw",
+      kicker: "structured-multi-step-reasoning · eacl 2027 srw (submitted)",
       title: "Counterfactual step edits on Qwen3-8B traces",
       keywords: ["qwen", "gsm8k", "gsm-plus", "sft", "lora", "counterfactual", "faithfulness", "trace", "reasoning"],
       sentences: [
