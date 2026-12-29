@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="asset-version" content="b7c21aab51" />
+<title>across nine builds: small models, hard invariants, and three cities — Huy Huỳnh</title>
+<meta name="description" content="looking back across nine builds—from embedded C audio players and VRPTW solvers to EACL causal evals, Rust TUIs, and browser optics—and the four principles connecting them." />
+<meta name="theme-color" content="#fbf9f5" />
+<meta name="color-scheme" content="light dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Huy Huỳnh" />
+<meta property="og:site_name" content="Huy Huỳnh" />
+<meta property="og:title" content="across nine builds: small models, hard invariants, and three cities — Huy Huỳnh" />
+<meta property="og:description" content="looking back across nine builds—from embedded C audio players and VRPTW solvers to EACL causal evals, Rust TUIs, and browser optics—and the four principles connecting them." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://thundercok.github.io/notes/across-nine-builds-small-models-and-hard-invariants" />
+<meta property="og:image" content="https://thundercok.github.io/og/note/across-nine-builds-small-models-and-hard-invariants.svg" />
+<meta property="og:image:type" content="image/svg+xml" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="across nine builds: small models, hard invariants, and three cities — Engineering Note by Huy Huỳnh" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="across nine builds: small models, hard invariants, and three cities — Huy Huỳnh" />
+<meta name="twitter:description" content="looking back across nine builds—from embedded C audio players and VRPTW solvers to EACL causal evals, Rust TUIs, and browser optics—and the four principles connecting them." />
+<meta name="twitter:image" content="https://thundercok.github.io/og/note/across-nine-builds-small-models-and-hard-invariants.svg" />
+<meta name="twitter:image:alt" content="across nine builds: small models, hard invariants, and three cities — Engineering Note by Huy Huỳnh" />
+<link rel="canonical" href="https://thundercok.github.io/notes/across-nine-builds-small-models-and-hard-invariants" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+<link rel="alternate" type="application/atom+xml" title="Huy Huỳnh — Engineering Notes" href="/feed.xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
+<link rel="stylesheet" href="/style.css?v=b7c21aab51" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"across nine builds: small models, hard invariants, and three cities","datePublished":"2026-12-20T00:00:00.000Z","description":"looking back across nine builds—from embedded C audio players and VRPTW solvers to EACL causal evals, Rust TUIs, and browser optics—and the four principles connecting them.","wordCount":715,"keywords":"journey, systems, research, local-first","image":"https://thundercok.github.io/og/note/across-nine-builds-small-models-and-hard-invariants.svg","url":"https://thundercok.github.io/notes/across-nine-builds-small-models-and-hard-invariants","author":{"@type":"Person","name":"Huy Huỳnh","url":"https://thundercok.github.io"}}</script>
+<script>
+  (function () {
+    var t = localStorage.getItem("theme");
+    if (t !== "day" && t !== "dusk" && t !== "night") t = "day";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<script src="/ink.js?v=b7c21aab51" defer></script>
+<script src="/lib/studio-math.js?v=b7c21aab51" defer></script>
+<script src="/main.js?v=b7c21aab51" defer></script></head>
+<body>
+<canvas id="ink-canvas" aria-hidden="true"></canvas>
+<a class="skip-link" href="#content">skip to content</a>
+<header class="corner-wrap">
+  <div class="corner">
+    <a class="brand" href="/">huy</a>
+    <nav class="corner-nav" aria-label="Site navigation">
+      <div class="pm-anchor">
+        <button type="button" class="ck ck-projects" id="projects-btn" aria-expanded="false" aria-controls="projects-menu">projects<span class="ck-caret" aria-hidden="true">▾</span></button>
+        <div class="projects-menu" id="projects-menu" hidden role="menu" aria-label="Projects and live websites">
+  <div class="pm-group">
+    <div class="pm-label">live websites</div>
+    <ul><li>
+      <a class="pm-item" href="https://vrptw-research-optimization.vercel.app" target="_blank" rel="noopener">
+        <span class="pm-name">vrptw hybrid optimizer ↗</span>
+        <span class="pm-sub">making tiny trucks argue over delivery windows</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://thundercok.github.io/beauty-ai-consultant/" target="_blank" rel="noopener">
+        <span class="pm-name">glowup optical try-on ↗</span>
+        <span class="pm-sub">over-engineering lipstick math at 60fps in a browser</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-group">
+    <div class="pm-label">github repos &amp; research</div>
+    <ul><li>
+      <a class="pm-item" href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener">
+        <span class="pm-name">agent-p ↗</span>
+        <span class="pm-sub">zero cloud bills, just vibes and int8 math</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/tempotec-v1-multitool" target="_blank" rel="noopener">
+        <span class="pm-name">tempotec v1 player &amp; firmware ↗</span>
+        <span class="pm-sub">hacking a $60 mp3 player so bass won't overflow int32</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221" target="_blank" rel="noopener">
+        <span class="pm-name">reasoning trace interventions ↗</span>
+        <span class="pm-sub">catching llms lying about their homework steps</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/archetype-symbolic-reasoning" target="_blank" rel="noopener">
+        <span class="pm-name">archetype symbolic kernels ↗</span>
+        <span class="pm-sub">ancient divination compiled down to xor masks</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/recursive-agentic-tasking-harness" target="_blank" rel="noopener">
+        <span class="pm-name">rat — recursive agentic tasking ↗</span>
+        <span class="pm-sub">making tiny agents race in git worktrees for survival</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/discrete-messenger" target="_blank" rel="noopener">
+        <span class="pm-name">discreet messenger ↗</span>
+        <span class="pm-sub">evicting three electron apps from ram in one go</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/verified-document-intake" target="_blank" rel="noopener">
+        <span class="pm-name">verified document intake ↗</span>
+        <span class="pm-sub">teaching ocr pipelines when to politely say i dunno</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-foot">
+    <a href="/#archive" data-close-projects>browse all 9 →</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+  </div>
+</div>
+      </div>
+      <a href="/notes" class="ck" aria-current="page">notes</a>
+      <a href="/about" class="ck">about</a>
+      <a href="/cv" class="ck">cv</a>
+    </nav>
+    <div class="corner-tools">
+      <a class="btn-primary corner-cta" href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    </div>
+  </div>
+</header>
+<div class="read-progress" aria-hidden="true"><span id="read-progress-fill"></span></div>
+<main id="content" class="page-shell page-shell-reader">
+  <div class="page-nav-row">
+    <a href="/notes">← all 10 notes</a>
+    <div class="page-nav-tools">
+      <button type="button" class="ctrl-btn" data-copy-url aria-label="Copy link to this note">copy link</button>
+      <a href="/">home</a>
+    </div>
+  </div>
+  <div class="note-layout has-toc">
+    <aside class="note-toc-rail" aria-label="Article table of contents"><nav class="note-toc" id="note-toc" aria-label="On this page">
+      <span class="note-toc-label">sections</span>
+      <ol><li><a href="#1-push-exact-invariants-out-of-probabilistic-weights" data-toc-link="1-push-exact-invariants-out-of-probabilistic-weights"><span class="toc-idx">01</span> 1. push exact invariants out of probabilistic weights</a></li><li><a href="#2-measure-under-honest-clocks-and-sealed-splits" data-toc-link="2-measure-under-honest-clocks-and-sealed-splits"><span class="toc-idx">02</span> 2. measure under honest clocks and sealed splits</a></li><li><a href="#3-keep-compute-local-first-and-close-to-the-metal" data-toc-link="3-keep-compute-local-first-and-close-to-the-metal"><span class="toc-idx">03</span> 3. keep compute local-first and close to the metal</a></li><li><a href="#4-build-instruments-you-can-inspect" data-toc-link="4-build-instruments-you-can-inspect"><span class="toc-idx">04</span> 4. build instruments you can inspect</a></li></ol>
+    </nav></aside>
+    <article class="vellum-sheet sheet">
+      <header>
+        <p class="note-kicker">retrospective · essay</p>
+        <h1 class="note-title">across nine builds: small models, hard invariants, and three cities</h1>
+        <p class="note-lead">looking back across nine builds—from embedded C audio players and VRPTW solvers to EACL causal evals, Rust TUIs, and browser optics—and the four principles connecting them.</p>
+        <p class="tape"><time datetime="2026-12-20T00:00:00.000Z">dec 20, 2026</time> · 4 min read · 715 words · journey · systems · research · local-first</p>
+      </header>
+      <div class="note-demo-bar">
+      <span>full portfolio archive · 9 builds across saigon, ostrava &amp; taipei</span>
+      <a class="btn-primary" href="/#archive">browse all 9 builds →</a>
+    </div>
+      <div class="prose"><p>Looking at my GitHub repositories from a distance, the list can look almost comically scattered: a fixed-point C equalizer for a $60 pocket MP3 player, a tri-level vehicle routing optimizer, an I Ching Boolean hypercube MCP server, a Vietnamese tax-ID verifier, a counterfactual Qwen3-8B reasoning study for EACL 2027 SRW, a local coding-agent harness, a Rust terminal client for Messenger, an offline PDF reader, and a Kubelka-Munk lipstick physics PWA.</p>
+<p>Built across student chapters in <strong>Saigon</strong> (Ton Duc Thang University), <strong>Ostrava</strong> (VŠB–TUO), and <strong>Taipei</strong> (Chinese Culture University), those nine projects were never planned as a single master roadmap. Yet looking back over the commits—and the yearly GitHub commit art stitched across those same 53 weeks—the exact same four engineering convictions keep showing up in every single repo.</p>
+<h2 id="1-push-exact-invariants-out-of-probabilistic-weights">1. push exact invariants out of probabilistic weights<a class="h-anchor" href="#1-push-exact-invariants-out-of-probabilistic-weights" data-copy-anchor="1-push-exact-invariants-out-of-probabilistic-weights" aria-label="Copy link to 1. push exact invariants out of probabilistic weights">#</a></h2>
+<p>Whenever a problem has a crisp mathematical invariant, asking a neural network or a prompt to approximate it is asking for silent bugs. Across these builds, the biggest leaps in reliability came from drawing a hard wall between <em>proposal</em> and <em>verification</em>:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th align="left">project</th>
+<th align="left">probabilistic or heuristic layer</th>
+<th align="left">deterministic invariant wall</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>TempoTec V1</strong></td>
+<td align="left">user EQ boost sliders up to <code>+12 dB</code></td>
+<td align="left"><code>Q28</code>/<code>Q30</code> fixed-point scaling + auto preamp headroom + zero-heap audio loop</td>
+</tr>
+<tr>
+<td align="left"><strong>VRPTW Optimizer</strong></td>
+<td align="left">Dueling DDQN operator selection</td>
+<td align="left"><code>O(1)</code> Numba forward time-slack checks + HiGHS exact set partitioning</td>
+</tr>
+<tr>
+<td align="left"><strong>Archetype</strong></td>
+<td align="left">LLM prose &amp; classical commentary</td>
+<td align="left">6-bit <code>Z₂⁶</code> XOR transitions &amp; bit-sliced nuclear hexagrams over MCP</td>
+</tr>
+<tr>
+<td align="left"><strong>Doc Intake</strong></td>
+<td align="left">OCR / VLM administrative extraction</td>
+<td align="left">CCCD prefix grammar + weighted MST mod-11 check + explicit <code>ABSTAIN</code> gate</td>
+</tr>
+<tr>
+<td align="left"><strong>RAT</strong></td>
+<td align="left">contextual bandit lane selection</td>
+<td align="left">isolated throwaway Git worktrees + deterministic build/test gates</td>
+</tr>
+</tbody></table></div>
+<p>Every time I moved an invariant out of weights and into 20 lines of tested Python, C, or Rust, the whole system got smaller, faster, and dramatically easier to debug.</p>
+<h2 id="2-measure-under-honest-clocks-and-sealed-splits">2. measure under honest clocks and sealed splits<a class="h-anchor" href="#2-measure-under-honest-clocks-and-sealed-splits" data-copy-anchor="2-measure-under-honest-clocks-and-sealed-splits" aria-label="Copy link to 2. measure under honest clocks and sealed splits">#</a></h2>
+<p>It is astonishingly easy to fool yourself in ML and optimization research if you pick flattering metrics. Three humbling results across these projects permanently changed how I run experiments:</p>
+<ul>
+<li><strong>VRPTW at 300 seconds:</strong> once PyTorch inference overhead is billed against the exact same wall-clock timer as compiled Numba ALNS, every <code>98.33%</code> confidence interval at <code>300s</code> contained zero.</li>
+<li><strong>Qwen3-8B on GSM-Plus:</strong> after pre-registering splits and publishing a <code>CORRECTION.md</code> for an earlier 100-item leak, <code>Plain</code> SFT&#39;s faithfulness drop replicated cleanly (<code>p = 0.0076</code>), while <code>CF</code> LoRA&#39;s in-distribution gain over <code>Plain</code> faded to <code>+1.4</code> points (<code>95% CI [-1.6, +4.5]</code>).</li>
+<li><strong>Agent-P retrieval ablation:</strong> across 12 PDFs (556 pages, 144 verified questions), the full hybrid semantic pipeline did not uniformly beat lexical-only retrieval.</li>
+</ul>
+<p>Writing down where a method stops working—and preserving raw audit logs alongside the code—feels far more durable than polishing a fragile benchmark claim.</p>
+<h2 id="3-keep-compute-local-first-and-close-to-the-metal">3. keep compute local-first and close to the metal<a class="h-anchor" href="#3-keep-compute-local-first-and-close-to-the-metal" data-copy-anchor="3-keep-compute-local-first-and-close-to-the-metal" aria-label="Copy link to 3. keep compute local-first and close to the metal">#</a></h2>
+<p>Cloud APIs are convenient until your textbooks are private, your hardware has no FPU, your laptop fans spin up from three Electron chat apps, or your selfie shouldn&#39;t leave the browser. Almost everything I enjoy building shares a bias toward <strong>local-first execution</strong>:</p>
+<ul>
+<li><strong>No-FPU embedded C</strong> (<code>tempotec-v1-multitool</code>) with bit-exact <code>0 dB</code> passthrough.</li>
+<li><strong>Native Rust <code>ratatui</code> + stdio JSON-lines IPC</strong> (<code>aio-messenger-cli</code>) keeping UI frames snappy and connector crashes isolated.</li>
+<li><strong>Static WebAssembly + IndexedDB</strong> (<code>agent-p</code> with <code>potion-base-2M</code> + optional <code>SmolLM2-135M</code>; <code>glowup</code> with MediaPipe 478-point mesh + Kubelka-Munk + CIEDE2000).</li>
+</ul>
+<p>Constraints are a gift. A 2.23 MB embedding model or a 32-bit integer register forces you to actually understand the math instead of renting a bigger GPU.</p>
+<h2 id="4-build-instruments-you-can-inspect">4. build instruments you can inspect<a class="h-anchor" href="#4-build-instruments-you-can-inspect" data-copy-anchor="4-build-instruments-you-can-inspect" aria-label="Copy link to 4. build instruments you can inspect">#</a></h2>
+<p>Whether it is an interactive route visualizer for VRPTW, handcrafted SVG schematics inside every dossier on this site, a local <code>Int8</code> semantic search palette wired to <code>/</code>, or 53-week GitHub commit art rendered straight from live contribution data, I like tools that expose their mechanics cleanly.</p>
+<p>If you want to trace the full arc chronologically, start at the hardware floor with <a href="/notes/fixed-point-eq-without-an-fpu">fixed-point 5-band EQ without an FPU</a>, move through <a href="/notes/equal-wall-clock-vrptw">equal wall-clock VRPTW</a> and <a href="/notes/sealed-gsm8k-counterfactual-traces">opening the sealed GSM8K split once</a>, and finish in the browser with <a href="/notes/describe-to-flip-tiny-lm-in-a-browser">Describe-to-Flip</a> and <a href="/notes/kubelka-munk-lipstick-in-a-pwa">Kubelka-Munk lipstick optics</a>.</p>
+</div>
+      <section class="related-notes" aria-labelledby="related-notes-title">
+      <div class="related-notes-head">
+        <h2 id="related-notes-title" class="related-notes-title">related engineering notes</h2>
+        <a class="related-notes-all" href="/notes">all 10 notes →</a>
+      </div>
+      <ul class="related-notes-list"><li>
+          <a class="rn-link" href="/notes/describe-to-flip-tiny-lm-in-a-browser">
+            <span class="rn-kicker">browser ml &amp; optics · 3 min</span>
+            <span class="rn-title">describe-to-flip: local retrieval in a browser pdf reader</span>
+            <span class="rn-takeaway">keep retrieval tiny, local, and separate from optional generation—and report when lexical search holds its own</span>
+          </a>
+        </li><li>
+          <a class="rn-link" href="/notes/aio-cli-rust-ratatui-json-lines">
+            <span class="rn-kicker">local agents &amp; tui · 2 min</span>
+            <span class="rn-title">aio messenger cli: a focused terminal client in rust</span>
+            <span class="rn-takeaway">decouple fragile chat connectors over stdio JSON-lines so a bridge crash never kills the Rust TUI</span>
+          </a>
+        </li><li>
+          <a class="rn-link" href="/notes/rat-bandit-routing-and-git-worktrees">
+            <span class="rn-kicker">local agents &amp; tui · 3 min</span>
+            <span class="rn-title">rat: recursive tasking, token diet, and context control</span>
+            <span class="rn-takeaway">isolate candidate patches in throwaway git worktrees and let shadow-mode bandits earn routing trust</span>
+          </a>
+        </li></ul>
+    </section>
+      <nav class="note-nav" aria-label="Adjacent notes">
+      <div class="note-nav-slot"><span class="note-nav-lbl">← earlier in journey</span><a data-nav-prev href="/notes/kubelka-munk-lipstick-in-a-pwa">kubelka-munk lipstick optics in a static pwa</a></div>
+      <div class="note-nav-slot note-nav-right"></div>
+    </nav>
+    </article>
+  </div>
+</main>
+<footer class="site-footer">
+  <span>huy huỳnh · saigon · taipei · ostrava</span>
+  <div class="footer-links">
+    <a href="/">home</a>
+    <a href="/notes">notes</a>
+    <a href="/about">about</a>
+    <a href="/cv">cv</a>
+    <a href="/feed.xml">rss</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    <button type="button" id="pwa-install-btn" hidden aria-label="Install app for offline reading">install app</button>
+    <button type="button" id="open-shortcuts" aria-label="Keyboard shortcuts guide">keys (?)</button>
+    <button type="button" data-email="cathuys69@gmail.com">copy email</button>
+  </div>
+</footer>
+<aside class="utility-dock" aria-label="Status bar and quick shortcuts">
+  <button type="button" class="dock-btn dock-mood" id="dock-mood" data-theme-toggle title="Cycle day / dusk / night lighting (shortcut: l)" aria-label="Lighting mood: day">day</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-date" id="desk-clock-date">sun dec 20</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-clock" id="desk-clock-full">00:00:00</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
+</aside>
+<div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search projects, notes, and quick actions">
+  <div class="palette-box">
+    <div class="palette-head">
+      <span class="palette-prompt" aria-hidden="true">/</span>
+      <input type="text" id="palette-in" placeholder="search projects, notes, or actions (theme, ink, email, cv)…" autocomplete="off" spellcheck="false" aria-label="Search query or command" />
+      <button type="button" class="ctrl-btn" id="palette-close" aria-label="Close search">esc</button>
+    </div>
+    <ul class="palette-list" id="palette-list"></ul>
+    <div class="palette-foot">
+      <span id="palette-lm-stat">local int8 semantic index · quick actions · 0 api keys</span>
+      <span>↑↓ move · ↵ run · ? keys</span>
+    </div>
+  </div>
+</div>
+<div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
+  <span class="offline-dot" aria-hidden="true"></span>
+  <span>offline mode · reading cached pages &amp; engineering notes</span>
+</div>
+<div class="site-toast" id="site-toast" role="status" aria-live="polite" hidden></div>
+<div class="shortcuts-modal" id="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">keyboard shortcuts</span>
+      <button type="button" class="ctrl-btn" id="shortcuts-close" aria-label="Close keyboard shortcuts">esc</button>
+    </div>
+    <dl class="shortcuts-list">
+      <div><dt><kbd>/</kbd> <kbd>⌘K</kbd></dt><dd>open local int8 semantic search</dd></div>
+      <div><dt><kbd>l</kbd></dt><dd>cycle day / dusk / night lighting</dd></div>
+      <div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>step project archive or notes list</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>step project dossier, build, or notes</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>toggle this shortcuts guide</dd></div>
+      <div><dt><kbd>esc</kbd></dt><dd>close active dialog or menu</dd></div>
+    </dl>
+  </div>
+</div>
+<div class="shortcuts-modal" id="ios-install-modal" hidden role="dialog" aria-modal="true" aria-label="Install app on iOS Safari">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">install for offline reading</span>
+      <button type="button" class="ctrl-btn" id="ios-install-close" aria-label="Close install instructions">esc</button>
+    </div>
+    <div class="ios-install-body">
+      <p>Save this portfolio and all cached engineering notes to your Home Screen:</p>
+      <ol class="ios-install-steps">
+        <li>Tap the <strong>Share</strong> icon in Safari’s bottom toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> — essays you visit stay readable offline.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</body>
+</html>

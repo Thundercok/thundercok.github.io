@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="asset-version" content="b7c21aab51" />
+<title>VRPTW Hybrid Optimizer — Huy Huỳnh</title>
+<meta name="description" content="Tri-level vehicle routing optimizer pairing Dueling DDQN operator selection, Numba-compiled ALNS, and HiGHS set-partitioning under strict wall-clock budgets." />
+<meta name="theme-color" content="#fbf9f5" />
+<meta name="color-scheme" content="light dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Huy Huỳnh" />
+<meta property="og:site_name" content="Huy Huỳnh" />
+<meta property="og:title" content="VRPTW Hybrid Optimizer — Huy Huỳnh" />
+<meta property="og:description" content="Tri-level vehicle routing optimizer pairing Dueling DDQN operator selection, Numba-compiled ALNS, and HiGHS set-partitioning under strict wall-clock budgets." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://thundercok.github.io/projects/vrptw" />
+<meta property="og:image" content="https://thundercok.github.io/og/project/vrptw.svg" />
+<meta property="og:image:type" content="image/svg+xml" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="VRPTW Hybrid Optimizer — Architecture Dossier by Huy Huỳnh" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="VRPTW Hybrid Optimizer — Huy Huỳnh" />
+<meta name="twitter:description" content="Tri-level vehicle routing optimizer pairing Dueling DDQN operator selection, Numba-compiled ALNS, and HiGHS set-partitioning under strict wall-clock budgets." />
+<meta name="twitter:image" content="https://thundercok.github.io/og/project/vrptw.svg" />
+<meta name="twitter:image:alt" content="VRPTW Hybrid Optimizer — Architecture Dossier by Huy Huỳnh" />
+<link rel="canonical" href="https://thundercok.github.io/projects/vrptw" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+<link rel="alternate" type="application/atom+xml" title="Huy Huỳnh — Engineering Notes" href="/feed.xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
+<link rel="stylesheet" href="/style.css?v=b7c21aab51" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"VRPTW Hybrid Optimizer","description":"Tri-level vehicle routing optimizer pairing Dueling DDQN operator selection, Numba-compiled ALNS, and HiGHS set-partitioning under strict wall-clock budgets.","url":"https://thundercok.github.io/projects/vrptw","codeRepository":"https://github.com/Thundercok/vrptw-neural-hybrid-optimizer","applicationCategory":"Research","programmingLanguage":["Python","Numba JIT","PyTorch","HiGHS MILP"],"image":"https://thundercok.github.io/og/project/vrptw.svg","author":{"@type":"Person","name":"Huy Huỳnh","url":"https://thundercok.github.io"}}</script>
+<script>
+  (function () {
+    var t = localStorage.getItem("theme");
+    if (t !== "day" && t !== "dusk" && t !== "night") t = "day";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<script src="/ink.js?v=b7c21aab51" defer></script>
+<script src="/lib/studio-math.js?v=b7c21aab51" defer></script>
+<script src="/main.js?v=b7c21aab51" defer></script></head>
+<body>
+<canvas id="ink-canvas" aria-hidden="true"></canvas>
+<a class="skip-link" href="#content">skip to content</a>
+<header class="corner-wrap">
+  <div class="corner">
+    <a class="brand" href="/">huy</a>
+    <nav class="corner-nav" aria-label="Site navigation">
+      <div class="pm-anchor">
+        <button type="button" class="ck ck-projects" id="projects-btn" aria-expanded="false" aria-controls="projects-menu">projects<span class="ck-caret" aria-hidden="true">▾</span></button>
+        <div class="projects-menu" id="projects-menu" hidden role="menu" aria-label="Projects and live websites">
+  <div class="pm-group">
+    <div class="pm-label">live websites</div>
+    <ul><li>
+      <a class="pm-item" href="https://vrptw-research-optimization.vercel.app" target="_blank" rel="noopener">
+        <span class="pm-name">vrptw hybrid optimizer ↗</span>
+        <span class="pm-sub">making tiny trucks argue over delivery windows</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://thundercok.github.io/beauty-ai-consultant/" target="_blank" rel="noopener">
+        <span class="pm-name">glowup optical try-on ↗</span>
+        <span class="pm-sub">over-engineering lipstick math at 60fps in a browser</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-group">
+    <div class="pm-label">github repos &amp; research</div>
+    <ul><li>
+      <a class="pm-item" href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener">
+        <span class="pm-name">agent-p ↗</span>
+        <span class="pm-sub">zero cloud bills, just vibes and int8 math</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/tempotec-v1-multitool" target="_blank" rel="noopener">
+        <span class="pm-name">tempotec v1 player &amp; firmware ↗</span>
+        <span class="pm-sub">hacking a $60 mp3 player so bass won't overflow int32</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221" target="_blank" rel="noopener">
+        <span class="pm-name">reasoning trace interventions ↗</span>
+        <span class="pm-sub">catching llms lying about their homework steps</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/archetype-symbolic-reasoning" target="_blank" rel="noopener">
+        <span class="pm-name">archetype symbolic kernels ↗</span>
+        <span class="pm-sub">ancient divination compiled down to xor masks</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/recursive-agentic-tasking-harness" target="_blank" rel="noopener">
+        <span class="pm-name">rat — recursive agentic tasking ↗</span>
+        <span class="pm-sub">making tiny agents race in git worktrees for survival</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/discrete-messenger" target="_blank" rel="noopener">
+        <span class="pm-name">discreet messenger ↗</span>
+        <span class="pm-sub">evicting three electron apps from ram in one go</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/verified-document-intake" target="_blank" rel="noopener">
+        <span class="pm-name">verified document intake ↗</span>
+        <span class="pm-sub">teaching ocr pipelines when to politely say i dunno</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-foot">
+    <a href="/#archive" data-close-projects>browse all 9 →</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+  </div>
+</div>
+      </div>
+      <a href="/notes" class="ck">notes</a>
+      <a href="/about" class="ck">about</a>
+      <a href="/cv" class="ck">cv</a>
+    </nav>
+    <div class="corner-tools">
+      <a class="btn-primary corner-cta" href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    </div>
+  </div>
+</header>
+<main id="content" class="page-shell">
+  <div class="page-nav-row">
+    <a href="/#archive">← all 9 builds</a>
+    <div class="page-nav-tools">
+      <button type="button" class="ctrl-btn" data-copy-url aria-label="Copy shareable link to VRPTW Hybrid Optimizer">copy link</button>
+      <a href="/#vrptw">open on home</a>
+    </div>
+  </div>
+  <article class="vellum-sheet sheet project-sheet">
+    <header>
+      <p class="note-kicker">build 01 / 09 · live website · research · 2026</p>
+      <h1 class="note-title">VRPTW Hybrid Optimizer</h1>
+      <p class="note-lead">Tri-level Dueling DDQN, ALNS, and HiGHS solver under equal wall-clock time</p>
+      <div class="dossier-metric project-metric">74 instances · equal wall-clock · o(1) slack</div>
+      <p class="dossier-repo-signal" data-repo-signal-full="vrptw" hidden></p>
+      <div class="project-cta-row">
+        <a class="btn-primary has-quip" href="https://vrptw-research-optimization.vercel.app" target="_blank" rel="noopener" data-quip="making tiny trucks argue over delivery windows">open live site ↗</a>
+        <div class="inline-links"><a class="text-link" href="https://github.com/Thundercok/vrptw-neural-hybrid-optimizer" target="_blank" rel="noopener">source repo ↗</a><a class="text-link" href="/notes/equal-wall-clock-vrptw">companion note →</a><button type="button" class="text-link" data-copy-bib="vrptw">copy bibtex</button></div>
+      </div>
+    </header>
+
+    <section class="project-schematic-frame" aria-label="VRPTW Hybrid Optimizer architecture schematic">
+      <div class="dossier-plate-bar">
+        <span class="meta-idx">01</span>
+        <span class="dossier-plate-host">vrptw-research-optimization.vercel.app</span>
+        <span class="project-plate-tag">python · numba jit · pytorch</span>
+      </div>
+      <div class="project-plate-stage">
+        <svg class="schematic" viewBox="0 0 320 156" role="img" aria-label="VRPTW Hybrid Optimizer technical schematic" xmlns="http://www.w3.org/2000/svg">
+      <g class="sch-grid" stroke="currentColor" stroke-width="0.75">
+        <line x1="0" y1="39" x2="320" y2="39" /><line x1="0" y1="78" x2="320" y2="78" /><line x1="0" y1="117" x2="320" y2="117" />
+        <line x1="80" y1="0" x2="80" y2="156" /><line x1="160" y1="0" x2="160" y2="156" /><line x1="240" y1="0" x2="240" y2="156" />
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <path d="M160 76 L92 34 L46 58 L74 108 L160 76" stroke="var(--accent)" stroke-width="1.65" />
+          <path class="sch-frame" d="M160 76 L222 30 L276 62 L248 112 L196 102 L160 76" />
+          <path class="sch-dashed" d="M160 76 L132 118 L178 124 L160 76" stroke-dasharray="3 3" />
+          <rect class="sch-node" x="153" y="69" width="14" height="14" stroke="var(--accent)" stroke-width="1.75" />
+          <circle class="sch-node" cx="92" cy="34" r="3.8" stroke="var(--accent)" stroke-width="1.5" />
+          <circle cx="46" cy="58" r="3.8" fill="var(--accent)" stroke="none" />
+          <circle class="sch-node" cx="74" cy="108" r="3.8" stroke="var(--accent)" stroke-width="1.5" />
+          <circle class="sch-node" cx="222" cy="30" r="3.8" stroke="currentColor" />
+          <circle class="sch-node" cx="276" cy="62" r="3.8" stroke="currentColor" />
+          <circle class="sch-node" cx="248" cy="112" r="3.8" stroke="currentColor" />
+          <circle class="sch-node" cx="196" cy="102" r="3.8" stroke="currentColor" />
+          <text class="sch-label" x="20" y="20" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">[e_u, l_u] O(1) SLACK</text>
+          <text class="sch-label" x="218" y="20" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">74 INSTANCES</text>
+        </g>
+      <text class="sch-caption" x="10" y="146" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="currentColor" letter-spacing="0.05em">FIG 02 · TIME-WINDOW ROUTE DECOMPOSITION</text>
+    </svg>
+      </div>
+    </section>
+
+    <div class="prose project-prose">
+      <h2>Problem</h2>
+      <p>Neural combinatorial optimization papers often report gains per iteration while ignoring inference latency, masking whether learned heuristics still hold up against compiled classical search in equal wall-clock time.</p>
+
+      <h2>Key Architectural Decisions</h2>
+      <ul><li>Benchmark strictly under equal wall-clock timers (10s, 60s, 300s) rather than iteration counts across 74 Solomon and Homberger instances.</li><li>Precompute earliest arrival, latest arrival, and cumulative load arrays so Numba JIT kernels evaluate insertion feasibility in O(1) time.</li><li>Separate operator learning (DDQN) from exact route recombination (HiGHS) so exact polishing only fires on promising route pools.</li></ul>
+
+      <h2>Implementation</h2>
+      <p>Numba-accelerated Shaw/worst ruin and regret-k recreate operators, O(1) forward time-slack checks, PyTorch Dueling DDQN selector, HiGHS set-partitioning backend, and an interactive web visualizer.</p>
+
+      <h2>Results &amp; Status</h2>
+      <p>Evaluated across 74 benchmark instances against ALNS-Base, PyVRP-ILS, and NeuroLKH; at 300s every 98.33% confidence interval contained zero, documenting where neural inference overhead meets classical speed.</p>
+
+      <h2>Technical Stack</h2>
+      <p class="tape">Python · Numba JIT · PyTorch · HiGHS MILP · TypeScript</p>
+      <h2>Citation (BibTeX)</h2><pre class="has-code-bar" data-lang="bibtex"><code class="language-bibtex">@article{huynh2026vrptw,
+  title   = {Tri-Level Dueling DDQN, ALNS, and HiGHS Hybrid Optimizer for Vehicle Routing with Time Windows},
+  author  = {Huynh, Huy},
+  year    = {2026},
+  note    = {In review; equal wall-clock evaluation on 74 instances},
+  url     = {https://github.com/Thundercok/vrptw-neural-hybrid-optimizer}
+}</code></pre>
+    </div>
+
+    <section class="project-companion" aria-labelledby="proj-comp-title">
+      <div class="related-notes-head">
+        <h2 id="proj-comp-title" class="related-notes-title">companion engineering note</h2>
+        <span class="tape">dec 5, 2026 · 3 min read</span>
+      </div>
+      <a class="rn-link project-companion-card" href="/notes/equal-wall-clock-vrptw">
+        <span class="rn-kicker">optimization &amp; evals · archived</span>
+        <span class="rn-title">equal wall-clock eval on 74 vrptw instances</span>
+        <span class="rn-takeaway">designing a tri-level Dueling DDQN, Numba ALNS, and HiGHS solver for VRPTW—and documenting honestly where neural inference meets compiled speed.</span>
+      </a>
+    </section>
+
+    <nav class="note-nav" aria-label="Adjacent project dossiers">
+      <div class="note-nav-slot">
+        <span class="note-nav-lbl">← previous build</span>
+        <a data-nav-prev href="/projects/doc-intake">Verified Document Intake</a>
+      </div>
+      <div class="note-nav-slot note-nav-right">
+        <span class="note-nav-lbl">next build →</span>
+        <a data-nav-next href="/projects/glowup">GlowUp Optical Try-On</a>
+      </div>
+    </nav>
+    <script type="text/plain" class="bib-data" data-bib-for="vrptw">@article{huynh2026vrptw,
+  title   = {Tri-Level Dueling DDQN, ALNS, and HiGHS Hybrid Optimizer for Vehicle Routing with Time Windows},
+  author  = {Huynh, Huy},
+  year    = {2026},
+  note    = {In review; equal wall-clock evaluation on 74 instances},
+  url     = {https://github.com/Thundercok/vrptw-neural-hybrid-optimizer}
+}</script>
+  </article>
+</main>
+<footer class="site-footer">
+  <span>huy huỳnh · saigon · taipei · ostrava</span>
+  <div class="footer-links">
+    <a href="/">home</a>
+    <a href="/notes">notes</a>
+    <a href="/about">about</a>
+    <a href="/cv">cv</a>
+    <a href="/feed.xml">rss</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    <button type="button" id="pwa-install-btn" hidden aria-label="Install app for offline reading">install app</button>
+    <button type="button" id="open-shortcuts" aria-label="Keyboard shortcuts guide">keys (?)</button>
+    <button type="button" data-email="cathuys69@gmail.com">copy email</button>
+  </div>
+</footer>
+<aside class="utility-dock" aria-label="Status bar and quick shortcuts">
+  <button type="button" class="dock-btn dock-mood" id="dock-mood" data-theme-toggle title="Cycle day / dusk / night lighting (shortcut: l)" aria-label="Lighting mood: day">day</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-date" id="desk-clock-date">sun dec 20</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-clock" id="desk-clock-full">00:00:00</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
+</aside>
+<div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search projects, notes, and quick actions">
+  <div class="palette-box">
+    <div class="palette-head">
+      <span class="palette-prompt" aria-hidden="true">/</span>
+      <input type="text" id="palette-in" placeholder="search projects, notes, or actions (theme, ink, email, cv)…" autocomplete="off" spellcheck="false" aria-label="Search query or command" />
+      <button type="button" class="ctrl-btn" id="palette-close" aria-label="Close search">esc</button>
+    </div>
+    <ul class="palette-list" id="palette-list"></ul>
+    <div class="palette-foot">
+      <span id="palette-lm-stat">local int8 semantic index · quick actions · 0 api keys</span>
+      <span>↑↓ move · ↵ run · ? keys</span>
+    </div>
+  </div>
+</div>
+<div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
+  <span class="offline-dot" aria-hidden="true"></span>
+  <span>offline mode · reading cached pages &amp; engineering notes</span>
+</div>
+<div class="site-toast" id="site-toast" role="status" aria-live="polite" hidden></div>
+<div class="shortcuts-modal" id="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">keyboard shortcuts</span>
+      <button type="button" class="ctrl-btn" id="shortcuts-close" aria-label="Close keyboard shortcuts">esc</button>
+    </div>
+    <dl class="shortcuts-list">
+      <div><dt><kbd>/</kbd> <kbd>⌘K</kbd></dt><dd>open local int8 semantic search</dd></div>
+      <div><dt><kbd>l</kbd></dt><dd>cycle day / dusk / night lighting</dd></div>
+      <div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>step project archive or notes list</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>step project dossier, build, or notes</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>toggle this shortcuts guide</dd></div>
+      <div><dt><kbd>esc</kbd></dt><dd>close active dialog or menu</dd></div>
+    </dl>
+  </div>
+</div>
+<div class="shortcuts-modal" id="ios-install-modal" hidden role="dialog" aria-modal="true" aria-label="Install app on iOS Safari">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">install for offline reading</span>
+      <button type="button" class="ctrl-btn" id="ios-install-close" aria-label="Close install instructions">esc</button>
+    </div>
+    <div class="ios-install-body">
+      <p>Save this portfolio and all cached engineering notes to your Home Screen:</p>
+      <ol class="ios-install-steps">
+        <li>Tap the <strong>Share</strong> icon in Safari’s bottom toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> — essays you visit stay readable offline.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</body>
+</html>

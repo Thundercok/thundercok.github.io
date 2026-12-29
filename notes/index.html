@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="asset-version" content="b7c21aab51" />
+<title>Engineering Notes — Huy Huỳnh</title>
+<meta name="description" content="Ten long-form technical notes tracing all nine builds: fixed-point DSP, equal wall-clock VRPTW, symbolic MCP kernels, sealed GSM8K trace interventions, Rust TUIs, and browser optics." />
+<meta name="theme-color" content="#fbf9f5" />
+<meta name="color-scheme" content="light dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Huy Huỳnh" />
+<meta property="og:site_name" content="Huy Huỳnh" />
+<meta property="og:title" content="Engineering Notes — Huy Huỳnh" />
+<meta property="og:description" content="Ten long-form technical notes tracing all nine builds: fixed-point DSP, equal wall-clock VRPTW, symbolic MCP kernels, sealed GSM8K trace interventions, Rust TUIs, and browser optics." />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://thundercok.github.io/notes" />
+<meta property="og:image" content="https://thundercok.github.io/og/notes.svg" />
+<meta property="og:image:type" content="image/svg+xml" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Engineering Notes &amp; Developer Journey — Huy Huỳnh" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Engineering Notes — Huy Huỳnh" />
+<meta name="twitter:description" content="Ten long-form technical notes tracing all nine builds: fixed-point DSP, equal wall-clock VRPTW, symbolic MCP kernels, sealed GSM8K trace interventions, Rust TUIs, and browser optics." />
+<meta name="twitter:image" content="https://thundercok.github.io/og/notes.svg" />
+<meta name="twitter:image:alt" content="Engineering Notes &amp; Developer Journey — Huy Huỳnh" />
+<link rel="canonical" href="https://thundercok.github.io/notes" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+<link rel="alternate" type="application/atom+xml" title="Huy Huỳnh — Engineering Notes" href="/feed.xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
+<link rel="stylesheet" href="/style.css?v=b7c21aab51" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"CollectionPage","name":"Engineering Notes — Huy Huỳnh","url":"https://thundercok.github.io/notes","description":"Long-form technical essays covering local models, fixed-point C DSP, VRPTW optimization, Rust IPC, and browser optics.","numberOfItems":10}</script>
+<script>
+  (function () {
+    var t = localStorage.getItem("theme");
+    if (t !== "day" && t !== "dusk" && t !== "night") t = "day";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<script src="/ink.js?v=b7c21aab51" defer></script>
+<script src="/lib/studio-math.js?v=b7c21aab51" defer></script>
+<script src="/main.js?v=b7c21aab51" defer></script></head>
+<body>
+<canvas id="ink-canvas" aria-hidden="true"></canvas>
+<a class="skip-link" href="#content">skip to content</a>
+<header class="corner-wrap">
+  <div class="corner">
+    <a class="brand" href="/">huy</a>
+    <nav class="corner-nav" aria-label="Site navigation">
+      <div class="pm-anchor">
+        <button type="button" class="ck ck-projects" id="projects-btn" aria-expanded="false" aria-controls="projects-menu">projects<span class="ck-caret" aria-hidden="true">▾</span></button>
+        <div class="projects-menu" id="projects-menu" hidden role="menu" aria-label="Projects and live websites">
+  <div class="pm-group">
+    <div class="pm-label">live websites</div>
+    <ul><li>
+      <a class="pm-item" href="https://vrptw-research-optimization.vercel.app" target="_blank" rel="noopener">
+        <span class="pm-name">vrptw hybrid optimizer ↗</span>
+        <span class="pm-sub">making tiny trucks argue over delivery windows</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://thundercok.github.io/beauty-ai-consultant/" target="_blank" rel="noopener">
+        <span class="pm-name">glowup optical try-on ↗</span>
+        <span class="pm-sub">over-engineering lipstick math at 60fps in a browser</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-group">
+    <div class="pm-label">github repos &amp; research</div>
+    <ul><li>
+      <a class="pm-item" href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener">
+        <span class="pm-name">agent-p ↗</span>
+        <span class="pm-sub">zero cloud bills, just vibes and int8 math</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/tempotec-v1-multitool" target="_blank" rel="noopener">
+        <span class="pm-name">tempotec v1 player &amp; firmware ↗</span>
+        <span class="pm-sub">hacking a $60 mp3 player so bass won't overflow int32</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221" target="_blank" rel="noopener">
+        <span class="pm-name">reasoning trace interventions ↗</span>
+        <span class="pm-sub">catching llms lying about their homework steps</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/archetype-symbolic-reasoning" target="_blank" rel="noopener">
+        <span class="pm-name">archetype symbolic kernels ↗</span>
+        <span class="pm-sub">ancient divination compiled down to xor masks</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/recursive-agentic-tasking-harness" target="_blank" rel="noopener">
+        <span class="pm-name">rat — recursive agentic tasking ↗</span>
+        <span class="pm-sub">making tiny agents race in git worktrees for survival</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/discrete-messenger" target="_blank" rel="noopener">
+        <span class="pm-name">discreet messenger ↗</span>
+        <span class="pm-sub">evicting three electron apps from ram in one go</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/verified-document-intake" target="_blank" rel="noopener">
+        <span class="pm-name">verified document intake ↗</span>
+        <span class="pm-sub">teaching ocr pipelines when to politely say i dunno</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-foot">
+    <a href="/#archive" data-close-projects>browse all 9 →</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+  </div>
+</div>
+      </div>
+      <a href="/notes" class="ck" aria-current="page">notes</a>
+      <a href="/about" class="ck">about</a>
+      <a href="/cv" class="ck">cv</a>
+    </nav>
+    <div class="corner-tools">
+      <a class="btn-primary corner-cta" href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    </div>
+  </div>
+</header>
+<main id="content" class="page-shell page-shell-wide">
+  <div class="page-nav-row">
+    <a href="/">← home</a>
+    <a href="/feed.xml">atom feed</a>
+  </div>
+  <article class="vellum-sheet sheet">
+    <header class="sheet-head-row">
+      <div>
+        <p class="note-kicker">developer journey · saigon · ostrava · taipei</p>
+        <h1 class="note-title">engineering notes</h1>
+        <p class="tape">10 entries · ~29 min total · all 9 builds documented with derivations, failures, and honest limits</p>
+      </div>
+      <input type="search" class="notes-search" id="notes-filter-in" placeholder="filter notes &amp; topics…" aria-label="Filter notes" autocomplete="off" spellcheck="false" />
+    </header>
+
+    <div class="journey-arc-strip" role="toolbar" aria-label="Filter by developer journey chapter">
+      <button type="button" class="journey-arc-btn is-active" data-note-arc="all" aria-pressed="true">
+      <span class="ja-num">all</span>
+      <span class="ja-label">full timeline</span>
+      <span class="ja-count">10 notes</span>
+    </button><button type="button" class="journey-arc-btn" data-note-arc="retrospective" aria-pressed="false">
+        <span class="ja-num">00</span>
+        <span class="ja-label">retrospective</span>
+        <span class="ja-count">1 note</span>
+      </button><button type="button" class="journey-arc-btn" data-note-arc="hardware &amp; dsp" aria-pressed="false">
+        <span class="ja-num">01</span>
+        <span class="ja-label">hardware &amp; dsp</span>
+        <span class="ja-count">1 note</span>
+      </button><button type="button" class="journey-arc-btn" data-note-arc="optimization &amp; evals" aria-pressed="false">
+        <span class="ja-num">02</span>
+        <span class="ja-label">optimization &amp; evals</span>
+        <span class="ja-count">2 notes</span>
+      </button><button type="button" class="journey-arc-btn" data-note-arc="symbolic &amp; verification" aria-pressed="false">
+        <span class="ja-num">03</span>
+        <span class="ja-label">symbolic &amp; verification</span>
+        <span class="ja-count">2 notes</span>
+      </button><button type="button" class="journey-arc-btn" data-note-arc="local agents &amp; tui" aria-pressed="false">
+        <span class="ja-num">04</span>
+        <span class="ja-label">local agents &amp; tui</span>
+        <span class="ja-count">2 notes</span>
+      </button><button type="button" class="journey-arc-btn" data-note-arc="browser ml &amp; optics" aria-pressed="false">
+        <span class="ja-num">05</span>
+        <span class="ja-label">browser ml &amp; optics</span>
+        <span class="ja-count">2 notes</span>
+      </button>
+    </div>
+
+    <div class="notes-controls">
+      <div class="notes-tags" role="toolbar" aria-label="Filter notes by topic"><button type="button" class="filter-tab is-active" data-note-tag="all" aria-pressed="true">all topics</button><button type="button" class="filter-tab" data-note-tag="python" aria-pressed="false">python</button><button type="button" class="filter-tab" data-note-tag="systems" aria-pressed="false">systems</button><button type="button" class="filter-tab" data-note-tag="research" aria-pressed="false">research</button><button type="button" class="filter-tab" data-note-tag="browser" aria-pressed="false">browser</button><button type="button" class="filter-tab" data-note-tag="local-first" aria-pressed="false">local-first</button><button type="button" class="filter-tab" data-note-tag="symbolic" aria-pressed="false">symbolic</button><button type="button" class="filter-tab" data-note-tag="verification" aria-pressed="false">verification</button><button type="button" class="filter-tab" data-note-tag="agents" aria-pressed="false">agents</button><button type="button" class="filter-tab" data-note-tag="c" aria-pressed="false">c</button><button type="button" class="filter-tab" data-note-tag="dsp" aria-pressed="false">dsp</button></div>
+      <span class="notes-live-count" id="notes-live-count">showing 10 of 10 notes · 29 min read</span>
+    </div>
+
+    <ul class="note-ledger note-ledger-detailed" id="notes-list"><li class="nl-row is-retro" data-arc="retrospective" data-tags="journey systems research local-first" data-readmin="4" data-search="across nine builds: small models, hard invariants, and three cities looking back across nine builds—from embedded c audio players and vrptw solvers to eacl causal evals, rust tuis, and browser optics—and the four principles connecting them. push exact invariants into deterministic code, measure honestly under real clocks, and keep compute local retrospective journey systems research local-first">
+    <a class="nl-main" href="/notes/across-nine-builds-small-models-and-hard-invariants">
+      <span class="nl-date-col">
+        <time class="nl-date" datetime="2026-12-20T00:00:00.000Z">dec 20</time>
+      </span>
+      <span class="nl-copy">
+        <span class="nl-title">across nine builds: small models, hard invariants, and three cities</span>
+        <span class="nl-desc">looking back across nine builds—from embedded C audio players and VRPTW solvers to EACL causal evals, Rust TUIs, and browser optics—and the four principles connecting them.</span>
+        <span class="nl-takeaway">push exact invariants into deterministic code, measure honestly under real clocks, and keep compute local</span>
+        <span class="nl-submeta">retrospective · essay · 4 min</span>
+      </span>
+    </a>
+    <div class="nl-side">
+      <span class="nl-side-tag">overview</span>
+      <a class="nl-read" href="/notes/across-nine-builds-small-models-and-hard-invariants" aria-label="Read across nine builds: small models, hard invariants, and three cities">read →</a>
+    </div>
+  </li>
+<li class="nl-row" data-arc="browser ml &amp; optics" data-tags="optics browser vision typescript" data-readmin="3" data-search="kubelka-munk lipstick optics in a static pwa replacing chalky rgb alpha blending with mediapipe 478-point landmarks, bradford d65 chromatic adaptation, finite-layer kubelka-munk physics, and ciede2000 shade matching. normalize scene white balance first, then composite finite-layer k/s scattering instead of rgb alpha browser ml &amp; optics optics browser vision typescript glowup optical try-on">
+    <a class="nl-main" href="/notes/kubelka-munk-lipstick-in-a-pwa">
+      <span class="nl-date-col">
+        <time class="nl-date" datetime="2026-12-18T00:00:00.000Z">dec 18</time>
+      </span>
+      <span class="nl-copy">
+        <span class="nl-title">kubelka-munk lipstick optics in a static pwa</span>
+        <span class="nl-desc">replacing chalky RGB alpha blending with MediaPipe 478-point landmarks, Bradford D65 chromatic adaptation, finite-layer Kubelka-Munk physics, and CIEDE2000 shade matching.</span>
+        <span class="nl-takeaway">normalize scene white balance first, then composite finite-layer K/S scattering instead of RGB alpha</span>
+        <span class="nl-submeta">browser ml &amp; optics · live · 3 min · glowup optical try-on</span>
+      </span>
+    </a>
+    <div class="nl-side">
+      <a class="nl-side-btn" href="/projects/glowup">dossier</a>
+      <a class="nl-read" href="/notes/kubelka-munk-lipstick-in-a-pwa" aria-label="Read kubelka-munk lipstick optics in a static pwa">read →</a>
+    </div>
+  </li>
+<li class="nl-row" data-arc="browser ml &amp; optics" data-tags="browser retrieval local-first wasm" data-readmin="3" data-search="describe-to-flip: local retrieval in a browser pdf reader building agent-p, an offline browser pdf reader with pdf.js, potion-base-2m semantic indexing, indexeddb persistence, on-demand ocr, and honest retrieval ablations. keep retrieval tiny, local, and separate from optional generation—and report when lexical search holds its own browser ml &amp; optics browser retrieval local-first wasm agent-p">
+    <a class="nl-main" href="/notes/describe-to-flip-tiny-lm-in-a-browser">
+      <span class="nl-date-col">
+        <time class="nl-date" datetime="2026-12-17T00:00:00.000Z">dec 17</time>
+      </span>
+      <span class="nl-copy">
+        <span class="nl-title">describe-to-flip: local retrieval in a browser pdf reader</span>
+        <span class="nl-desc">building Agent-P, an offline browser PDF reader with PDF.js, potion-base-2M semantic indexing, IndexedDB persistence, on-demand OCR, and honest retrieval ablations.</span>
+        <span class="nl-takeaway">keep retrieval tiny, local, and separate from optional generation—and report when lexical search holds its own</span>
+        <span class="nl-submeta">browser ml &amp; optics · local build · 3 min · agent-p</span>
+      </span>
+    </a>
+    <div class="nl-side">
+      <a class="nl-side-btn" href="/projects/agent-p">dossier</a>
+      <a class="nl-read" href="/notes/describe-to-flip-tiny-lm-in-a-browser" aria-label="Read describe-to-flip: local retrieval in a browser pdf reader">read →</a>
+    </div>
+  </li>
+<li class="nl-row" data-arc="local agents &amp; tui" data-tags="systems rust terminal ipc" data-readmin="2" data-search="aio messenger cli: a focused terminal client in rust designing a keyboard-first rust ratatui client with a direct local messenger connector, chrome session handoff, and process-isolated ipc. decouple fragile chat connectors over stdio json-lines so a bridge crash never kills the rust tui local agents &amp; tui systems rust terminal ipc discreet messenger">
+    <a class="nl-main" href="/notes/aio-cli-rust-ratatui-json-lines">
+      <span class="nl-date-col">
+        <time class="nl-date" datetime="2026-12-16T00:00:00.000Z">dec 16</time>
+      </span>
+      <span class="nl-copy">
+        <span class="nl-title">aio messenger cli: a focused terminal client in rust</span>
+        <span class="nl-desc">designing a keyboard-first Rust ratatui client with a direct local Messenger connector, Chrome session handoff, and process-isolated IPC.</span>
+        <span class="nl-takeaway">decouple fragile chat connectors over stdio JSON-lines so a bridge crash never kills the Rust TUI</span>
+        <span class="nl-submeta">local agents &amp; tui · in progress · 2 min · discreet messenger</span>
+      </span>
+    </a>
+    <div class="nl-side">
+      <a class="nl-side-btn" href="/projects/aio-cli">dossier</a>
+      <a class="nl-read" href="/notes/aio-cli-rust-ratatui-json-lines" aria-label="Read aio messenger cli: a focused terminal client in rust">read →</a>
+    </div>
+  </li>
+<li class="nl-row" data-arc="local agents &amp; tui" data-tags="systems agents token-efficiency python" data-readmin="3" data-search="rat: recursive tasking, token diet, and context control building a local-first coding-agent harness with contextual bandit lane routing, bounded recursive decomposition, token diet, and git worktree races. isolate candidate patches in throwaway git worktrees and let shadow-mode bandits earn routing trust local agents &amp; tui systems agents token-efficiency python rat — recursive agentic tasking">
+    <a class="nl-main" href="/notes/rat-bandit-routing-and-git-worktrees">
+      <span class="nl-date-col">
+        <time class="nl-date" datetime="2026-12-14T00:00:00.000Z">dec 14</time>
+      </span>
+      <span class="nl-copy">
+        <span class="nl-title">rat: recursive tasking, token diet, and context control</span>
+        <span class="nl-desc">building a local-first coding-agent harness with contextual bandit lane routing, bounded recursive decomposition, Token Diet, and Git worktree races.</span>
+        <span class="nl-takeaway">isolate candidate patches in throwaway git worktrees and let shadow-mode bandits earn routing trust</span>
+        <span class="nl-submeta">local agents &amp; tui · in progress · 3 min · rat — recursive agentic tasking</span>
+      </span>
+    </a>
+    <div class="nl-side">
+      <a class="nl-side-btn" href="/projects/rat">dossier</a>
+      <a class="nl-read" href="/notes/rat-bandit-routing-and-git-worktrees" aria-label="Read rat: recursive tasking, token diet, and context control">read →</a>
+    </div>
+  </li>
+<li class="nl-row" data-arc="optimization &amp; evals" data-tags="ml research pytorch evals" data-readmin="3" data-search="opening the sealed gsm8k split once pre-registered counterfactual step interventions on qwen3-8b (submitted to eacl 2027 srw), why plain sft hurt step-following, and what failed to replicate on gsm-plus. pre-registration, raw audit dumps, and a honest correction.md outlast any single p-value optimization &amp; evals ml research pytorch evals reasoning trace interventions">
+    <a class="nl-main" href="/notes/sealed-gsm8k-counterfactual-traces">
+      <span class="nl-date-col">
+        <time class="nl-date" datetime="2026-12-11T00:00:00.000Z">dec 11</time>
+      </span>
+      <span class="nl-copy">
+        <span class="nl-title">opening the sealed gsm8k split once</span>
+        <span class="nl-desc">pre-registered counterfactual step interventions on Qwen3-8B (submitted to EACL 2027 SRW), why plain SFT hurt step-following, and what failed to replicate on GSM-Plus.</span>
+        <span class="nl-takeaway">pre-registration, raw audit dumps, and a honest CORRECTION.md outlast any single p-value</span>
+        <span class="nl-submeta">optimization &amp; evals · eacl srw submitted · 3 min · reasoning trace interventions</span>
+      </span>
+    </a>
+    <div class="nl-side">
+      <a class="nl-side-btn" href="/projects/reasoning">dossier</a>
+      <a class="nl-read" href="/notes/sealed-gsm8k-counterfactual-traces" aria-label="Read opening the sealed gsm8k split once">read →</a>
+    </div>
+  </li>
+<li class="nl-row" data-arc="symbolic &amp; verification" data-tags="verification symbolic python" data-readmin="2" data-search="verified document intake and explicit abstain gates separating probabilistic ocr extraction from deterministic cccd, mst mod-11, and vietnamese amount-in-words verifiers. guessing silently on a 1-digit id typo is always worse than abstaining loudly with a proof symbolic &amp; verification verification symbolic python verified document intake">
+    <a class="nl-main" href="/notes/verified-document-intake-abstain-gates">
+      <span class="nl-date-col">
+        <time class="nl-date" datetime="2026-12-09T00:00:00.000Z">dec 9</time>
+      </span>
+      <span class="nl-copy">
+        <span class="nl-title">verified document intake and explicit abstain gates</span>
+        <span class="nl-desc">separating probabilistic OCR extraction from deterministic CCCD, MST mod-11, and Vietnamese amount-in-words verifiers.</span>
+        <span class="nl-takeaway">guessing silently on a 1-digit ID typo is always worse than abstaining loudly with a proof</span>
+        <span class="nl-submeta">symbolic &amp; verification · frozen · 2 min · verified document intake</span>
+      </span>
+    </a>
+    <div class="nl-side">
+      <a class="nl-side-btn" href="/projects/doc-intake">dossier</a>
+      <a class="nl-read" href="/notes/verified-document-intake-abstain-gates" aria-label="Read verified document intake and explicit abstain gates">read →</a>
+    </div>
+  </li>
+<li class="nl-row" data-arc="symbolic &amp; verification" data-tags="symbolic mcp python verification" data-readmin="3" data-search="compiling i ching hexagrams into a z2^6 mcp oracle how archetype models i ching hexagrams, nuclear trigrams, and tarot decks as deterministic python state machines exposed over model context protocol. move discrete state transitions out of token prediction into verified 6-bit bitwise kernels symbolic &amp; verification symbolic mcp python verification archetype symbolic kernels">
+    <a class="nl-main" href="/notes/i-ching-z2-6-lattice-and-verified-intake">
+      <span class="nl-date-col">
+        <time class="nl-date" datetime="2026-12-08T00:00:00.000Z">dec 8</time>
+      </span>
+      <span class="nl-copy">
+        <span class="nl-title">compiling i ching hexagrams into a z2^6 mcp oracle</span>
+        <span class="nl-desc">how Archetype models I Ching hexagrams, nuclear trigrams, and Tarot decks as deterministic Python state machines exposed over Model Context Protocol.</span>
+        <span class="nl-takeaway">move discrete state transitions out of token prediction into verified 6-bit bitwise kernels</span>
+        <span class="nl-submeta">symbolic &amp; verification · research · 3 min · archetype symbolic kernels</span>
+      </span>
+    </a>
+    <div class="nl-side">
+      <a class="nl-side-btn" href="/projects/archetype">dossier</a>
+      <a class="nl-read" href="/notes/i-ching-z2-6-lattice-and-verified-intake" aria-label="Read compiling i ching hexagrams into a z2^6 mcp oracle">read →</a>
+    </div>
+  </li>
+<li class="nl-row" data-arc="optimization &amp; evals" data-tags="optimization research python numba" data-readmin="3" data-search="equal wall-clock eval on 74 vrptw instances designing a tri-level dueling ddqn, numba alns, and highs solver for vrptw—and documenting honestly where neural inference meets compiled speed. compare neural heuristics and classical search under identical wall-clock timers, never iteration counts optimization &amp; evals optimization research python numba vrptw hybrid optimizer">
+    <a class="nl-main" href="/notes/equal-wall-clock-vrptw">
+      <span class="nl-date-col">
+        <time class="nl-date" datetime="2026-12-05T00:00:00.000Z">dec 5</time>
+      </span>
+      <span class="nl-copy">
+        <span class="nl-title">equal wall-clock eval on 74 vrptw instances</span>
+        <span class="nl-desc">designing a tri-level Dueling DDQN, Numba ALNS, and HiGHS solver for VRPTW—and documenting honestly where neural inference meets compiled speed.</span>
+        <span class="nl-takeaway">compare neural heuristics and classical search under identical wall-clock timers, never iteration counts</span>
+        <span class="nl-submeta">optimization &amp; evals · archived · 3 min · vrptw hybrid optimizer</span>
+      </span>
+    </a>
+    <div class="nl-side">
+      <a class="nl-side-btn" href="/projects/vrptw">dossier</a>
+      <a class="nl-read" href="/notes/equal-wall-clock-vrptw" aria-label="Read equal wall-clock eval on 74 vrptw instances">read →</a>
+    </div>
+  </li>
+<li class="nl-row" data-arc="hardware &amp; dsp" data-tags="dsp systems embedded c" data-readmin="3" data-search="fixed-point 5-band eq without an fpu building a standalone c music player and zero-heap q28/q30 rbj biquad equalizer for a $60 pocket audio player with no hardware fpu. split b0 into q28 and normalized taps into q30 so +12 db boosts never saturate int32 hardware &amp; dsp dsp systems embedded c tempotec v1 player &amp; firmware">
+    <a class="nl-main" href="/notes/fixed-point-eq-without-an-fpu">
+      <span class="nl-date-col">
+        <time class="nl-date" datetime="2026-11-18T00:00:00.000Z">nov 18</time>
+      </span>
+      <span class="nl-copy">
+        <span class="nl-title">fixed-point 5-band eq without an fpu</span>
+        <span class="nl-desc">building a standalone C music player and zero-heap Q28/Q30 RBJ biquad equalizer for a $60 pocket audio player with no hardware FPU.</span>
+        <span class="nl-takeaway">split b0 into q28 and normalized taps into q30 so +12 dB boosts never saturate int32</span>
+        <span class="nl-submeta">hardware &amp; dsp · prototype · 3 min · tempotec v1 player &amp; firmware</span>
+      </span>
+    </a>
+    <div class="nl-side">
+      <a class="nl-side-btn" href="/projects/tempotec">dossier</a>
+      <a class="nl-read" href="/notes/fixed-point-eq-without-an-fpu" aria-label="Read fixed-point 5-band eq without an fpu">read →</a>
+    </div>
+  </li></ul>
+    <p class="notes-empty" id="notes-empty" hidden>no matching notes.</p>
+  </article>
+</main>
+<footer class="site-footer">
+  <span>huy huỳnh · saigon · taipei · ostrava</span>
+  <div class="footer-links">
+    <a href="/">home</a>
+    <a href="/notes">notes</a>
+    <a href="/about">about</a>
+    <a href="/cv">cv</a>
+    <a href="/feed.xml">rss</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    <button type="button" id="pwa-install-btn" hidden aria-label="Install app for offline reading">install app</button>
+    <button type="button" id="open-shortcuts" aria-label="Keyboard shortcuts guide">keys (?)</button>
+    <button type="button" data-email="cathuys69@gmail.com">copy email</button>
+  </div>
+</footer>
+<aside class="utility-dock" aria-label="Status bar and quick shortcuts">
+  <button type="button" class="dock-btn dock-mood" id="dock-mood" data-theme-toggle title="Cycle day / dusk / night lighting (shortcut: l)" aria-label="Lighting mood: day">day</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-date" id="desk-clock-date">sun dec 20</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-clock" id="desk-clock-full">00:00:00</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
+</aside>
+<div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search projects, notes, and quick actions">
+  <div class="palette-box">
+    <div class="palette-head">
+      <span class="palette-prompt" aria-hidden="true">/</span>
+      <input type="text" id="palette-in" placeholder="search projects, notes, or actions (theme, ink, email, cv)…" autocomplete="off" spellcheck="false" aria-label="Search query or command" />
+      <button type="button" class="ctrl-btn" id="palette-close" aria-label="Close search">esc</button>
+    </div>
+    <ul class="palette-list" id="palette-list"></ul>
+    <div class="palette-foot">
+      <span id="palette-lm-stat">local int8 semantic index · quick actions · 0 api keys</span>
+      <span>↑↓ move · ↵ run · ? keys</span>
+    </div>
+  </div>
+</div>
+<div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
+  <span class="offline-dot" aria-hidden="true"></span>
+  <span>offline mode · reading cached pages &amp; engineering notes</span>
+</div>
+<div class="site-toast" id="site-toast" role="status" aria-live="polite" hidden></div>
+<div class="shortcuts-modal" id="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">keyboard shortcuts</span>
+      <button type="button" class="ctrl-btn" id="shortcuts-close" aria-label="Close keyboard shortcuts">esc</button>
+    </div>
+    <dl class="shortcuts-list">
+      <div><dt><kbd>/</kbd> <kbd>⌘K</kbd></dt><dd>open local int8 semantic search</dd></div>
+      <div><dt><kbd>l</kbd></dt><dd>cycle day / dusk / night lighting</dd></div>
+      <div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>step project archive or notes list</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>step project dossier, build, or notes</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>toggle this shortcuts guide</dd></div>
+      <div><dt><kbd>esc</kbd></dt><dd>close active dialog or menu</dd></div>
+    </dl>
+  </div>
+</div>
+<div class="shortcuts-modal" id="ios-install-modal" hidden role="dialog" aria-modal="true" aria-label="Install app on iOS Safari">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">install for offline reading</span>
+      <button type="button" class="ctrl-btn" id="ios-install-close" aria-label="Close install instructions">esc</button>
+    </div>
+    <div class="ios-install-body">
+      <p>Save this portfolio and all cached engineering notes to your Home Screen:</p>
+      <ol class="ios-install-steps">
+        <li>Tap the <strong>Share</strong> icon in Safari’s bottom toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> — essays you visit stay readable offline.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</body>
+</html>

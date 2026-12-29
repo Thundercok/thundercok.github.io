@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="asset-version" content="b7c21aab51" />
+<title>verified document intake and explicit abstain gates — Huy Huỳnh</title>
+<meta name="description" content="separating probabilistic OCR extraction from deterministic CCCD, MST mod-11, and Vietnamese amount-in-words verifiers." />
+<meta name="theme-color" content="#fbf9f5" />
+<meta name="color-scheme" content="light dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Huy Huỳnh" />
+<meta property="og:site_name" content="Huy Huỳnh" />
+<meta property="og:title" content="verified document intake and explicit abstain gates — Huy Huỳnh" />
+<meta property="og:description" content="separating probabilistic OCR extraction from deterministic CCCD, MST mod-11, and Vietnamese amount-in-words verifiers." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://thundercok.github.io/notes/verified-document-intake-abstain-gates" />
+<meta property="og:image" content="https://thundercok.github.io/og/note/verified-document-intake-abstain-gates.svg" />
+<meta property="og:image:type" content="image/svg+xml" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="verified document intake and explicit abstain gates — Engineering Note by Huy Huỳnh" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="verified document intake and explicit abstain gates — Huy Huỳnh" />
+<meta name="twitter:description" content="separating probabilistic OCR extraction from deterministic CCCD, MST mod-11, and Vietnamese amount-in-words verifiers." />
+<meta name="twitter:image" content="https://thundercok.github.io/og/note/verified-document-intake-abstain-gates.svg" />
+<meta name="twitter:image:alt" content="verified document intake and explicit abstain gates — Engineering Note by Huy Huỳnh" />
+<link rel="canonical" href="https://thundercok.github.io/notes/verified-document-intake-abstain-gates" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+<link rel="alternate" type="application/atom+xml" title="Huy Huỳnh — Engineering Notes" href="/feed.xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
+<link rel="stylesheet" href="/style.css?v=b7c21aab51" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"verified document intake and explicit abstain gates","datePublished":"2026-12-09T00:00:00.000Z","description":"separating probabilistic OCR extraction from deterministic CCCD, MST mod-11, and Vietnamese amount-in-words verifiers.","wordCount":380,"keywords":"verification, symbolic, python","image":"https://thundercok.github.io/og/note/verified-document-intake-abstain-gates.svg","url":"https://thundercok.github.io/notes/verified-document-intake-abstain-gates","author":{"@type":"Person","name":"Huy Huỳnh","url":"https://thundercok.github.io"}}</script>
+<script>
+  (function () {
+    var t = localStorage.getItem("theme");
+    if (t !== "day" && t !== "dusk" && t !== "night") t = "day";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<script src="/ink.js?v=b7c21aab51" defer></script>
+<script src="/lib/studio-math.js?v=b7c21aab51" defer></script>
+<script src="/main.js?v=b7c21aab51" defer></script></head>
+<body>
+<canvas id="ink-canvas" aria-hidden="true"></canvas>
+<a class="skip-link" href="#content">skip to content</a>
+<header class="corner-wrap">
+  <div class="corner">
+    <a class="brand" href="/">huy</a>
+    <nav class="corner-nav" aria-label="Site navigation">
+      <div class="pm-anchor">
+        <button type="button" class="ck ck-projects" id="projects-btn" aria-expanded="false" aria-controls="projects-menu">projects<span class="ck-caret" aria-hidden="true">▾</span></button>
+        <div class="projects-menu" id="projects-menu" hidden role="menu" aria-label="Projects and live websites">
+  <div class="pm-group">
+    <div class="pm-label">live websites</div>
+    <ul><li>
+      <a class="pm-item" href="https://vrptw-research-optimization.vercel.app" target="_blank" rel="noopener">
+        <span class="pm-name">vrptw hybrid optimizer ↗</span>
+        <span class="pm-sub">making tiny trucks argue over delivery windows</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://thundercok.github.io/beauty-ai-consultant/" target="_blank" rel="noopener">
+        <span class="pm-name">glowup optical try-on ↗</span>
+        <span class="pm-sub">over-engineering lipstick math at 60fps in a browser</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-group">
+    <div class="pm-label">github repos &amp; research</div>
+    <ul><li>
+      <a class="pm-item" href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener">
+        <span class="pm-name">agent-p ↗</span>
+        <span class="pm-sub">zero cloud bills, just vibes and int8 math</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/tempotec-v1-multitool" target="_blank" rel="noopener">
+        <span class="pm-name">tempotec v1 player &amp; firmware ↗</span>
+        <span class="pm-sub">hacking a $60 mp3 player so bass won't overflow int32</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221" target="_blank" rel="noopener">
+        <span class="pm-name">reasoning trace interventions ↗</span>
+        <span class="pm-sub">catching llms lying about their homework steps</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/archetype-symbolic-reasoning" target="_blank" rel="noopener">
+        <span class="pm-name">archetype symbolic kernels ↗</span>
+        <span class="pm-sub">ancient divination compiled down to xor masks</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/recursive-agentic-tasking-harness" target="_blank" rel="noopener">
+        <span class="pm-name">rat — recursive agentic tasking ↗</span>
+        <span class="pm-sub">making tiny agents race in git worktrees for survival</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/discrete-messenger" target="_blank" rel="noopener">
+        <span class="pm-name">discreet messenger ↗</span>
+        <span class="pm-sub">evicting three electron apps from ram in one go</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/verified-document-intake" target="_blank" rel="noopener">
+        <span class="pm-name">verified document intake ↗</span>
+        <span class="pm-sub">teaching ocr pipelines when to politely say i dunno</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-foot">
+    <a href="/#archive" data-close-projects>browse all 9 →</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+  </div>
+</div>
+      </div>
+      <a href="/notes" class="ck" aria-current="page">notes</a>
+      <a href="/about" class="ck">about</a>
+      <a href="/cv" class="ck">cv</a>
+    </nav>
+    <div class="corner-tools">
+      <a class="btn-primary corner-cta" href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    </div>
+  </div>
+</header>
+<div class="read-progress" aria-hidden="true"><span id="read-progress-fill"></span></div>
+<main id="content" class="page-shell page-shell-reader">
+  <div class="page-nav-row">
+    <a href="/notes">← all 10 notes</a>
+    <div class="page-nav-tools">
+      <button type="button" class="ctrl-btn" data-copy-url aria-label="Copy link to this note">copy link</button>
+      <a href="/">home</a>
+    </div>
+  </div>
+  <div class="note-layout has-toc">
+    <aside class="note-toc-rail" aria-label="Article table of contents"><nav class="note-toc" id="note-toc" aria-label="On this page">
+      <span class="note-toc-label">sections</span>
+      <ol><li><a href="#the-three-administrative-invariants" data-toc-link="the-three-administrative-invariants"><span class="toc-idx">01</span> the three administrative invariants</a></li><li><a href="#weighted-mod-11-check-digit-verification" data-toc-link="weighted-mod-11-check-digit-verification"><span class="toc-idx">02</span> weighted mod-11 check digit verification</a></li><li><a href="#knowing-when-to-freeze-scope" data-toc-link="knowing-when-to-freeze-scope"><span class="toc-idx">03</span> knowing when to freeze scope</a></li></ol>
+    </nav></aside>
+    <article class="vellum-sheet sheet">
+      <header>
+        <p class="note-kicker">symbolic &amp; verification · frozen</p>
+        <h1 class="note-title">verified document intake and explicit abstain gates</h1>
+        <p class="note-lead">separating probabilistic OCR extraction from deterministic CCCD, MST mod-11, and Vietnamese amount-in-words verifiers.</p>
+        <p class="tape"><time datetime="2026-12-09T00:00:00.000Z">dec 9, 2026</time> · 2 min read · 380 words · verification · symbolic · python</p>
+      </header>
+      <section class="note-specimen" aria-label="Companion project architecture">
+      <div class="note-specimen-plate">
+        <svg class="schematic" viewBox="0 0 320 156" role="img" aria-label="Verified Document Intake technical schematic" xmlns="http://www.w3.org/2000/svg">
+      <g class="sch-grid" stroke="currentColor" stroke-width="0.75">
+        <line x1="0" y1="39" x2="320" y2="39" /><line x1="0" y1="78" x2="320" y2="78" /><line x1="0" y1="117" x2="320" y2="117" />
+        <line x1="80" y1="0" x2="80" y2="156" /><line x1="160" y1="0" x2="160" y2="156" /><line x1="240" y1="0" x2="240" y2="156" />
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <rect class="sch-frame" x="20" y="46" width="72" height="34" />
+          <text class="sch-label" x="31" y="66" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="currentColor" stroke="none">CCCD/MST</text>
+          <line class="sch-frame" x1="92" y1="63" x2="128" y2="63" />
+          <polygon class="sch-accent-box" points="164,34 202,63 164,92 128,63" stroke="var(--accent)" stroke-width="1.6" />
+          <text class="sch-accent-text" x="146" y="66" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="var(--accent)" stroke="none">MOD 11</text>
+          <line x1="202" y1="52" x2="236" y2="38" stroke="var(--accent)" stroke-width="1.45" />
+          <line class="sch-dashed" x1="202" y1="74" x2="236" y2="88" stroke-dasharray="3 2" />
+          <rect x="236" y="26" width="64" height="24" stroke="var(--accent)" stroke-width="1.4" />
+          <text class="sch-label" x="249" y="41" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="currentColor" stroke="none">ACCEPT</text>
+          <rect class="sch-muted" x="236" y="76" width="64" height="24" />
+          <text class="sch-label" x="246" y="91" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="currentColor" stroke="none">ABSTAIN</text>
+        </g>
+      <text class="sch-caption" x="10" y="146" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="currentColor" letter-spacing="0.05em">FIG 09 · DETERMINISTIC VERIFIER GATE</text>
+    </svg>
+      </div>
+      <div class="note-specimen-body">
+        <div class="note-specimen-kicker">companion build · frozen · 2026</div>
+        <h2 class="note-specimen-title">Verified Document Intake</h2>
+        <div class="note-specimen-metric">cccd / mst mod-11 · explicit abstain gates</div>
+        <div class="note-specimen-stack">TypeScript · Python · Deterministic Checksums · Abstain Gates</div>
+        <div class="note-specimen-actions"><a class="btn-primary has-quip" href="https://github.com/Thundercok/verified-document-intake" target="_blank" rel="noopener" data-quip="teaching ocr pipelines when to politely say i dunno">open repo ↗</a><a class="text-link" href="/projects/doc-intake">project dossier →</a></div>
+      </div>
+    </section>
+      <div class="prose"><p>When an OCR model or vision-language pipeline misreads a single digit on a scanned Vietnamese citizen ID or invoice tax code, it rarely looks broken. A <code>3</code> misread as an <code>8</code> inside a 12-digit number still looks completely plausible to a human skimming a table—until payroll, tax filing, or onboarding fails downstream.</p>
+<p><strong>Verified Document Intake</strong> (<code>verified-document-intake</code>) was built around one stubborn rule: <strong>probabilistic extractors are allowed to propose candidates, but only deterministic mathematical verifiers are allowed to emit <code>ACCEPT</code>.</strong> If any structural invariant fails, the pipeline must return <code>ABSTAIN</code> with the exact broken rule so a human reviewer sees it immediately.</p>
+<h2 id="the-three-administrative-invariants">the three administrative invariants<a class="h-anchor" href="#the-three-administrative-invariants" data-copy-anchor="the-three-administrative-invariants" aria-label="Copy link to the three administrative invariants">#</a></h2>
+<p>Vietnamese administrative forms actually carry strong mathematical redundancy that raw LLM prompts routinely ignore:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th align="left">field</th>
+<th align="left">deterministic invariant enforced</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><strong>CCCD (12-digit citizen ID)</strong></td>
+<td align="left">valid 3-digit province prefix (<code>001–096</code>), valid century + gender digit (<code>0–9</code>), consistent 2-digit birth year</td>
+</tr>
+<tr>
+<td align="left"><strong>MST (10-digit tax code)</strong></td>
+<td align="left">weighted modulo-11 check digit over the first 9 digits; exact match on digit 10</td>
+</tr>
+<tr>
+<td align="left"><strong>amount in words (Vietnamese)</strong></td>
+<td align="left">deterministic parser converting Vietnamese currency prose (<em>một triệu hai trăm nghìn đồng</em>) back into exact integer VND and asserting equality with the numeric invoice total</td>
+</tr>
+</tbody></table></div>
+<h2 id="weighted-mod-11-check-digit-verification">weighted mod-11 check digit verification<a class="h-anchor" href="#weighted-mod-11-check-digit-verification" data-copy-anchor="weighted-mod-11-check-digit-verification" aria-label="Copy link to weighted mod-11 check digit verification">#</a></h2>
+<p>The Vietnamese tax code (<code>MST</code>) check digit is a textbook example of an invariant that should never be delegated to a language model. Multiplying the first nine digits by the fixed weight vector <code>[31, 29, 23, 19, 17, 13, 7, 5, 3]</code> and checking the residue modulo 11 catches every single-digit transcription error and almost all adjacent digit transpositions instantly:</p>
+<pre class="has-code-bar" data-lang="python"><code class="language-python">MST_WEIGHTS = (<span class="tok-num">31</span>, <span class="tok-num">29</span>, <span class="tok-num">23</span>, <span class="tok-num">19</span>, <span class="tok-num">17</span>, <span class="tok-num">13</span>, <span class="tok-num">7</span>, <span class="tok-num">5</span>, <span class="tok-num">3</span>)
+
+<span class="tok-kw">def</span> verify_mst(raw: <span class="tok-kw">str</span>) -&gt; <span class="tok-kw">dict</span>:
+    digits = <span class="tok-str">&quot;&quot;</span>.join(ch <span class="tok-kw">for</span> ch <span class="tok-kw">in</span> raw <span class="tok-kw">if</span> ch.isdigit())
+    <span class="tok-kw">if</span> len(digits) <span class="tok-kw">not</span> <span class="tok-kw">in</span> (<span class="tok-num">10</span>, <span class="tok-num">13</span>):
+        <span class="tok-kw">return</span> {<span class="tok-str">&quot;verdict&quot;</span>: <span class="tok-str">&quot;ABSTAIN&quot;</span>, <span class="tok-str">&quot;reason&quot;</span>: <span class="tok-str">&quot;invalid_length&quot;</span>}
+    core = [<span class="tok-kw">int</span>(d) <span class="tok-kw">for</span> d <span class="tok-kw">in</span> digits[:<span class="tok-num">10</span>]]
+    weighted = sum(d * w <span class="tok-kw">for</span> d, w <span class="tok-kw">in</span> zip(core[:<span class="tok-num">9</span>], MST_WEIGHTS))
+    expected = <span class="tok-num">10</span> - (weighted % <span class="tok-num">11</span>)
+    <span class="tok-kw">if</span> expected != core[<span class="tok-num">9</span>]:
+        <span class="tok-kw">return</span> {
+            <span class="tok-str">&quot;verdict&quot;</span>: <span class="tok-str">&quot;ABSTAIN&quot;</span>,
+            <span class="tok-str">&quot;reason&quot;</span>: f<span class="tok-str">&quot;checksum_mismatch(expected={expected}, got={core[9]})&quot;</span>,
+        }
+    <span class="tok-kw">return</span> {<span class="tok-str">&quot;verdict&quot;</span>: <span class="tok-str">&quot;ACCEPT&quot;</span>, <span class="tok-str">&quot;normalized&quot;</span>: digits}</code></pre>
+<h2 id="knowing-when-to-freeze-scope">knowing when to freeze scope<a class="h-anchor" href="#knowing-when-to-freeze-scope" data-copy-anchor="knowing-when-to-freeze-scope" aria-label="Copy link to knowing when to freeze scope">#</a></h2>
+<p>Early on, it was tempting to bolt on heuristic OCR post-correction—trying to guess whether a failed checksum meant a blurry <code>5</code> should become a <code>6</code>. I deliberately rejected that path and <strong>froze the repository</strong> around pure verification.</p>
+<p>The moment a verifier starts silently mutating extracted IDs to make a checksum pass, it stops being a verifier and becomes another source of silent corruption. Keeping the contract strictly binary (<code>ACCEPT</code> with structured proof vs. <code>ABSTAIN</code> with failure reason) makes the component composable inside any downstream intake pipeline without hiding risk.</p>
+<p>Inspect the <a href="/#doc-intake">Verified Document Intake dossier</a> or view the frozen validator suite in <a href="https://github.com/Thundercok/verified-document-intake">verified-document-intake</a>.</p>
+</div>
+      <section class="related-notes" aria-labelledby="related-notes-title">
+      <div class="related-notes-head">
+        <h2 id="related-notes-title" class="related-notes-title">related engineering notes</h2>
+        <a class="related-notes-all" href="/notes">all 10 notes →</a>
+      </div>
+      <ul class="related-notes-list"><li>
+          <a class="rn-link" href="/notes/i-ching-z2-6-lattice-and-verified-intake">
+            <span class="rn-kicker">symbolic &amp; verification · 3 min</span>
+            <span class="rn-title">compiling i ching hexagrams into a z2^6 mcp oracle</span>
+            <span class="rn-takeaway">move discrete state transitions out of token prediction into verified 6-bit bitwise kernels</span>
+          </a>
+        </li><li>
+          <a class="rn-link" href="/notes/rat-bandit-routing-and-git-worktrees">
+            <span class="rn-kicker">local agents &amp; tui · 3 min</span>
+            <span class="rn-title">rat: recursive tasking, token diet, and context control</span>
+            <span class="rn-takeaway">isolate candidate patches in throwaway git worktrees and let shadow-mode bandits earn routing trust</span>
+          </a>
+        </li><li>
+          <a class="rn-link" href="/notes/equal-wall-clock-vrptw">
+            <span class="rn-kicker">optimization &amp; evals · 3 min</span>
+            <span class="rn-title">equal wall-clock eval on 74 vrptw instances</span>
+            <span class="rn-takeaway">compare neural heuristics and classical search under identical wall-clock timers, never iteration counts</span>
+          </a>
+        </li></ul>
+    </section>
+      <nav class="note-nav" aria-label="Adjacent notes">
+      <div class="note-nav-slot"><span class="note-nav-lbl">← earlier in journey</span><a data-nav-prev href="/notes/i-ching-z2-6-lattice-and-verified-intake">compiling i ching hexagrams into a z2^6 mcp oracle</a></div>
+      <div class="note-nav-slot note-nav-right"><span class="note-nav-lbl">next in journey →</span><a data-nav-next href="/notes/sealed-gsm8k-counterfactual-traces">opening the sealed gsm8k split once</a></div>
+    </nav>
+    </article>
+  </div>
+</main>
+<footer class="site-footer">
+  <span>huy huỳnh · saigon · taipei · ostrava</span>
+  <div class="footer-links">
+    <a href="/">home</a>
+    <a href="/notes">notes</a>
+    <a href="/about">about</a>
+    <a href="/cv">cv</a>
+    <a href="/feed.xml">rss</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    <button type="button" id="pwa-install-btn" hidden aria-label="Install app for offline reading">install app</button>
+    <button type="button" id="open-shortcuts" aria-label="Keyboard shortcuts guide">keys (?)</button>
+    <button type="button" data-email="cathuys69@gmail.com">copy email</button>
+  </div>
+</footer>
+<aside class="utility-dock" aria-label="Status bar and quick shortcuts">
+  <button type="button" class="dock-btn dock-mood" id="dock-mood" data-theme-toggle title="Cycle day / dusk / night lighting (shortcut: l)" aria-label="Lighting mood: day">day</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-date" id="desk-clock-date">sun dec 20</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-clock" id="desk-clock-full">00:00:00</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
+</aside>
+<div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search projects, notes, and quick actions">
+  <div class="palette-box">
+    <div class="palette-head">
+      <span class="palette-prompt" aria-hidden="true">/</span>
+      <input type="text" id="palette-in" placeholder="search projects, notes, or actions (theme, ink, email, cv)…" autocomplete="off" spellcheck="false" aria-label="Search query or command" />
+      <button type="button" class="ctrl-btn" id="palette-close" aria-label="Close search">esc</button>
+    </div>
+    <ul class="palette-list" id="palette-list"></ul>
+    <div class="palette-foot">
+      <span id="palette-lm-stat">local int8 semantic index · quick actions · 0 api keys</span>
+      <span>↑↓ move · ↵ run · ? keys</span>
+    </div>
+  </div>
+</div>
+<div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
+  <span class="offline-dot" aria-hidden="true"></span>
+  <span>offline mode · reading cached pages &amp; engineering notes</span>
+</div>
+<div class="site-toast" id="site-toast" role="status" aria-live="polite" hidden></div>
+<div class="shortcuts-modal" id="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">keyboard shortcuts</span>
+      <button type="button" class="ctrl-btn" id="shortcuts-close" aria-label="Close keyboard shortcuts">esc</button>
+    </div>
+    <dl class="shortcuts-list">
+      <div><dt><kbd>/</kbd> <kbd>⌘K</kbd></dt><dd>open local int8 semantic search</dd></div>
+      <div><dt><kbd>l</kbd></dt><dd>cycle day / dusk / night lighting</dd></div>
+      <div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>step project archive or notes list</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>step project dossier, build, or notes</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>toggle this shortcuts guide</dd></div>
+      <div><dt><kbd>esc</kbd></dt><dd>close active dialog or menu</dd></div>
+    </dl>
+  </div>
+</div>
+<div class="shortcuts-modal" id="ios-install-modal" hidden role="dialog" aria-modal="true" aria-label="Install app on iOS Safari">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">install for offline reading</span>
+      <button type="button" class="ctrl-btn" id="ios-install-close" aria-label="Close install instructions">esc</button>
+    </div>
+    <div class="ios-install-body">
+      <p>Save this portfolio and all cached engineering notes to your Home Screen:</p>
+      <ol class="ios-install-steps">
+        <li>Tap the <strong>Share</strong> icon in Safari’s bottom toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> — essays you visit stay readable offline.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</body>
+</html>

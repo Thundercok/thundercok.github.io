@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="asset-version" content="b7c21aab51" />
+<title>aio messenger cli: a focused terminal client in rust — Huy Huỳnh</title>
+<meta name="description" content="designing a keyboard-first Rust ratatui client with a direct local Messenger connector, Chrome session handoff, and process-isolated IPC." />
+<meta name="theme-color" content="#fbf9f5" />
+<meta name="color-scheme" content="light dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Huy Huỳnh" />
+<meta property="og:site_name" content="Huy Huỳnh" />
+<meta property="og:title" content="aio messenger cli: a focused terminal client in rust — Huy Huỳnh" />
+<meta property="og:description" content="designing a keyboard-first Rust ratatui client with a direct local Messenger connector, Chrome session handoff, and process-isolated IPC." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://thundercok.github.io/notes/aio-cli-rust-ratatui-json-lines" />
+<meta property="og:image" content="https://thundercok.github.io/og/note/aio-cli-rust-ratatui-json-lines.svg" />
+<meta property="og:image:type" content="image/svg+xml" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="aio messenger cli: a focused terminal client in rust — Engineering Note by Huy Huỳnh" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="aio messenger cli: a focused terminal client in rust — Huy Huỳnh" />
+<meta name="twitter:description" content="designing a keyboard-first Rust ratatui client with a direct local Messenger connector, Chrome session handoff, and process-isolated IPC." />
+<meta name="twitter:image" content="https://thundercok.github.io/og/note/aio-cli-rust-ratatui-json-lines.svg" />
+<meta name="twitter:image:alt" content="aio messenger cli: a focused terminal client in rust — Engineering Note by Huy Huỳnh" />
+<link rel="canonical" href="https://thundercok.github.io/notes/aio-cli-rust-ratatui-json-lines" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+<link rel="alternate" type="application/atom+xml" title="Huy Huỳnh — Engineering Notes" href="/feed.xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
+<link rel="stylesheet" href="/style.css?v=b7c21aab51" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"aio messenger cli: a focused terminal client in rust","datePublished":"2026-12-16T00:00:00.000Z","description":"designing a keyboard-first Rust ratatui client with a direct local Messenger connector, Chrome session handoff, and process-isolated IPC.","wordCount":416,"keywords":"systems, rust, terminal, ipc","image":"https://thundercok.github.io/og/note/aio-cli-rust-ratatui-json-lines.svg","url":"https://thundercok.github.io/notes/aio-cli-rust-ratatui-json-lines","author":{"@type":"Person","name":"Huy Huỳnh","url":"https://thundercok.github.io"}}</script>
+<script>
+  (function () {
+    var t = localStorage.getItem("theme");
+    if (t !== "day" && t !== "dusk" && t !== "night") t = "day";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<script src="/ink.js?v=b7c21aab51" defer></script>
+<script src="/lib/studio-math.js?v=b7c21aab51" defer></script>
+<script src="/main.js?v=b7c21aab51" defer></script></head>
+<body>
+<canvas id="ink-canvas" aria-hidden="true"></canvas>
+<a class="skip-link" href="#content">skip to content</a>
+<header class="corner-wrap">
+  <div class="corner">
+    <a class="brand" href="/">huy</a>
+    <nav class="corner-nav" aria-label="Site navigation">
+      <div class="pm-anchor">
+        <button type="button" class="ck ck-projects" id="projects-btn" aria-expanded="false" aria-controls="projects-menu">projects<span class="ck-caret" aria-hidden="true">▾</span></button>
+        <div class="projects-menu" id="projects-menu" hidden role="menu" aria-label="Projects and live websites">
+  <div class="pm-group">
+    <div class="pm-label">live websites</div>
+    <ul><li>
+      <a class="pm-item" href="https://vrptw-research-optimization.vercel.app" target="_blank" rel="noopener">
+        <span class="pm-name">vrptw hybrid optimizer ↗</span>
+        <span class="pm-sub">making tiny trucks argue over delivery windows</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://thundercok.github.io/beauty-ai-consultant/" target="_blank" rel="noopener">
+        <span class="pm-name">glowup optical try-on ↗</span>
+        <span class="pm-sub">over-engineering lipstick math at 60fps in a browser</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-group">
+    <div class="pm-label">github repos &amp; research</div>
+    <ul><li>
+      <a class="pm-item" href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener">
+        <span class="pm-name">agent-p ↗</span>
+        <span class="pm-sub">zero cloud bills, just vibes and int8 math</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/tempotec-v1-multitool" target="_blank" rel="noopener">
+        <span class="pm-name">tempotec v1 player &amp; firmware ↗</span>
+        <span class="pm-sub">hacking a $60 mp3 player so bass won't overflow int32</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221" target="_blank" rel="noopener">
+        <span class="pm-name">reasoning trace interventions ↗</span>
+        <span class="pm-sub">catching llms lying about their homework steps</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/archetype-symbolic-reasoning" target="_blank" rel="noopener">
+        <span class="pm-name">archetype symbolic kernels ↗</span>
+        <span class="pm-sub">ancient divination compiled down to xor masks</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/recursive-agentic-tasking-harness" target="_blank" rel="noopener">
+        <span class="pm-name">rat — recursive agentic tasking ↗</span>
+        <span class="pm-sub">making tiny agents race in git worktrees for survival</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/discrete-messenger" target="_blank" rel="noopener">
+        <span class="pm-name">discreet messenger ↗</span>
+        <span class="pm-sub">evicting three electron apps from ram in one go</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/verified-document-intake" target="_blank" rel="noopener">
+        <span class="pm-name">verified document intake ↗</span>
+        <span class="pm-sub">teaching ocr pipelines when to politely say i dunno</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-foot">
+    <a href="/#archive" data-close-projects>browse all 9 →</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+  </div>
+</div>
+      </div>
+      <a href="/notes" class="ck" aria-current="page">notes</a>
+      <a href="/about" class="ck">about</a>
+      <a href="/cv" class="ck">cv</a>
+    </nav>
+    <div class="corner-tools">
+      <a class="btn-primary corner-cta" href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    </div>
+  </div>
+</header>
+<div class="read-progress" aria-hidden="true"><span id="read-progress-fill"></span></div>
+<main id="content" class="page-shell page-shell-reader">
+  <div class="page-nav-row">
+    <a href="/notes">← all 10 notes</a>
+    <div class="page-nav-tools">
+      <button type="button" class="ctrl-btn" data-copy-url aria-label="Copy link to this note">copy link</button>
+      <a href="/">home</a>
+    </div>
+  </div>
+  <div class="note-layout has-toc">
+    <aside class="note-toc-rail" aria-label="Article table of contents"><nav class="note-toc" id="note-toc" aria-label="On this page">
+      <span class="note-toc-label">sections</span>
+      <ol><li><a href="#why-decoupled-json-lines-beat-embedded-bridges" data-toc-link="why-decoupled-json-lines-beat-embedded-bridges"><span class="toc-idx">01</span> why decoupled JSON-lines beat embedded bridges</a></li><li><a href="#designing-a-calm-keyboard-driven-terminal-ui" data-toc-link="designing-a-calm-keyboard-driven-terminal-ui"><span class="toc-idx">02</span> designing a calm keyboard-driven terminal ui</a></li><li><a href="#what-building-in-rust-taught-me-here" data-toc-link="what-building-in-rust-taught-me-here"><span class="toc-idx">03</span> what building in rust taught me here</a></li></ol>
+    </nav></aside>
+    <article class="vellum-sheet sheet">
+      <header>
+        <p class="note-kicker">local agents &amp; tui · in progress</p>
+        <h1 class="note-title">aio messenger cli: a focused terminal client in rust</h1>
+        <p class="note-lead">designing a keyboard-first Rust ratatui client with a direct local Messenger connector, Chrome session handoff, and process-isolated IPC.</p>
+        <p class="tape"><time datetime="2026-12-16T00:00:00.000Z">dec 16, 2026</time> · 2 min read · 416 words · systems · rust · terminal · ipc</p>
+      </header>
+      <section class="note-specimen" aria-label="Companion project architecture">
+      <div class="note-specimen-plate">
+        <svg class="schematic" viewBox="0 0 320 156" role="img" aria-label="Discreet Messenger technical schematic" xmlns="http://www.w3.org/2000/svg">
+      <g class="sch-grid" stroke="currentColor" stroke-width="0.75">
+        <line x1="0" y1="39" x2="320" y2="39" /><line x1="0" y1="78" x2="320" y2="78" /><line x1="0" y1="117" x2="320" y2="117" />
+        <line x1="80" y1="0" x2="80" y2="156" /><line x1="160" y1="0" x2="160" y2="156" /><line x1="240" y1="0" x2="240" y2="156" />
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect class="sch-frame" x="20" y="24" width="66" height="20" />
+          <rect class="sch-frame" x="20" y="54" width="66" height="20" />
+          <rect class="sch-frame" x="20" y="84" width="66" height="20" />
+          <text class="sch-label" x="34" y="37" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">DIRECT</text>
+          <text class="sch-label" x="26" y="67" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">MESSENGER</text>
+          <text class="sch-label" x="32" y="97" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">MATRIX</text>
+          <path d="M86 34 L134 64 M86 64 L134 64 M86 94 L134 64" stroke="var(--accent)" stroke-width="1.35" stroke-dasharray="3 2" />
+          <rect x="134" y="24" width="166" height="82" stroke="var(--accent)" stroke-width="1.5" />
+          <line class="sch-muted" x1="184" y1="24" x2="184" y2="106" />
+          <text class="sch-accent-text" x="142" y="40" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="var(--accent)" stroke="none">TUI</text>
+          <text class="sch-label" x="194" y="40" font-family="IBM Plex Mono, monospace" font-size="8.2" fill="currentColor" stroke="none">RATATUI · RUST</text>
+          <line class="sch-muted" x1="194" y1="54" x2="284" y2="54" />
+          <line class="sch-muted" x1="194" y1="68" x2="270" y2="68" />
+          <line class="sch-muted" x1="194" y1="82" x2="288" y2="82" />
+          <text class="sch-label" x="142" y="122" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">LOCAL JSON-LINES IPC</text>
+        </g>
+      <text class="sch-caption" x="10" y="146" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="currentColor" letter-spacing="0.05em">FIG 08 · DECOUPLED CONNECTOR PIPELINE</text>
+    </svg>
+      </div>
+      <div class="note-specimen-body">
+        <div class="note-specimen-kicker">companion build · in progress · 2026</div>
+        <h2 class="note-specimen-title">Discreet Messenger</h2>
+        <div class="note-specimen-metric">1 messenger · rust · local-only bridge</div>
+        <div class="note-specimen-stack">Rust · ratatui · JSON-Lines IPC</div>
+        <div class="note-specimen-actions"><a class="btn-primary has-quip" href="https://github.com/Thundercok/discrete-messenger" target="_blank" rel="noopener" data-quip="evicting three electron apps from ram in one go">open repo ↗</a><a class="text-link" href="/projects/aio-cli">project dossier →</a></div>
+      </div>
+    </section>
+      <div class="prose"><p>Living inside a terminal all day makes context-switching into browser tabs or multi-hundred-megabyte Electron chat wrappers feel jarring. <strong>AIO Messenger CLI</strong> grew out of wanting a fast, keyboard-first terminal interface that stays light on RAM and never drags me out of tmux just to reply to a message.</p>
+<p>The project is currently <strong>focused squarely on Facebook Messenger</strong>. While the long-term dream of a unified messenger inbox inspired the repository name, the codebase does <strong>not</strong> currently claim Zalo or iMessage support—getting one real-world direct connector rock-solid mattered far more than shipping three fragile stubs.</p>
+<h2 id="why-decoupled-json-lines-beat-embedded-bridges">why decoupled JSON-lines beat embedded bridges<a class="h-anchor" href="#why-decoupled-json-lines-beat-embedded-bridges" data-copy-anchor="why-decoupled-json-lines-beat-embedded-bridges" aria-label="Copy link to why decoupled JSON-lines beat embedded bridges">#</a></h2>
+<p>Early iterations relied on a Matrix / Synapse / mautrix bridge stack. That worked conceptually, but running an entire homeserver and bridge daemon just to read personal messages felt heavy and brittle.</p>
+<p>Switching to a <strong>direct local connector</strong> over newline-delimited JSON (<code>JSON-lines</code>) gave the architecture a much cleaner fault boundary:</p>
+<pre class="has-code-bar" data-lang="text"><code class="language-text">┌───────────────────────────┐    stdin / stdout (JSON-lines)    ┌──────────────────────────┐
+│  Rust ratatui TUI         │ ◄───────────────────────────────► │  Direct Messenger Bridge │
+│  layout · keybinds · vim  │   events: msg / edit / react      │  session · transport     │
+└───────────────────────────┘                                   └──────────────────────────┘</code></pre>
+<ul>
+<li><strong>Crash isolation:</strong> if the upstream web protocol hiccups or the connector restarts, the Rust TUI stays alive, shows live connection diagnostics, and reconnects without corrupting terminal state.</li>
+<li><strong>No Matrix dependency:</strong> direct mode talks to Messenger through the separate local connector with zero Synapse or mautrix setup, while keeping the older Matrix route available as a legacy path.</li>
+<li><strong>Zero password scraping:</strong> the first direct login opens Chrome so you authenticate on Messenger&#39;s own official page. The connector persists the session strictly locally only after Messenger accepts it—no password prompts, no manual cookie pasting, and no cloud relay.</li>
+</ul>
+<h2 id="designing-a-calm-keyboard-driven-terminal-ui">designing a calm keyboard-driven terminal ui<a class="h-anchor" href="#designing-a-calm-keyboard-driven-terminal-ui" data-copy-anchor="designing-a-calm-keyboard-driven-terminal-ui" aria-label="Copy link to designing a calm keyboard-driven terminal ui">#</a></h2>
+<p>Built with Rust and <code>ratatui</code>, the interface is tuned for muscle memory rather than mouse clicks:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th align="left">capability</th>
+<th align="left">implementation focus</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left">layout modes</td>
+<td align="left">instant toggle between docked split-pane and distraction-free full-screen views</td>
+</tr>
+<tr>
+<td align="left">navigation &amp; search</td>
+<td align="left">keyboard-first chat list, message history scrolling, and fast local search</td>
+</tr>
+<tr>
+<td align="left">rich thread actions</td>
+<td align="left">reactions, message edits, attachment handling, and connection diagnostics</td>
+</tr>
+<tr>
+<td align="left">honest test boundaries</td>
+<td align="left">account-dependent actions not yet verified on a live account are explicitly marked in the README</td>
+</tr>
+</tbody></table></div>
+<h2 id="what-building-in-rust-taught-me-here">what building in rust taught me here<a class="h-anchor" href="#what-building-in-rust-taught-me-here" data-copy-anchor="what-building-in-rust-taught-me-here" aria-label="Copy link to what building in rust taught me here">#</a></h2>
+<p>Writing the TUI in Rust alongside an isolated connector process reinforced how much calmer systems feel when <strong>UI rendering and protocol churn live in separate OS processes</strong>. You get crisp 60 fps terminal frames and tiny memory overhead without coupling your event loop to brittle third-party web APIs.</p>
+<p>Inspect the <a href="/#aio-cli">AIO Messenger CLI dossier</a> or check install details and command flags in <a href="https://github.com/Thundercok/aio-messenger-cli">aio-messenger-cli</a>.</p>
+</div>
+      <section class="related-notes" aria-labelledby="related-notes-title">
+      <div class="related-notes-head">
+        <h2 id="related-notes-title" class="related-notes-title">related engineering notes</h2>
+        <a class="related-notes-all" href="/notes">all 10 notes →</a>
+      </div>
+      <ul class="related-notes-list"><li>
+          <a class="rn-link" href="/notes/rat-bandit-routing-and-git-worktrees">
+            <span class="rn-kicker">local agents &amp; tui · 3 min</span>
+            <span class="rn-title">rat: recursive tasking, token diet, and context control</span>
+            <span class="rn-takeaway">isolate candidate patches in throwaway git worktrees and let shadow-mode bandits earn routing trust</span>
+          </a>
+        </li><li>
+          <a class="rn-link" href="/notes/across-nine-builds-small-models-and-hard-invariants">
+            <span class="rn-kicker">retrospective · 4 min</span>
+            <span class="rn-title">across nine builds: small models, hard invariants, and three cities</span>
+            <span class="rn-takeaway">push exact invariants into deterministic code, measure honestly under real clocks, and keep compute local</span>
+          </a>
+        </li><li>
+          <a class="rn-link" href="/notes/fixed-point-eq-without-an-fpu">
+            <span class="rn-kicker">hardware &amp; dsp · 3 min</span>
+            <span class="rn-title">fixed-point 5-band eq without an fpu</span>
+            <span class="rn-takeaway">split b0 into q28 and normalized taps into q30 so +12 dB boosts never saturate int32</span>
+          </a>
+        </li></ul>
+    </section>
+      <nav class="note-nav" aria-label="Adjacent notes">
+      <div class="note-nav-slot"><span class="note-nav-lbl">← earlier in journey</span><a data-nav-prev href="/notes/rat-bandit-routing-and-git-worktrees">rat: recursive tasking, token diet, and context control</a></div>
+      <div class="note-nav-slot note-nav-right"><span class="note-nav-lbl">next in journey →</span><a data-nav-next href="/notes/describe-to-flip-tiny-lm-in-a-browser">describe-to-flip: local retrieval in a browser pdf reader</a></div>
+    </nav>
+    </article>
+  </div>
+</main>
+<footer class="site-footer">
+  <span>huy huỳnh · saigon · taipei · ostrava</span>
+  <div class="footer-links">
+    <a href="/">home</a>
+    <a href="/notes">notes</a>
+    <a href="/about">about</a>
+    <a href="/cv">cv</a>
+    <a href="/feed.xml">rss</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    <button type="button" id="pwa-install-btn" hidden aria-label="Install app for offline reading">install app</button>
+    <button type="button" id="open-shortcuts" aria-label="Keyboard shortcuts guide">keys (?)</button>
+    <button type="button" data-email="cathuys69@gmail.com">copy email</button>
+  </div>
+</footer>
+<aside class="utility-dock" aria-label="Status bar and quick shortcuts">
+  <button type="button" class="dock-btn dock-mood" id="dock-mood" data-theme-toggle title="Cycle day / dusk / night lighting (shortcut: l)" aria-label="Lighting mood: day">day</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-date" id="desk-clock-date">sun dec 20</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-clock" id="desk-clock-full">00:00:00</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
+</aside>
+<div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search projects, notes, and quick actions">
+  <div class="palette-box">
+    <div class="palette-head">
+      <span class="palette-prompt" aria-hidden="true">/</span>
+      <input type="text" id="palette-in" placeholder="search projects, notes, or actions (theme, ink, email, cv)…" autocomplete="off" spellcheck="false" aria-label="Search query or command" />
+      <button type="button" class="ctrl-btn" id="palette-close" aria-label="Close search">esc</button>
+    </div>
+    <ul class="palette-list" id="palette-list"></ul>
+    <div class="palette-foot">
+      <span id="palette-lm-stat">local int8 semantic index · quick actions · 0 api keys</span>
+      <span>↑↓ move · ↵ run · ? keys</span>
+    </div>
+  </div>
+</div>
+<div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
+  <span class="offline-dot" aria-hidden="true"></span>
+  <span>offline mode · reading cached pages &amp; engineering notes</span>
+</div>
+<div class="site-toast" id="site-toast" role="status" aria-live="polite" hidden></div>
+<div class="shortcuts-modal" id="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">keyboard shortcuts</span>
+      <button type="button" class="ctrl-btn" id="shortcuts-close" aria-label="Close keyboard shortcuts">esc</button>
+    </div>
+    <dl class="shortcuts-list">
+      <div><dt><kbd>/</kbd> <kbd>⌘K</kbd></dt><dd>open local int8 semantic search</dd></div>
+      <div><dt><kbd>l</kbd></dt><dd>cycle day / dusk / night lighting</dd></div>
+      <div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>step project archive or notes list</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>step project dossier, build, or notes</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>toggle this shortcuts guide</dd></div>
+      <div><dt><kbd>esc</kbd></dt><dd>close active dialog or menu</dd></div>
+    </dl>
+  </div>
+</div>
+<div class="shortcuts-modal" id="ios-install-modal" hidden role="dialog" aria-modal="true" aria-label="Install app on iOS Safari">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">install for offline reading</span>
+      <button type="button" class="ctrl-btn" id="ios-install-close" aria-label="Close install instructions">esc</button>
+    </div>
+    <div class="ios-install-body">
+      <p>Save this portfolio and all cached engineering notes to your Home Screen:</p>
+      <ol class="ios-install-steps">
+        <li>Tap the <strong>Share</strong> icon in Safari’s bottom toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> — essays you visit stay readable offline.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</body>
+</html>

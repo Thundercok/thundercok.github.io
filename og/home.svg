@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="huy huỳnh — local models, solvers &amp; systems">
+  <defs>
+    <linearGradient id="wash" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f1ebfb"/>
+      <stop offset="50%" stop-color="#f8f5ef"/>
+      <stop offset="100%" stop-color="#e8eefb"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#wash)"/>
+  <!-- Offset editorial card shadow -->
+  <rect x="55" y="55" width="1104" height="534" rx="14" fill="#141413" fill-opacity="0.12"/>
+  <!-- Archival paper sheet -->
+  <rect x="48" y="48" width="1104" height="534" rx="14" fill="#fbf9f5" stroke="#141413" stroke-width="2.5"/>
+  <line x1="120" y1="48" x2="120" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="180" y1="48" x2="180" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="240" y1="48" x2="240" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="300" y1="48" x2="300" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="360" y1="48" x2="360" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="420" y1="48" x2="420" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="480" y1="48" x2="480" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="540" y1="48" x2="540" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="600" y1="48" x2="600" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="660" y1="48" x2="660" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="720" y1="48" x2="720" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="780" y1="48" x2="780" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="840" y1="48" x2="840" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="900" y1="48" x2="900" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="960" y1="48" x2="960" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="1020" y1="48" x2="1020" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="1080" y1="48" x2="1080" y2="582" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/>
+  <line x1="48" y1="108" x2="1152" y2="108" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="48" y1="168" x2="1152" y2="168" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="48" y1="228" x2="1152" y2="228" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="48" y1="288" x2="1152" y2="288" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="48" y1="348" x2="1152" y2="348" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="48" y1="408" x2="1152" y2="408" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="48" y1="468" x2="1152" y2="468" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/><line x1="48" y1="528" x2="1152" y2="528" stroke="#141413" stroke-opacity="0.045" stroke-width="1"/>
+  <!-- Decorative geometric emblem on top-right -->
+  <g transform="translate(1056, 128)" fill="none">
+    <rect x="-32" y="-32" width="64" height="64" rx="10" fill="#f3f0e8" stroke="#141413" stroke-width="2"/>
+    <circle cx="0" cy="0" r="16" stroke="#141413" stroke-width="2"/>
+    <circle cx="0" cy="0" r="5.5" fill="#1d4ed8"/>
+  </g>
+  <!-- Top kicker & badge -->
+  <text x="96" y="132" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" font-weight="600" fill="#1d4ed8">saigon · taipei · ostrava</text>
+  <text x="96" y="164" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="16" font-weight="500" fill="#6b6962">PORTFOLIO &amp; MONOGRAPH</text>
+  <!-- Display Title -->
+  <text x="96" y="230" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-weight="700" letter-spacing="-1.2" fill="#141413">huy huỳnh — local models,</text>
+  <text x="96" y="297" font-family="Georgia, 'Times New Roman', serif" font-size="60" font-weight="700" letter-spacing="-1.2" fill="#141413">solvers &amp; systems</text>
+  <!-- Subtitle -->
+  <text x="96" y="388" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="24" font-weight="400" fill="#4b4a46">cs student building local models, agent harnesses, routing</text>
+  <text x="96" y="422" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="24" font-weight="400" fill="#4b4a46">solvers, and fixed-point pocket audio players.</text>
+  <!-- Bottom ledger rule & metadata -->
+  <line x1="96" y1="504" x2="1104" y2="504" stroke="#141413" stroke-opacity="0.18" stroke-width="1.5"/>
+  <text x="96" y="544" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="19" font-weight="500" fill="#141413">9 builds · 2 live sites · 10 engineering notes</text>
+  <text x="1104" y="544" text-anchor="end" font-family="'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace" font-size="19" font-weight="600" fill="#1d4ed8">huy huỳnh · thundercok.github.io</text>
+</svg>

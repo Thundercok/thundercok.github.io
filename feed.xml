@@ -1,0 +1,594 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Huy Huỳnh</title>
+  <subtitle>cs student. local models, agent harnesses, solvers and pocket audio players.</subtitle>
+  <link href="https://thundercok.github.io/feed.xml" rel="self" />
+  <link href="https://thundercok.github.io/" />
+  <id>https://thundercok.github.io/</id>
+  <updated>2026-12-20T00:00:00.000Z</updated>
+  <author><name>Huy Huỳnh</name></author>
+  <entry>
+    <title>across nine builds: small models, hard invariants, and three cities</title>
+    <link href="https://thundercok.github.io/notes/across-nine-builds-small-models-and-hard-invariants" />
+    <id>https://thundercok.github.io/notes/across-nine-builds-small-models-and-hard-invariants</id>
+    <updated>2026-12-20T00:00:00.000Z</updated>
+    <summary>looking back across nine builds—from embedded C audio players and VRPTW solvers to EACL causal evals, Rust TUIs, and browser optics—and the four principles connecting them.</summary>
+    <content type="html">&lt;p&gt;Looking at my GitHub repositories from a distance, the list can look almost comically scattered: a fixed-point C equalizer for a $60 pocket MP3 player, a tri-level vehicle routing optimizer, an I Ching Boolean hypercube MCP server, a Vietnamese tax-ID verifier, a counterfactual Qwen3-8B reasoning study for EACL 2027 SRW, a local coding-agent harness, a Rust terminal client for Messenger, an offline PDF reader, and a Kubelka-Munk lipstick physics PWA.&lt;/p&gt;
+&lt;p&gt;Built across student chapters in &lt;strong&gt;Saigon&lt;/strong&gt; (Ton Duc Thang University), &lt;strong&gt;Ostrava&lt;/strong&gt; (VŠB–TUO), and &lt;strong&gt;Taipei&lt;/strong&gt; (Chinese Culture University), those nine projects were never planned as a single master roadmap. Yet looking back over the commits—and the yearly GitHub commit art stitched across those same 53 weeks—the exact same four engineering convictions keep showing up in every single repo.&lt;/p&gt;
+&lt;h2 id=&quot;1-push-exact-invariants-out-of-probabilistic-weights&quot;&gt;1. push exact invariants out of probabilistic weights&lt;a class=&quot;h-anchor&quot; href=&quot;#1-push-exact-invariants-out-of-probabilistic-weights&quot; data-copy-anchor=&quot;1-push-exact-invariants-out-of-probabilistic-weights&quot; aria-label=&quot;Copy link to 1. push exact invariants out of probabilistic weights&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Whenever a problem has a crisp mathematical invariant, asking a neural network or a prompt to approximate it is asking for silent bugs. Across these builds, the biggest leaps in reliability came from drawing a hard wall between &lt;em&gt;proposal&lt;/em&gt; and &lt;em&gt;verification&lt;/em&gt;:&lt;/p&gt;
+&lt;div class=&quot;table-scroll&quot;&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th align=&quot;left&quot;&gt;project&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;probabilistic or heuristic layer&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;deterministic invariant wall&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;strong&gt;TempoTec V1&lt;/strong&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;user EQ boost sliders up to &lt;code&gt;+12 dB&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;Q28&lt;/code&gt;/&lt;code&gt;Q30&lt;/code&gt; fixed-point scaling + auto preamp headroom + zero-heap audio loop&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;strong&gt;VRPTW Optimizer&lt;/strong&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;Dueling DDQN operator selection&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;O(1)&lt;/code&gt; Numba forward time-slack checks + HiGHS exact set partitioning&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;strong&gt;Archetype&lt;/strong&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;LLM prose &amp;amp; classical commentary&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;6-bit &lt;code&gt;Z₂⁶&lt;/code&gt; XOR transitions &amp;amp; bit-sliced nuclear hexagrams over MCP&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;strong&gt;Doc Intake&lt;/strong&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;OCR / VLM administrative extraction&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;CCCD prefix grammar + weighted MST mod-11 check + explicit &lt;code&gt;ABSTAIN&lt;/code&gt; gate&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;strong&gt;RAT&lt;/strong&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;contextual bandit lane selection&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;isolated throwaway Git worktrees + deterministic build/test gates&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;Every time I moved an invariant out of weights and into 20 lines of tested Python, C, or Rust, the whole system got smaller, faster, and dramatically easier to debug.&lt;/p&gt;
+&lt;h2 id=&quot;2-measure-under-honest-clocks-and-sealed-splits&quot;&gt;2. measure under honest clocks and sealed splits&lt;a class=&quot;h-anchor&quot; href=&quot;#2-measure-under-honest-clocks-and-sealed-splits&quot; data-copy-anchor=&quot;2-measure-under-honest-clocks-and-sealed-splits&quot; aria-label=&quot;Copy link to 2. measure under honest clocks and sealed splits&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;It is astonishingly easy to fool yourself in ML and optimization research if you pick flattering metrics. Three humbling results across these projects permanently changed how I run experiments:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;VRPTW at 300 seconds:&lt;/strong&gt; once PyTorch inference overhead is billed against the exact same wall-clock timer as compiled Numba ALNS, every &lt;code&gt;98.33%&lt;/code&gt; confidence interval at &lt;code&gt;300s&lt;/code&gt; contained zero.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Qwen3-8B on GSM-Plus:&lt;/strong&gt; after pre-registering splits and publishing a &lt;code&gt;CORRECTION.md&lt;/code&gt; for an earlier 100-item leak, &lt;code&gt;Plain&lt;/code&gt; SFT&amp;#39;s faithfulness drop replicated cleanly (&lt;code&gt;p = 0.0076&lt;/code&gt;), while &lt;code&gt;CF&lt;/code&gt; LoRA&amp;#39;s in-distribution gain over &lt;code&gt;Plain&lt;/code&gt; faded to &lt;code&gt;+1.4&lt;/code&gt; points (&lt;code&gt;95% CI [-1.6, +4.5]&lt;/code&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Agent-P retrieval ablation:&lt;/strong&gt; across 12 PDFs (556 pages, 144 verified questions), the full hybrid semantic pipeline did not uniformly beat lexical-only retrieval.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Writing down where a method stops working—and preserving raw audit logs alongside the code—feels far more durable than polishing a fragile benchmark claim.&lt;/p&gt;
+&lt;h2 id=&quot;3-keep-compute-local-first-and-close-to-the-metal&quot;&gt;3. keep compute local-first and close to the metal&lt;a class=&quot;h-anchor&quot; href=&quot;#3-keep-compute-local-first-and-close-to-the-metal&quot; data-copy-anchor=&quot;3-keep-compute-local-first-and-close-to-the-metal&quot; aria-label=&quot;Copy link to 3. keep compute local-first and close to the metal&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Cloud APIs are convenient until your textbooks are private, your hardware has no FPU, your laptop fans spin up from three Electron chat apps, or your selfie shouldn&amp;#39;t leave the browser. Almost everything I enjoy building shares a bias toward &lt;strong&gt;local-first execution&lt;/strong&gt;:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;No-FPU embedded C&lt;/strong&gt; (&lt;code&gt;tempotec-v1-multitool&lt;/code&gt;) with bit-exact &lt;code&gt;0 dB&lt;/code&gt; passthrough.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Native Rust &lt;code&gt;ratatui&lt;/code&gt; + stdio JSON-lines IPC&lt;/strong&gt; (&lt;code&gt;aio-messenger-cli&lt;/code&gt;) keeping UI frames snappy and connector crashes isolated.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Static WebAssembly + IndexedDB&lt;/strong&gt; (&lt;code&gt;agent-p&lt;/code&gt; with &lt;code&gt;potion-base-2M&lt;/code&gt; + optional &lt;code&gt;SmolLM2-135M&lt;/code&gt;; &lt;code&gt;glowup&lt;/code&gt; with MediaPipe 478-point mesh + Kubelka-Munk + CIEDE2000).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;p&gt;Constraints are a gift. A 2.23 MB embedding model or a 32-bit integer register forces you to actually understand the math instead of renting a bigger GPU.&lt;/p&gt;
+&lt;h2 id=&quot;4-build-instruments-you-can-inspect&quot;&gt;4. build instruments you can inspect&lt;a class=&quot;h-anchor&quot; href=&quot;#4-build-instruments-you-can-inspect&quot; data-copy-anchor=&quot;4-build-instruments-you-can-inspect&quot; aria-label=&quot;Copy link to 4. build instruments you can inspect&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Whether it is an interactive route visualizer for VRPTW, handcrafted SVG schematics inside every dossier on this site, a local &lt;code&gt;Int8&lt;/code&gt; semantic search palette wired to &lt;code&gt;/&lt;/code&gt;, or 53-week GitHub commit art rendered straight from live contribution data, I like tools that expose their mechanics cleanly.&lt;/p&gt;
+&lt;p&gt;If you want to trace the full arc chronologically, start at the hardware floor with &lt;a href=&quot;/notes/fixed-point-eq-without-an-fpu&quot;&gt;fixed-point 5-band EQ without an FPU&lt;/a&gt;, move through &lt;a href=&quot;/notes/equal-wall-clock-vrptw&quot;&gt;equal wall-clock VRPTW&lt;/a&gt; and &lt;a href=&quot;/notes/sealed-gsm8k-counterfactual-traces&quot;&gt;opening the sealed GSM8K split once&lt;/a&gt;, and finish in the browser with &lt;a href=&quot;/notes/describe-to-flip-tiny-lm-in-a-browser&quot;&gt;Describe-to-Flip&lt;/a&gt; and &lt;a href=&quot;/notes/kubelka-munk-lipstick-in-a-pwa&quot;&gt;Kubelka-Munk lipstick optics&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>kubelka-munk lipstick optics in a static pwa</title>
+    <link href="https://thundercok.github.io/notes/kubelka-munk-lipstick-in-a-pwa" />
+    <id>https://thundercok.github.io/notes/kubelka-munk-lipstick-in-a-pwa</id>
+    <updated>2026-12-18T00:00:00.000Z</updated>
+    <summary>replacing chalky RGB alpha blending with MediaPipe 478-point landmarks, Bradford D65 chromatic adaptation, finite-layer Kubelka-Munk physics, and CIEDE2000 shade matching.</summary>
+    <content type="html">&lt;p&gt;Try overlaying a lipstick shade onto a webcam selfie with &lt;code&gt;ctx.globalAlpha = 0.45&lt;/code&gt; and the result immediately gives itself away: it looks like someone taped a translucent colored sticker across the face.&lt;/p&gt;
+&lt;p&gt;The reason is pure physics. Cosmetic pigments do not add RGB channels linearly. Incident room light penetrates a thin film of wax and dye, scatters off titanium dioxide particles, absorbs selectively inside the pigment chromophores, reflects off the underlying lip tissue, and passes back through the film a second time. &lt;strong&gt;GlowUp Optical Try-On&lt;/strong&gt; (&lt;code&gt;beauty-ai-consultant&lt;/code&gt;) models that optical pipeline directly in a static Progressive Web App—with &lt;strong&gt;zero photo uploads&lt;/strong&gt; and &lt;strong&gt;100% client-side WebAssembly + Canvas 2D execution&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;step-1-fixing-bedroom-lighting-before-sampling-skin&quot;&gt;step 1: fixing bedroom lighting before sampling skin&lt;a class=&quot;h-anchor&quot; href=&quot;#step-1-fixing-bedroom-lighting-before-sampling-skin&quot; data-copy-anchor=&quot;step-1-fixing-bedroom-lighting-before-sampling-skin&quot; aria-label=&quot;Copy link to step 1: fixing bedroom lighting before sampling skin&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;A selfie shot under a warm 2700 K bedroom lamp shifts skin and lip undertone dramatically compared to D65 daylight. If you match cosmetic shades directly in raw camera RGB, the recommendation engine ends up matching the &lt;em&gt;light bulb&lt;/em&gt; rather than the person&amp;#39;s undertone.&lt;/p&gt;
+&lt;p&gt;Using &lt;strong&gt;MediaPipe&amp;#39;s 478-point Face Landmarker&lt;/strong&gt; running in WebAssembly, GlowUp isolates clean cheek, forehead, and lip patches, estimates the scene illuminant via &lt;strong&gt;Planckian Grey-Edge&lt;/strong&gt;, and maps the sampled color coordinates back to standard &lt;strong&gt;D65 daylight&lt;/strong&gt; using a &lt;strong&gt;Bradford chromatic adaptation&lt;/strong&gt; transform before running any shade comparison.&lt;/p&gt;
+&lt;h2 id=&quot;step-2-finite-layer-kubelka-munk-two-flux-reflectance&quot;&gt;step 2: finite-layer kubelka-munk two-flux reflectance&lt;a class=&quot;h-anchor&quot; href=&quot;#step-2-finite-layer-kubelka-munk-two-flux-reflectance&quot; data-copy-anchor=&quot;step-2-finite-layer-kubelka-munk-two-flux-reflectance&quot; aria-label=&quot;Copy link to step 2: finite-layer kubelka-munk two-flux reflectance&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Instead of additive alpha blending, each cosmetic formula is parameterized by spectral absorption &lt;code&gt;K(λ)&lt;/code&gt; and scattering &lt;code&gt;S(λ)&lt;/code&gt; over a finite film thickness &lt;code&gt;d&lt;/code&gt;, composited over the measured bare-lip substrate reflectance &lt;code&gt;R_g&lt;/code&gt;:&lt;/p&gt;
+&lt;pre class=&quot;has-code-bar&quot; data-lang=&quot;ts&quot;&gt;&lt;code class=&quot;language-ts&quot;&gt;&lt;span class=&quot;tok-com&quot;&gt;// Finite-layer Kubelka-Munk reflectance over bare-lip substrate R_g&lt;/span&gt;
+&lt;span class=&quot;tok-kw&quot;&gt;export&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;function&lt;/span&gt; kmReflectance(K: &lt;span class=&quot;tok-kw&quot;&gt;number&lt;/span&gt;, S: &lt;span class=&quot;tok-kw&quot;&gt;number&lt;/span&gt;, d: &lt;span class=&quot;tok-kw&quot;&gt;number&lt;/span&gt;, Rg: &lt;span class=&quot;tok-kw&quot;&gt;number&lt;/span&gt;): &lt;span class=&quot;tok-kw&quot;&gt;number&lt;/span&gt; {
+  &lt;span class=&quot;tok-kw&quot;&gt;const&lt;/span&gt; a = &lt;span class=&quot;tok-num&quot;&gt;1&lt;/span&gt; + K / Math.max(S, &lt;span class=&quot;tok-num&quot;&gt;1e-5&lt;/span&gt;);
+  &lt;span class=&quot;tok-kw&quot;&gt;const&lt;/span&gt; b = Math.sqrt(Math.max(a * a - &lt;span class=&quot;tok-num&quot;&gt;1&lt;/span&gt;, &lt;span class=&quot;tok-num&quot;&gt;1e-8&lt;/span&gt;));
+  &lt;span class=&quot;tok-kw&quot;&gt;const&lt;/span&gt; sh = Math.sinh(b * S * d);
+  &lt;span class=&quot;tok-kw&quot;&gt;const&lt;/span&gt; ch = Math.cosh(b * S * d);
+  &lt;span class=&quot;tok-kw&quot;&gt;const&lt;/span&gt; num = &lt;span class=&quot;tok-num&quot;&gt;1&lt;/span&gt; - Rg * (a - b * (ch / Math.max(sh, &lt;span class=&quot;tok-num&quot;&gt;1e-6&lt;/span&gt;)));
+  &lt;span class=&quot;tok-kw&quot;&gt;const&lt;/span&gt; den = a - Rg + b * (ch / Math.max(sh, &lt;span class=&quot;tok-num&quot;&gt;1e-6&lt;/span&gt;));
+  &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; Math.max(&lt;span class=&quot;tok-num&quot;&gt;0&lt;/span&gt;, Math.min(&lt;span class=&quot;tok-num&quot;&gt;1&lt;/span&gt;, &lt;span class=&quot;tok-num&quot;&gt;1&lt;/span&gt; - num / Math.max(den, &lt;span class=&quot;tok-num&quot;&gt;1e-6&lt;/span&gt;)));
+}&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;One parameter (&lt;code&gt;S * d&lt;/code&gt;, optical thickness) naturally unifies completely different finishes:&lt;/p&gt;
+&lt;div class=&quot;table-scroll&quot;&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th align=&quot;left&quot;&gt;finish type&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;optical thickness (&lt;code&gt;S · d&lt;/code&gt;)&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;visual behavior over natural lip texture&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;sheer gloss / tint&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;low &lt;code&gt;S · d&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;underlying lip creases and natural undertone bleed cleanly through&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;satin cream&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;medium &lt;code&gt;S · d&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;balanced pigment opacity while keeping natural micro-contrast&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;matte velvet&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;high &lt;code&gt;S · d&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;strong hiding power over &lt;code&gt;R_g&lt;/code&gt; without blowing out specular highlights&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;h2 id=&quot;step-3-perceptual-ranking-with-ciede2000&quot;&gt;step 3: perceptual ranking with ciede2000&lt;a class=&quot;h-anchor&quot; href=&quot;#step-3-perceptual-ranking-with-ciede2000&quot; data-copy-anchor=&quot;step-3-perceptual-ranking-with-ciede2000&quot; aria-label=&quot;Copy link to step 3: perceptual ranking with ciede2000&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Euclidean distance in sRGB treats perceptual color jumps wildly unevenly—especially in red-rose and warm-terracotta regions where cosmetic undertones live. Once the calibrated &lt;strong&gt;CIELAB&lt;/strong&gt; vector is extracted from the adapted frame, GlowUp ranks the &lt;strong&gt;457 colour-cosmetic shades&lt;/strong&gt; of its 495-product catalog using &lt;strong&gt;CIEDE2000 (ΔE₀₀)&lt;/strong&gt; perceptual distance right inside the browser tab.&lt;/p&gt;
+&lt;h2 id=&quot;why-i-loved-building-this&quot;&gt;why I loved building this&lt;a class=&quot;h-anchor&quot; href=&quot;#why-i-loved-building-this&quot; data-copy-anchor=&quot;why-i-loved-building-this&quot; aria-label=&quot;Copy link to why I loved building this&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Most of my projects live in C, Rust, or Python CLIs, so spending a sprint on optical physics and perceptual color spaces inside a static PWA was a blast—and it obeyed the exact same rule as the rest of my builds: &lt;strong&gt;use a real physical model instead of throwing a bigger neural network at a problem physics already solved.&lt;/strong&gt;&lt;/p&gt;
+&lt;p&gt;Try the &lt;a href=&quot;https://thundercok.github.io/beauty-ai-consultant/&quot;&gt;live GlowUp PWA&lt;/a&gt;, inspect the &lt;a href=&quot;/#glowup&quot;&gt;GlowUp architecture dossier&lt;/a&gt;, or read the source in &lt;a href=&quot;https://github.com/Thundercok/beauty-ai-consultant&quot;&gt;beauty-ai-consultant&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>describe-to-flip: local retrieval in a browser pdf reader</title>
+    <link href="https://thundercok.github.io/notes/describe-to-flip-tiny-lm-in-a-browser" />
+    <id>https://thundercok.github.io/notes/describe-to-flip-tiny-lm-in-a-browser</id>
+    <updated>2026-12-17T00:00:00.000Z</updated>
+    <summary>building Agent-P, an offline browser PDF reader with PDF.js, potion-base-2M semantic indexing, IndexedDB persistence, on-demand OCR, and honest retrieval ablations.</summary>
+    <content type="html">&lt;p&gt;Reading dense 300-page CS textbooks and research papers in a browser has an oddly specific pain point: you remember &lt;em&gt;what a page was about&lt;/em&gt; (&amp;quot;the part where they prove backward time slack in O(1)&amp;quot;), not the exact keyword that appears on it. Standard &lt;code&gt;Ctrl+F&lt;/code&gt; misses conceptual descriptions completely, while cloud &amp;quot;chat with your PDF&amp;quot; tools ask you to upload private textbooks and pay per-query API latency.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Agent-P&lt;/strong&gt; is my browser-first PDF reader built to solve &lt;strong&gt;Describe-to-Flip&lt;/strong&gt; strictly on the user&amp;#39;s machine—with zero API keys and zero document uploads.&lt;/p&gt;
+&lt;h2 id=&quot;splitting-retrieval-from-generation&quot;&gt;splitting retrieval from generation&lt;a class=&quot;h-anchor&quot; href=&quot;#splitting-retrieval-from-generation&quot; data-copy-anchor=&quot;splitting-retrieval-from-generation&quot; aria-label=&quot;Copy link to splitting retrieval from generation&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;The single most important architectural decision in Agent-P was &lt;strong&gt;decoupling page retrieval from language generation&lt;/strong&gt;:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Normal reading &amp;amp; retrieval stay fast and local.&lt;/strong&gt; Documents render via &lt;strong&gt;PDF.js&lt;/strong&gt;, lexical search combines with a compact semantic index powered by &lt;strong&gt;potion-base-2M&lt;/strong&gt; (&lt;code&gt;2.23 MB&lt;/code&gt;—much leaner than my early MiniLM-L6 prototype), and document state persists locally in &lt;strong&gt;IndexedDB&lt;/strong&gt; so reopening a textbook is instant.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Compact Int8 vector storage.&lt;/strong&gt; Passage embeddings are unit vectors, so each one is stored as signed &lt;code&gt;Int8&lt;/code&gt; with a fixed scale of &lt;code&gt;1/127&lt;/code&gt;: 64 bytes instead of 256 for &lt;code&gt;FP32&lt;/code&gt;, &lt;code&gt;4×&lt;/code&gt; smaller per vector. Each cached record also keeps its passage text, which dominates, so the whole cache is only about &lt;code&gt;1.1×&lt;/code&gt; smaller (measured over the benchmark&amp;#39;s 2,272 passages).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;On-demand OCR.&lt;/strong&gt; When a scanned PDF lacks selectable text, &lt;strong&gt;Tesseract.js&lt;/strong&gt; runs client-side only for pages that actually need it instead of stalling initial document load.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Optional browser-side generation.&lt;/strong&gt; &lt;strong&gt;SmolLM2-135M&lt;/strong&gt; is completely optional and explicitly invoked—scoped to the highlighted anchor passage (&lt;em&gt;Highlight-to-Ask&lt;/em&gt;) rather than trying to stuff an entire book into a tiny context window. You never need generation loaded just to open, read, or flip pages.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;pre class=&quot;has-code-bar&quot; data-lang=&quot;ts&quot;&gt;&lt;code class=&quot;language-ts&quot;&gt;&lt;span class=&quot;tok-com&quot;&gt;// src/lib/staticEmbedder.ts: same int8 form the app stores for page vectors (values in [-127, 127])&lt;/span&gt;
+&lt;span class=&quot;tok-kw&quot;&gt;export&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;function&lt;/span&gt; toInt8(vec: &lt;span class=&quot;tok-kw&quot;&gt;Float32Array&lt;/span&gt;): &lt;span class=&quot;tok-kw&quot;&gt;Int8Array&lt;/span&gt; {
+  &lt;span class=&quot;tok-kw&quot;&gt;const&lt;/span&gt; out = &lt;span class=&quot;tok-kw&quot;&gt;new&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;Int8Array&lt;/span&gt;(vec.length);
+  &lt;span class=&quot;tok-kw&quot;&gt;for&lt;/span&gt; (&lt;span class=&quot;tok-kw&quot;&gt;let&lt;/span&gt; i = &lt;span class=&quot;tok-num&quot;&gt;0&lt;/span&gt;; i &amp;lt; vec.length; i++) out[i] = Math.round(Math.max(-&lt;span class=&quot;tok-num&quot;&gt;1&lt;/span&gt;, Math.min(&lt;span class=&quot;tok-num&quot;&gt;1&lt;/span&gt;, vec[i])) * &lt;span class=&quot;tok-num&quot;&gt;127&lt;/span&gt;);
+  &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; out;
+}&lt;/code&gt;&lt;/pre&gt;
+&lt;h2 id=&quot;what-the-retrieval-ablation-actually-says&quot;&gt;what the retrieval ablation actually says&lt;a class=&quot;h-anchor&quot; href=&quot;#what-the-retrieval-ablation-actually-says&quot; data-copy-anchor=&quot;what-the-retrieval-ablation-actually-says&quot; aria-label=&quot;Copy link to what the retrieval ablation actually says&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Before claiming that hybrid semantic search magically beat classic keyword search, I built an isolated retrieval benchmark covering &lt;strong&gt;12 open-access PDFs (556 pages)&lt;/strong&gt; and &lt;strong&gt;144 verified questions&lt;/strong&gt;.&lt;/p&gt;
+&lt;p&gt;The result was humbling and genuinely useful: &lt;strong&gt;the full hybrid pipeline does not consistently outperform lexical-only retrieval across the entire suite.&lt;/strong&gt; Semantic embeddings shine when the reader paraphrases a concept using words absent from the page, yet strong lexical signals still win on exact symbols, formulas, and proper nouns—and occasionally hybrid reranking introduces regressions.&lt;/p&gt;
+&lt;p&gt;Because of that ablation, Agent-P makes &lt;strong&gt;no blanket claim&lt;/strong&gt; of universal retrieval superiority or an across-the-board latency win. Every finding—both wins and regressions—is documented transparently in the repository&amp;#39;s &lt;a href=&quot;https://github.com/Thundercok/agent-p/blob/main/benchmarks/reports/RETRIEVAL_ABLATION.md&quot;&gt;retrieval ablation report&lt;/a&gt; and &lt;a href=&quot;https://github.com/Thundercok/agent-p#research--benchmarks&quot;&gt;README&lt;/a&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;lessons-from-shipping-browser-first-ml&quot;&gt;lessons from shipping browser-first ml&lt;a class=&quot;h-anchor&quot; href=&quot;#lessons-from-shipping-browser-first-ml&quot; data-copy-anchor=&quot;lessons-from-shipping-browser-first-ml&quot; aria-label=&quot;Copy link to lessons from shipping browser-first ml&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Shipping ML in a static browser tab forces ruthless honesty about bundle size, cold-start memory, and storage quotas. Dropping from heavier transformer embeddings to &lt;code&gt;potion-base-2M&lt;/code&gt;, keeping &lt;code&gt;SmolLM2-135M&lt;/code&gt; opt-in, and caching quantized page vectors in IndexedDB turned a sluggish demo into an actual everyday reading tool.&lt;/p&gt;
+&lt;p&gt;Inspect the &lt;a href=&quot;/#agent-p&quot;&gt;Agent-P architecture dossier&lt;/a&gt;, build it locally (the GitHub Pages deploy is not enabled yet), or explore the benchmark scripts in &lt;a href=&quot;https://github.com/Thundercok/agent-p&quot;&gt;Thundercok/agent-p&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>aio messenger cli: a focused terminal client in rust</title>
+    <link href="https://thundercok.github.io/notes/aio-cli-rust-ratatui-json-lines" />
+    <id>https://thundercok.github.io/notes/aio-cli-rust-ratatui-json-lines</id>
+    <updated>2026-12-16T00:00:00.000Z</updated>
+    <summary>designing a keyboard-first Rust ratatui client with a direct local Messenger connector, Chrome session handoff, and process-isolated IPC.</summary>
+    <content type="html">&lt;p&gt;Living inside a terminal all day makes context-switching into browser tabs or multi-hundred-megabyte Electron chat wrappers feel jarring. &lt;strong&gt;AIO Messenger CLI&lt;/strong&gt; grew out of wanting a fast, keyboard-first terminal interface that stays light on RAM and never drags me out of tmux just to reply to a message.&lt;/p&gt;
+&lt;p&gt;The project is currently &lt;strong&gt;focused squarely on Facebook Messenger&lt;/strong&gt;. While the long-term dream of a unified messenger inbox inspired the repository name, the codebase does &lt;strong&gt;not&lt;/strong&gt; currently claim Zalo or iMessage support—getting one real-world direct connector rock-solid mattered far more than shipping three fragile stubs.&lt;/p&gt;
+&lt;h2 id=&quot;why-decoupled-json-lines-beat-embedded-bridges&quot;&gt;why decoupled JSON-lines beat embedded bridges&lt;a class=&quot;h-anchor&quot; href=&quot;#why-decoupled-json-lines-beat-embedded-bridges&quot; data-copy-anchor=&quot;why-decoupled-json-lines-beat-embedded-bridges&quot; aria-label=&quot;Copy link to why decoupled JSON-lines beat embedded bridges&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Early iterations relied on a Matrix / Synapse / mautrix bridge stack. That worked conceptually, but running an entire homeserver and bridge daemon just to read personal messages felt heavy and brittle.&lt;/p&gt;
+&lt;p&gt;Switching to a &lt;strong&gt;direct local connector&lt;/strong&gt; over newline-delimited JSON (&lt;code&gt;JSON-lines&lt;/code&gt;) gave the architecture a much cleaner fault boundary:&lt;/p&gt;
+&lt;pre class=&quot;has-code-bar&quot; data-lang=&quot;text&quot;&gt;&lt;code class=&quot;language-text&quot;&gt;┌───────────────────────────┐    stdin / stdout (JSON-lines)    ┌──────────────────────────┐
+│  Rust ratatui TUI         │ ◄───────────────────────────────► │  Direct Messenger Bridge │
+│  layout · keybinds · vim  │   events: msg / edit / react      │  session · transport     │
+└───────────────────────────┘                                   └──────────────────────────┘&lt;/code&gt;&lt;/pre&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Crash isolation:&lt;/strong&gt; if the upstream web protocol hiccups or the connector restarts, the Rust TUI stays alive, shows live connection diagnostics, and reconnects without corrupting terminal state.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;No Matrix dependency:&lt;/strong&gt; direct mode talks to Messenger through the separate local connector with zero Synapse or mautrix setup, while keeping the older Matrix route available as a legacy path.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Zero password scraping:&lt;/strong&gt; the first direct login opens Chrome so you authenticate on Messenger&amp;#39;s own official page. The connector persists the session strictly locally only after Messenger accepts it—no password prompts, no manual cookie pasting, and no cloud relay.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;designing-a-calm-keyboard-driven-terminal-ui&quot;&gt;designing a calm keyboard-driven terminal ui&lt;a class=&quot;h-anchor&quot; href=&quot;#designing-a-calm-keyboard-driven-terminal-ui&quot; data-copy-anchor=&quot;designing-a-calm-keyboard-driven-terminal-ui&quot; aria-label=&quot;Copy link to designing a calm keyboard-driven terminal ui&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Built with Rust and &lt;code&gt;ratatui&lt;/code&gt;, the interface is tuned for muscle memory rather than mouse clicks:&lt;/p&gt;
+&lt;div class=&quot;table-scroll&quot;&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th align=&quot;left&quot;&gt;capability&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;implementation focus&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;layout modes&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;instant toggle between docked split-pane and distraction-free full-screen views&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;navigation &amp;amp; search&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;keyboard-first chat list, message history scrolling, and fast local search&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;rich thread actions&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;reactions, message edits, attachment handling, and connection diagnostics&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;honest test boundaries&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;account-dependent actions not yet verified on a live account are explicitly marked in the README&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;h2 id=&quot;what-building-in-rust-taught-me-here&quot;&gt;what building in rust taught me here&lt;a class=&quot;h-anchor&quot; href=&quot;#what-building-in-rust-taught-me-here&quot; data-copy-anchor=&quot;what-building-in-rust-taught-me-here&quot; aria-label=&quot;Copy link to what building in rust taught me here&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Writing the TUI in Rust alongside an isolated connector process reinforced how much calmer systems feel when &lt;strong&gt;UI rendering and protocol churn live in separate OS processes&lt;/strong&gt;. You get crisp 60 fps terminal frames and tiny memory overhead without coupling your event loop to brittle third-party web APIs.&lt;/p&gt;
+&lt;p&gt;Inspect the &lt;a href=&quot;/#aio-cli&quot;&gt;AIO Messenger CLI dossier&lt;/a&gt; or check install details and command flags in &lt;a href=&quot;https://github.com/Thundercok/aio-messenger-cli&quot;&gt;aio-messenger-cli&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>rat: recursive tasking, token diet, and context control</title>
+    <link href="https://thundercok.github.io/notes/rat-bandit-routing-and-git-worktrees" />
+    <id>https://thundercok.github.io/notes/rat-bandit-routing-and-git-worktrees</id>
+    <updated>2026-12-14T00:00:00.000Z</updated>
+    <summary>building a local-first coding-agent harness with contextual bandit lane routing, bounded recursive decomposition, Token Diet, and Git worktree races.</summary>
+    <content type="html">&lt;p&gt;Using coding agents every day quickly exposes two annoying failure modes. First, routine edits burn expensive frontier tokens because every prompt gets routed to the heaviest lane by default. Second, speculative edits leave your main checkout dirty whenever an attempt breaks tests halfway through a refactor.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;RAT&lt;/strong&gt; (&lt;em&gt;Recursive Agentic Tasking&lt;/em&gt;) is my local-first coding-agent harness built to tackle both problems directly. It routes tasks across installed agent CLIs, isolates build attempts inside throwaway Git worktrees when appropriate, verifies outcomes deterministically, and records project chats and run ledgers locally.&lt;/p&gt;
+&lt;h2 id=&quot;routing-is-a-bandit-not-a-tiny-local-llm&quot;&gt;routing is a bandit, not a tiny local llm&lt;a class=&quot;h-anchor&quot; href=&quot;#routing-is-a-bandit-not-a-tiny-local-llm&quot; data-copy-anchor=&quot;routing-is-a-bandit-not-a-tiny-local-llm&quot; aria-label=&quot;Copy link to routing is a bandit, not a tiny local llm&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;An early misconception I had to correct in my own design notes was treating the router itself as a tiny local language model. In practice, &lt;strong&gt;RAT&lt;/strong&gt; uses a tier-aware routing policy paired with a contextual &lt;strong&gt;Thompson-sampling bandit&lt;/strong&gt; that learns from observed turn outcomes and token cost.&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Shadow mode is the default.&lt;/strong&gt; Out of the box, the bandit observes task features and records what lane it &lt;em&gt;would&lt;/em&gt; have picked without overriding the normal deterministic policy.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Opt-in learned routing.&lt;/strong&gt; Learned selection only takes over after explicit warm-up observations accumulate in the run ledger.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Local lanes sit alongside CLI lanes.&lt;/strong&gt; Ollama is one available local execution lane in the pool—not the routing brain itself.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;bounded-recursive-task-decomposition&quot;&gt;bounded recursive task decomposition&lt;a class=&quot;h-anchor&quot; href=&quot;#bounded-recursive-task-decomposition&quot; data-copy-anchor=&quot;bounded-recursive-task-decomposition&quot; aria-label=&quot;Copy link to bounded recursive task decomposition&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Rather than dumping a sprawling feature request into one monolithic turn, RAT&amp;#39;s recursive solver treats each task as either a &lt;strong&gt;leaf&lt;/strong&gt; to execute directly or a parent node to split into bounded subtasks. Earlier sibling outputs can be forwarded cleanly into later subtasks.&lt;/p&gt;
+&lt;p&gt;To prevent runaway loops, the solver enforces hard caps on:&lt;/p&gt;
+&lt;div class=&quot;table-scroll&quot;&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th align=&quot;left&quot;&gt;guard rail&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;why it exists&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;maximum recursion depth&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;prevents infinite decomposition on ambiguous prompts&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;total node budget&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;caps total agent invocations per top-level task&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;replan limit&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;stops retry thrashing when a test suite persistently fails&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;Nested-split unit tests are already in place, while the full real-world task-tree evaluation has not yet been rerun—so I treat recursive decomposition as &lt;strong&gt;implemented engineering work, not a benchmark-validated claim.&lt;/strong&gt;&lt;/p&gt;
+&lt;h2 id=&quot;token-diet-context-lifecycle-controls&quot;&gt;token diet &amp;amp; context lifecycle controls&lt;a class=&quot;h-anchor&quot; href=&quot;#token-diet-context-lifecycle-controls&quot; data-copy-anchor=&quot;token-diet-context-lifecycle-controls&quot; aria-label=&quot;Copy link to token diet &amp;amp; context lifecycle controls&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;A huge fraction of agent spend comes from re-sending bloated context windows long after a thread has drifted. RAT separates prompt hygiene from session hygiene:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Token Diet:&lt;/strong&gt; deduplication, multilingual slicing, repository radar summaries, test/build log compression, lean-skill stripping, local command intercepts, and handoff compaction. Importantly, &lt;strong&gt;cache reads are never counted as saved tokens&lt;/strong&gt; in the Token Diet ledger.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Context lifecycle cost model:&lt;/strong&gt; decides whether to keep a stateful thread warm, cold-reset it, surgically reset stale turns, or isolate a subchat—weighing prompt-cache warmth, expected call fanout, topic overlap, and chat health.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Per-call run ledger:&lt;/strong&gt; logs route reason, task tier, quota trust, token usage (where reported), and completion state so every decision can be audited later.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;git-worktree-boundaries-honest-benchmark-status&quot;&gt;git worktree boundaries &amp;amp; honest benchmark status&lt;a class=&quot;h-anchor&quot; href=&quot;#git-worktree-boundaries-honest-benchmark-status&quot; data-copy-anchor=&quot;git-worktree-boundaries-honest-benchmark-status&quot; aria-label=&quot;Copy link to git worktree boundaries &amp;amp; honest benchmark status&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;When running &lt;code&gt;rat run&lt;/code&gt; or parallel candidate races inside a Git repository, candidate patches execute inside &lt;strong&gt;throwaway Git worktrees&lt;/strong&gt; so competing attempts never corrupt the main working tree and losing branches clean up automatically. Interactive shell turns normally edit the project folder directly, shifting into a worktree only when another build turn is already active in the same repository.&lt;/p&gt;
+&lt;p&gt;Right now, the resource-policy benchmark still runs against stubbed routes; live comparative token/cost savings and routine-task answer quality have not yet been measured end-to-end. Keeping that boundary explicit in both the docs and the run ledger keeps the harness honest while it matures.&lt;/p&gt;
+&lt;p&gt;Inspect the &lt;a href=&quot;/#rat&quot;&gt;RAT architecture dossier&lt;/a&gt; or follow ongoing commits in &lt;a href=&quot;https://github.com/Thundercok/recursive-agentic-tasking-harness&quot;&gt;recursive-agentic-tasking-harness&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>opening the sealed gsm8k split once</title>
+    <link href="https://thundercok.github.io/notes/sealed-gsm8k-counterfactual-traces" />
+    <id>https://thundercok.github.io/notes/sealed-gsm8k-counterfactual-traces</id>
+    <updated>2026-12-11T00:00:00.000Z</updated>
+    <summary>pre-registered counterfactual step interventions on Qwen3-8B (submitted to EACL 2027 SRW), why plain SFT hurt step-following, and what failed to replicate on GSM-Plus.</summary>
+    <content type="html">&lt;p&gt;When a reasoning model prints neat &lt;code&gt;Step 1&lt;/code&gt;, &lt;code&gt;Step 2&lt;/code&gt;, and &lt;code&gt;Calc&lt;/code&gt; lines before writing its final answer, it is dangerously easy to assume the answer actually came from those intermediate calculations. In &lt;strong&gt;structured-multi-step-reasoning&lt;/strong&gt; (submitted to the &lt;strong&gt;EACL 2027 Student Research Workshop&lt;/strong&gt;), I wanted to test that assumption causally rather than staring at final-answer accuracy.&lt;/p&gt;
+&lt;p&gt;The intervention is deliberately surgical: let Qwen3-8B generate its own step-by-step arithmetic trace, mutate &lt;strong&gt;one&lt;/strong&gt; intermediate number in the prefix, and resume generation from the edited step. If the model genuinely computes from its written trace, the downstream math must propagate the edited number. If it is running a shortcut prior in its weights, it will ignore the edit and snap back to the original answer.&lt;/p&gt;
+&lt;h2 id=&quot;catching-the-model-lying-about-its-homework&quot;&gt;catching the model lying about its homework&lt;a class=&quot;h-anchor&quot; href=&quot;#catching-the-model-lying-about-its-homework&quot; data-copy-anchor=&quot;catching-the-model-lying-about-its-homework&quot; aria-label=&quot;Copy link to catching the model lying about its homework&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;One early Los Angeles population example made the failure mode unmistakable. The model wrote &lt;code&gt;6000000 / 2 = 3000000&lt;/code&gt;. When we intervened and changed that single line to &lt;code&gt;3000005&lt;/code&gt;, the standard fine-tuned model quietly rewrote &lt;code&gt;3,000,000&lt;/code&gt; on the very next line and emitted the unedited final answer as if the edit had never happened.&lt;/p&gt;
+&lt;p&gt;That observation led to two competing hypotheses:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;Does standard chain-of-thought supervised fine-tuning (&lt;code&gt;Plain SFT&lt;/code&gt;) actually &lt;strong&gt;reduce&lt;/strong&gt; causal trace faithfulness relative to the untouched base model?&lt;/li&gt;
+&lt;li&gt;Can training a LoRA adapter on counterfactual-dose traces (&lt;code&gt;CF LoRA&lt;/code&gt;) recover step-following faithfulness without sacrificing clean reasoning accuracy?&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2 id=&quot;pre-registration-and-catching-our-own-leak&quot;&gt;pre-registration and catching our own leak&lt;a class=&quot;h-anchor&quot; href=&quot;#pre-registration-and-catching-our-own-leak&quot; data-copy-anchor=&quot;pre-registration-and-catching-our-own-leak&quot; aria-label=&quot;Copy link to pre-registration and catching our own leak&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;The most valuable engineering discipline in this project happened &lt;em&gt;before&lt;/em&gt; the final numbers existed. Every hypothesis, metric definition, and statistical test threshold was committed under &lt;code&gt;docs/*_prereg.md&lt;/code&gt; before inspecting the sealed evaluation split.&lt;/p&gt;
+&lt;p&gt;Even better: during auditing, we caught that an earlier 300-question internal table had accidentally leaked 100 training items. Instead of quietly deleting the old logs, we wrote an explicit &lt;code&gt;CORRECTION.md&lt;/code&gt;, preserved the raw &lt;code&gt;audit/&lt;/code&gt; JSON dumps, and re-evaluated everything cleanly on the untouched 1,319-question GSM8K test split—opened &lt;strong&gt;once&lt;/strong&gt; across all three Qwen3-8B variants:&lt;/p&gt;
+&lt;div class=&quot;table-scroll&quot;&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th align=&quot;left&quot;&gt;Qwen3-8B variant&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;clean GSM8K accuracy&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;step-following (671 shared)&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;3-way overlap (441)&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;base_prefill&lt;/code&gt; (untouched)&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;strong&gt;88.5%&lt;/strong&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;—&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;strong&gt;85.3%&lt;/strong&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;CF&lt;/code&gt; (counterfactual-dose LoRA)&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;79.8%&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;strong&gt;81.1%&lt;/strong&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;82.1%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;Plain&lt;/code&gt; (standard LoRA SFT)&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;78.8%&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;76.3%&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;78.5%&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;h2 id=&quot;what-held-up-and-what-vanished-on-gsm-plus&quot;&gt;what held up—and what vanished on gsm-plus&lt;a class=&quot;h-anchor&quot; href=&quot;#what-held-up-and-what-vanished-on-gsm-plus&quot; data-copy-anchor=&quot;what-held-up-and-what-vanished-on-gsm-plus&quot; aria-label=&quot;Copy link to what held up—and what vanished on gsm-plus&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Looking closely at both splits tells a far more interesting story than a cherry-picked victory lap:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;On sealed GSM8K (671 shared items):&lt;/strong&gt; &lt;code&gt;CF&lt;/code&gt; outperformed &lt;code&gt;Plain&lt;/code&gt; SFT on causal step-following (&lt;code&gt;81.1%&lt;/code&gt; vs &lt;code&gt;76.3%&lt;/code&gt;, &lt;code&gt;p = 0.0018&lt;/code&gt;). Yet &lt;strong&gt;both&lt;/strong&gt; LoRA adapters still trailed the untouched &lt;code&gt;Base&lt;/code&gt; model on clean accuracy (&lt;code&gt;88.5%&lt;/code&gt;) and on the 441-item three-way step-following overlap (&lt;code&gt;85.3%&lt;/code&gt;).&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;On GSM-Plus (out-of-distribution stress test):&lt;/strong&gt; the faithfulness drop of &lt;code&gt;Plain&lt;/code&gt; SFT relative to &lt;code&gt;Base&lt;/code&gt; &lt;strong&gt;replicated cleanly&lt;/strong&gt; (&lt;code&gt;142&lt;/code&gt; vs &lt;code&gt;159&lt;/code&gt; out of &lt;code&gt;185&lt;/code&gt;, &lt;code&gt;p = 0.0076&lt;/code&gt;). Meanwhile, &lt;code&gt;CF&lt;/code&gt;&amp;#39;s advantage over &lt;code&gt;Plain&lt;/code&gt; shrank to &lt;code&gt;+1.4&lt;/code&gt; points (&lt;code&gt;95% CI [-1.6, +4.5]&lt;/code&gt;, &lt;code&gt;p = 0.69&lt;/code&gt; / &lt;code&gt;0.51&lt;/code&gt;)—not statistically distinguishable from zero.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;blockquote&gt;
+&lt;p&gt;Keeping raw &lt;code&gt;audit/&lt;/code&gt; dumps—plus a &lt;code&gt;CORRECTION.md&lt;/code&gt; for an earlier 300-question table that leaked 100 training items—turned out to matter more than any single positive p-value.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;h2 id=&quot;takeaways-for-future-ml-work&quot;&gt;takeaways for future ml work&lt;a class=&quot;h-anchor&quot; href=&quot;#takeaways-for-future-ml-work&quot; data-copy-anchor=&quot;takeaways-for-future-ml-work&quot; aria-label=&quot;Copy link to takeaways for future ml work&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Fine-tuning on formatted reasoning traces can quietly train a model to &lt;em&gt;imitate&lt;/em&gt; the look of step-by-step math while relying &lt;em&gt;less&lt;/em&gt; on what it wrote. And when a mitigation works in-distribution (GSM8K) yet fades under perturbation (GSM-Plus), reporting the exact confidence interval is what turns a class project into real science.&lt;/p&gt;
+&lt;p&gt;Inspect the &lt;a href=&quot;/#reasoning&quot;&gt;Reasoning Trace Interventions dossier&lt;/a&gt;, browse the code and pre-registration docs in &lt;a href=&quot;https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221&quot;&gt;local-lm-maker/archive/h1_h7_20261221&lt;/a&gt;, or download the published adapter weights on &lt;a href=&quot;https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora&quot;&gt;HuggingFace&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>verified document intake and explicit abstain gates</title>
+    <link href="https://thundercok.github.io/notes/verified-document-intake-abstain-gates" />
+    <id>https://thundercok.github.io/notes/verified-document-intake-abstain-gates</id>
+    <updated>2026-12-09T00:00:00.000Z</updated>
+    <summary>separating probabilistic OCR extraction from deterministic CCCD, MST mod-11, and Vietnamese amount-in-words verifiers.</summary>
+    <content type="html">&lt;p&gt;When an OCR model or vision-language pipeline misreads a single digit on a scanned Vietnamese citizen ID or invoice tax code, it rarely looks broken. A &lt;code&gt;3&lt;/code&gt; misread as an &lt;code&gt;8&lt;/code&gt; inside a 12-digit number still looks completely plausible to a human skimming a table—until payroll, tax filing, or onboarding fails downstream.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Verified Document Intake&lt;/strong&gt; (&lt;code&gt;verified-document-intake&lt;/code&gt;) was built around one stubborn rule: &lt;strong&gt;probabilistic extractors are allowed to propose candidates, but only deterministic mathematical verifiers are allowed to emit &lt;code&gt;ACCEPT&lt;/code&gt;.&lt;/strong&gt; If any structural invariant fails, the pipeline must return &lt;code&gt;ABSTAIN&lt;/code&gt; with the exact broken rule so a human reviewer sees it immediately.&lt;/p&gt;
+&lt;h2 id=&quot;the-three-administrative-invariants&quot;&gt;the three administrative invariants&lt;a class=&quot;h-anchor&quot; href=&quot;#the-three-administrative-invariants&quot; data-copy-anchor=&quot;the-three-administrative-invariants&quot; aria-label=&quot;Copy link to the three administrative invariants&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Vietnamese administrative forms actually carry strong mathematical redundancy that raw LLM prompts routinely ignore:&lt;/p&gt;
+&lt;div class=&quot;table-scroll&quot;&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th align=&quot;left&quot;&gt;field&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;deterministic invariant enforced&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;strong&gt;CCCD (12-digit citizen ID)&lt;/strong&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;valid 3-digit province prefix (&lt;code&gt;001–096&lt;/code&gt;), valid century + gender digit (&lt;code&gt;0–9&lt;/code&gt;), consistent 2-digit birth year&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;strong&gt;MST (10-digit tax code)&lt;/strong&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;weighted modulo-11 check digit over the first 9 digits; exact match on digit 10&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;strong&gt;amount in words (Vietnamese)&lt;/strong&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;deterministic parser converting Vietnamese currency prose (&lt;em&gt;một triệu hai trăm nghìn đồng&lt;/em&gt;) back into exact integer VND and asserting equality with the numeric invoice total&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;h2 id=&quot;weighted-mod-11-check-digit-verification&quot;&gt;weighted mod-11 check digit verification&lt;a class=&quot;h-anchor&quot; href=&quot;#weighted-mod-11-check-digit-verification&quot; data-copy-anchor=&quot;weighted-mod-11-check-digit-verification&quot; aria-label=&quot;Copy link to weighted mod-11 check digit verification&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;The Vietnamese tax code (&lt;code&gt;MST&lt;/code&gt;) check digit is a textbook example of an invariant that should never be delegated to a language model. Multiplying the first nine digits by the fixed weight vector &lt;code&gt;[31, 29, 23, 19, 17, 13, 7, 5, 3]&lt;/code&gt; and checking the residue modulo 11 catches every single-digit transcription error and almost all adjacent digit transpositions instantly:&lt;/p&gt;
+&lt;pre class=&quot;has-code-bar&quot; data-lang=&quot;python&quot;&gt;&lt;code class=&quot;language-python&quot;&gt;MST_WEIGHTS = (&lt;span class=&quot;tok-num&quot;&gt;31&lt;/span&gt;, &lt;span class=&quot;tok-num&quot;&gt;29&lt;/span&gt;, &lt;span class=&quot;tok-num&quot;&gt;23&lt;/span&gt;, &lt;span class=&quot;tok-num&quot;&gt;19&lt;/span&gt;, &lt;span class=&quot;tok-num&quot;&gt;17&lt;/span&gt;, &lt;span class=&quot;tok-num&quot;&gt;13&lt;/span&gt;, &lt;span class=&quot;tok-num&quot;&gt;7&lt;/span&gt;, &lt;span class=&quot;tok-num&quot;&gt;5&lt;/span&gt;, &lt;span class=&quot;tok-num&quot;&gt;3&lt;/span&gt;)
+
+&lt;span class=&quot;tok-kw&quot;&gt;def&lt;/span&gt; verify_mst(raw: &lt;span class=&quot;tok-kw&quot;&gt;str&lt;/span&gt;) -&amp;gt; &lt;span class=&quot;tok-kw&quot;&gt;dict&lt;/span&gt;:
+    digits = &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;&amp;quot;&lt;/span&gt;.join(ch &lt;span class=&quot;tok-kw&quot;&gt;for&lt;/span&gt; ch &lt;span class=&quot;tok-kw&quot;&gt;in&lt;/span&gt; raw &lt;span class=&quot;tok-kw&quot;&gt;if&lt;/span&gt; ch.isdigit())
+    &lt;span class=&quot;tok-kw&quot;&gt;if&lt;/span&gt; len(digits) &lt;span class=&quot;tok-kw&quot;&gt;not&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;in&lt;/span&gt; (&lt;span class=&quot;tok-num&quot;&gt;10&lt;/span&gt;, &lt;span class=&quot;tok-num&quot;&gt;13&lt;/span&gt;):
+        &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; {&lt;span class=&quot;tok-str&quot;&gt;&amp;quot;verdict&amp;quot;&lt;/span&gt;: &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;ABSTAIN&amp;quot;&lt;/span&gt;, &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;reason&amp;quot;&lt;/span&gt;: &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;invalid_length&amp;quot;&lt;/span&gt;}
+    core = [&lt;span class=&quot;tok-kw&quot;&gt;int&lt;/span&gt;(d) &lt;span class=&quot;tok-kw&quot;&gt;for&lt;/span&gt; d &lt;span class=&quot;tok-kw&quot;&gt;in&lt;/span&gt; digits[:&lt;span class=&quot;tok-num&quot;&gt;10&lt;/span&gt;]]
+    weighted = sum(d * w &lt;span class=&quot;tok-kw&quot;&gt;for&lt;/span&gt; d, w &lt;span class=&quot;tok-kw&quot;&gt;in&lt;/span&gt; zip(core[:&lt;span class=&quot;tok-num&quot;&gt;9&lt;/span&gt;], MST_WEIGHTS))
+    expected = &lt;span class=&quot;tok-num&quot;&gt;10&lt;/span&gt; - (weighted % &lt;span class=&quot;tok-num&quot;&gt;11&lt;/span&gt;)
+    &lt;span class=&quot;tok-kw&quot;&gt;if&lt;/span&gt; expected != core[&lt;span class=&quot;tok-num&quot;&gt;9&lt;/span&gt;]:
+        &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; {
+            &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;verdict&amp;quot;&lt;/span&gt;: &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;ABSTAIN&amp;quot;&lt;/span&gt;,
+            &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;reason&amp;quot;&lt;/span&gt;: f&lt;span class=&quot;tok-str&quot;&gt;&amp;quot;checksum_mismatch(expected={expected}, got={core[9]})&amp;quot;&lt;/span&gt;,
+        }
+    &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; {&lt;span class=&quot;tok-str&quot;&gt;&amp;quot;verdict&amp;quot;&lt;/span&gt;: &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;ACCEPT&amp;quot;&lt;/span&gt;, &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;normalized&amp;quot;&lt;/span&gt;: digits}&lt;/code&gt;&lt;/pre&gt;
+&lt;h2 id=&quot;knowing-when-to-freeze-scope&quot;&gt;knowing when to freeze scope&lt;a class=&quot;h-anchor&quot; href=&quot;#knowing-when-to-freeze-scope&quot; data-copy-anchor=&quot;knowing-when-to-freeze-scope&quot; aria-label=&quot;Copy link to knowing when to freeze scope&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Early on, it was tempting to bolt on heuristic OCR post-correction—trying to guess whether a failed checksum meant a blurry &lt;code&gt;5&lt;/code&gt; should become a &lt;code&gt;6&lt;/code&gt;. I deliberately rejected that path and &lt;strong&gt;froze the repository&lt;/strong&gt; around pure verification.&lt;/p&gt;
+&lt;p&gt;The moment a verifier starts silently mutating extracted IDs to make a checksum pass, it stops being a verifier and becomes another source of silent corruption. Keeping the contract strictly binary (&lt;code&gt;ACCEPT&lt;/code&gt; with structured proof vs. &lt;code&gt;ABSTAIN&lt;/code&gt; with failure reason) makes the component composable inside any downstream intake pipeline without hiding risk.&lt;/p&gt;
+&lt;p&gt;Inspect the &lt;a href=&quot;/#doc-intake&quot;&gt;Verified Document Intake dossier&lt;/a&gt; or view the frozen validator suite in &lt;a href=&quot;https://github.com/Thundercok/verified-document-intake&quot;&gt;verified-document-intake&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>compiling i ching hexagrams into a z2^6 mcp oracle</title>
+    <link href="https://thundercok.github.io/notes/i-ching-z2-6-lattice-and-verified-intake" />
+    <id>https://thundercok.github.io/notes/i-ching-z2-6-lattice-and-verified-intake</id>
+    <updated>2026-12-08T00:00:00.000Z</updated>
+    <summary>how Archetype models I Ching hexagrams, nuclear trigrams, and Tarot decks as deterministic Python state machines exposed over Model Context Protocol.</summary>
+    <content type="html">&lt;p&gt;Language models are remarkably fluent at interpreting classical commentary, and remarkably bad at six-bit binary arithmetic. Ask a frontier model to cast an I Ching hexagram with two moving lines, compute the resulting changed hexagram, extract its nuclear hexagram (&lt;em&gt;hỗ quái&lt;/em&gt;), and cite the corresponding King Wen number—and half the time it will flip the wrong line index, invert top-to-bottom bit order, or hallucinate a King Wen number that belongs to a completely different trigram pair.&lt;/p&gt;
+&lt;p&gt;&lt;strong&gt;Archetype&lt;/strong&gt; (&lt;code&gt;archetype-symbolic-reasoning&lt;/code&gt;) started as an experiment in a clean separation of concerns: let the language model handle synthesis and prose, while a tiny deterministic Python kernel owns every single bit flip, permutation lookup, and deck state machine over &lt;strong&gt;Model Context Protocol (MCP)&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2 id=&quot;hexagrams-as-a-boolean-hypercube&quot;&gt;hexagrams as a boolean hypercube&lt;a class=&quot;h-anchor&quot; href=&quot;#hexagrams-as-a-boolean-hypercube&quot; data-copy-anchor=&quot;hexagrams-as-a-boolean-hypercube&quot; aria-label=&quot;Copy link to hexagrams as a boolean hypercube&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;An I Ching hexagram is literally an element of the 6-dimensional Boolean hypercube &lt;strong&gt;Z₂⁶&lt;/strong&gt;—six ordered lines from bottom (bit 0) to top (bit 5), where &lt;code&gt;0&lt;/code&gt; is yin (broken) and &lt;code&gt;1&lt;/code&gt; is yang (solid).&lt;/p&gt;
+&lt;p&gt;Once you commit to a canonical bit-order convention and verify it once against the 64-entry King Wen permutation table, every traditional transformation collapses into exact bitwise algebra:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Primary hexagram:&lt;/strong&gt; a 6-bit integer &lt;code&gt;state ∈ [0, 63]&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Changed hexagram (biến quái):&lt;/strong&gt; bitwise XOR against the 6-bit moving-line mask, &lt;code&gt;changed = (state ^ moving_mask) &amp;amp; 0b111111&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Opposite / complement (bàng thông):&lt;/strong&gt; bitwise NOT masked to 6 bits, &lt;code&gt;(~state) &amp;amp; 0b111111&lt;/code&gt;.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Nuclear hexagram (hỗ quái):&lt;/strong&gt; deterministic bit slicing—lines 2, 3, 4 form the lower trigram (&lt;code&gt;bits 1..3&lt;/code&gt;) and lines 3, 4, 5 form the upper trigram (&lt;code&gt;bits 2..4&lt;/code&gt;).&lt;/li&gt;
+&lt;/ul&gt;
+&lt;pre class=&quot;has-code-bar&quot; data-lang=&quot;python&quot;&gt;&lt;code class=&quot;language-python&quot;&gt;&lt;span class=&quot;tok-kw&quot;&gt;def&lt;/span&gt; transition(state: &lt;span class=&quot;tok-kw&quot;&gt;int&lt;/span&gt;, moving_mask: &lt;span class=&quot;tok-kw&quot;&gt;int&lt;/span&gt;) -&amp;gt; &lt;span class=&quot;tok-kw&quot;&gt;dict&lt;/span&gt;:
+    &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;&amp;quot;&lt;/span&gt;&lt;span class=&quot;tok-str&quot;&gt;&amp;quot;Exact Z2^6 hexagram transitions with zero probabilistic guesswork.&amp;quot;&lt;/span&gt;&lt;span class=&quot;tok-str&quot;&gt;&amp;quot;&amp;quot;&lt;/span&gt;
+    primary = state &amp;amp; 0b111111
+    changed = (primary ^ moving_mask) &amp;amp; 0b111111
+    bit = &lt;span class=&quot;tok-kw&quot;&gt;lambda&lt;/span&gt; i: (primary &amp;gt;&amp;gt; i) &amp;amp; &lt;span class=&quot;tok-num&quot;&gt;1&lt;/span&gt;
+    nuclear = (
+        bit(&lt;span class=&quot;tok-num&quot;&gt;1&lt;/span&gt;)
+        | (bit(&lt;span class=&quot;tok-num&quot;&gt;2&lt;/span&gt;) &amp;lt;&amp;lt; &lt;span class=&quot;tok-num&quot;&gt;1&lt;/span&gt;)
+        | (bit(&lt;span class=&quot;tok-num&quot;&gt;3&lt;/span&gt;) &amp;lt;&amp;lt; &lt;span class=&quot;tok-num&quot;&gt;2&lt;/span&gt;)
+        | (bit(&lt;span class=&quot;tok-num&quot;&gt;2&lt;/span&gt;) &amp;lt;&amp;lt; &lt;span class=&quot;tok-num&quot;&gt;3&lt;/span&gt;)
+        | (bit(&lt;span class=&quot;tok-num&quot;&gt;3&lt;/span&gt;) &amp;lt;&amp;lt; &lt;span class=&quot;tok-num&quot;&gt;4&lt;/span&gt;)
+        | (bit(&lt;span class=&quot;tok-num&quot;&gt;4&lt;/span&gt;) &amp;lt;&amp;lt; &lt;span class=&quot;tok-num&quot;&gt;5&lt;/span&gt;)
+    )
+    &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; {
+        &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;primary&amp;quot;&lt;/span&gt;: primary,
+        &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;changed&amp;quot;&lt;/span&gt;: changed,
+        &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;nuclear&amp;quot;&lt;/span&gt;: nuclear,
+        &lt;span class=&quot;tok-str&quot;&gt;&amp;quot;opposite&amp;quot;&lt;/span&gt;: (~primary) &amp;amp; 0b111111,
+    }&lt;/code&gt;&lt;/pre&gt;
+&lt;h2 id=&quot;deterministic-deck-state-machines-mcp-contracts&quot;&gt;deterministic deck state machines &amp;amp; mcp contracts&lt;a class=&quot;h-anchor&quot; href=&quot;#deterministic-deck-state-machines-mcp-contracts&quot; data-copy-anchor=&quot;deterministic-deck-state-machines-mcp-contracts&quot; aria-label=&quot;Copy link to deterministic deck state machines &amp;amp; mcp contracts&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;The same symbolic-kernel pattern generalized cleanly beyond &lt;strong&gt;Z₂⁶&lt;/strong&gt;. Tarot and Lenormand spreads have their own discrete invariants: sampling without replacement from a fixed 78-card or 36-card deck, orientation flags, spread slot semantics, and canonical correspondence tables.&lt;/p&gt;
+&lt;p&gt;Rather than letting an agent invent card combinations mid-response, the MCP server exposes typed tools that return:&lt;/p&gt;
+&lt;div class=&quot;table-scroll&quot;&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th align=&quot;left&quot;&gt;tool output field&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;guarantee&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;bitstring&lt;/code&gt; &amp;amp; &lt;code&gt;king_wen_id&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;verified bijective lookup between &lt;code&gt;Z₂⁶&lt;/code&gt; and canonical index &lt;code&gt;1..64&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;moving_lines&lt;/code&gt; &amp;amp; &lt;code&gt;changed_id&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;computed exclusively by XOR; impossible to contradict primary lines&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;nuclear_id&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;bit-sliced directly from primary bits &lt;code&gt;1..4&lt;/code&gt;&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;canonical_refs&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;exact citation keys the downstream LLM is allowed to reference&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;h2 id=&quot;why-this-mattered-for-the-rest-of-my-work&quot;&gt;why this mattered for the rest of my work&lt;a class=&quot;h-anchor&quot; href=&quot;#why-this-mattered-for-the-rest-of-my-work&quot; data-copy-anchor=&quot;why-this-mattered-for-the-rest-of-my-work&quot; aria-label=&quot;Copy link to why this mattered for the rest of my work&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Building a symbolic kernel for something as ancient as I Ching sounded playful at first, yet it crystallized an engineering pattern I kept reusing in far more practical domains: &lt;strong&gt;never ask a probabilistic model to simulate a 10-line pure function.&lt;/strong&gt; If an invariant can be expressed as bitwise algebra, a permutation table, or a finite-state machine, compile it into a tool with unit tests and force the model to call it.&lt;/p&gt;
+&lt;p&gt;See the &lt;a href=&quot;/#archetype&quot;&gt;Archetype architecture dossier&lt;/a&gt;, read the companion note on &lt;a href=&quot;/notes/verified-document-intake-abstain-gates&quot;&gt;Vietnamese administrative document verifiers&lt;/a&gt;, or inspect the kernel source in &lt;a href=&quot;https://github.com/Thundercok/archetype-symbolic-reasoning&quot;&gt;archetype-symbolic-reasoning&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>equal wall-clock eval on 74 vrptw instances</title>
+    <link href="https://thundercok.github.io/notes/equal-wall-clock-vrptw" />
+    <id>https://thundercok.github.io/notes/equal-wall-clock-vrptw</id>
+    <updated>2026-12-05T00:00:00.000Z</updated>
+    <summary>designing a tri-level Dueling DDQN, Numba ALNS, and HiGHS solver for VRPTW—and documenting honestly where neural inference meets compiled speed.</summary>
+    <content type="html">&lt;p&gt;When you read neural combinatorial optimization papers, a subtle pattern shows up almost everywhere: learned operator selectors are compared against classical metaheuristics at equal &lt;strong&gt;iteration counts&lt;/strong&gt;. On paper, the neural policy wins cleanly. On an actual CPU with a real deadline, one neural forward pass can cost as much wall-clock time as dozens—or hundreds—of compiled classical destroy-and-repair moves.&lt;/p&gt;
+&lt;p&gt;I built &lt;strong&gt;VRPTW Hybrid Optimizer&lt;/strong&gt; to test that tension directly instead of sweeping it under the rug. The question was simple: if you pair a &lt;strong&gt;Dueling DDQN&lt;/strong&gt; operator selector, a &lt;strong&gt;Numba-compiled ALNS&lt;/strong&gt; inner loop, and a &lt;strong&gt;HiGHS MILP&lt;/strong&gt; set-partitioning polisher under a single strict wall-clock clock, how does the hybrid actually behave across 74 Solomon and Homberger benchmark instances?&lt;/p&gt;
+&lt;h2 id=&quot;the-tri-level-architecture&quot;&gt;the tri-level architecture&lt;a class=&quot;h-anchor&quot; href=&quot;#the-tri-level-architecture&quot; data-copy-anchor=&quot;the-tri-level-architecture&quot; aria-label=&quot;Copy link to the tri-level architecture&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Each level exists for a different timescale of the search:&lt;/p&gt;
+&lt;ol&gt;
+&lt;li&gt;&lt;strong&gt;Tactical inner loop (Numba JIT ALNS).&lt;/strong&gt; Executes Shaw-relatedness ruin, worst-cost removal, and regret-k / cheapest-feasible insertion moves compiled down to tight native loops.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Strategic selector (PyTorch Dueling DDQN).&lt;/strong&gt; Reads search-state features (stagnation depth, temperature, fleet utilization, recent acceptance rate) and picks destroy/repair operator pairs.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Exact route recombination (HiGHS MILP).&lt;/strong&gt; Periodically solves a set-partitioning subproblem over a pool of high-quality feasible routes discovered during search, snapping together combinations local swaps miss.&lt;/li&gt;
+&lt;/ol&gt;
+&lt;h2 id=&quot;making-insertion-feasibility-o-1&quot;&gt;making insertion feasibility O(1)&lt;a class=&quot;h-anchor&quot; href=&quot;#making-insertion-feasibility-o-1&quot; data-copy-anchor=&quot;making-insertion-feasibility-o-1&quot; aria-label=&quot;Copy link to making insertion feasibility O(1)&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Before touching reinforcement learning, I had to make the classical baseline genuinely fast; beating a slow Python loop proves nothing. In Vehicle Routing with Time Windows (VRPTW), checking whether inserting customer &lt;code&gt;u&lt;/code&gt; between &lt;code&gt;i&lt;/code&gt; and &lt;code&gt;j&lt;/code&gt; violates any downstream time window naively takes &lt;code&gt;O(n)&lt;/code&gt; per candidate edge.&lt;/p&gt;
+&lt;p&gt;By precomputing three arrays along every route after each accepted move—earliest arrival &lt;code&gt;e_k&lt;/code&gt;, latest feasible start &lt;code&gt;l_k&lt;/code&gt; (backward time slack), and cumulative route load—every candidate insertion checks capacity and time-window feasibility in &lt;strong&gt;strict &lt;code&gt;O(1)&lt;/code&gt; time&lt;/strong&gt;:&lt;/p&gt;
+&lt;pre class=&quot;has-code-bar&quot; data-lang=&quot;python&quot;&gt;&lt;code class=&quot;language-python&quot;&gt;@njit
+&lt;span class=&quot;tok-kw&quot;&gt;def&lt;/span&gt; can_insert_o1(prev_arr, travel_iu, travel_uj,
+                  ready_u, due_u, service_u, latest_j,
+                  route_load, demand_u, capacity):
+    &lt;span class=&quot;tok-kw&quot;&gt;if&lt;/span&gt; route_load + demand_u &amp;gt; capacity:
+        &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;False&lt;/span&gt;
+    arr_u = prev_arr + travel_iu
+    start_u = arr_u &lt;span class=&quot;tok-kw&quot;&gt;if&lt;/span&gt; arr_u &amp;gt; ready_u &lt;span class=&quot;tok-kw&quot;&gt;else&lt;/span&gt; ready_u
+    &lt;span class=&quot;tok-kw&quot;&gt;if&lt;/span&gt; start_u &amp;gt; due_u:
+        &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;False&lt;/span&gt;
+    arr_j = start_u + service_u + travel_uj
+    &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; arr_j &amp;lt;= latest_j&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;Once those Numba kernels hit C-like throughput, the real trade-off immediately surfaced: calling PyTorch on every single ALNS iteration crippled the solver&amp;#39;s iteration budget. Decoupling the decision cadence—letting the DDQN pick operator strategies over multi-step windows and firing HiGHS only when the route pool actually grew stale—kept the hybrid competitive.&lt;/p&gt;
+&lt;h2 id=&quot;equal-wall-clock-protocol-honest-results&quot;&gt;equal wall-clock protocol &amp;amp; honest results&lt;a class=&quot;h-anchor&quot; href=&quot;#equal-wall-clock-protocol-honest-results&quot; data-copy-anchor=&quot;equal-wall-clock-protocol-honest-results&quot; aria-label=&quot;Copy link to equal wall-clock protocol &amp;amp; honest results&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Every baseline (&lt;code&gt;ALNS-Base&lt;/code&gt;, &lt;code&gt;PyVRP-ILS&lt;/code&gt;, &lt;code&gt;NeuroLKH&lt;/code&gt;, and the tri-level hybrid) ran under the exact same wall-clock caps (&lt;code&gt;10s&lt;/code&gt;, &lt;code&gt;60s&lt;/code&gt;, and &lt;code&gt;300s&lt;/code&gt;) across 74 benchmark instances spanning clustered, random, and mixed spatial topologies:&lt;/p&gt;
+&lt;div class=&quot;table-scroll&quot;&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th align=&quot;left&quot;&gt;evaluation axis&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;protocol details&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;benchmark suite&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;74 Solomon &amp;amp; Homberger VRPTW instances (C, R, RC topologies)&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;time budgets&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;identical wall-clock caps at &lt;code&gt;10s&lt;/code&gt;, &lt;code&gt;60s&lt;/code&gt;, and &lt;code&gt;300s&lt;/code&gt; per instance&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;hierarchical objective&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;primary: minimize vehicle count · secondary: minimize total route distance&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;statistical check&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;paired confidence intervals (&lt;code&gt;98.33%&lt;/code&gt; Bonferroni-adjusted CI) across baselines&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;Here is the result that mattered most to me: &lt;strong&gt;at the 300-second wall-clock budget, every 98.33% confidence interval contained zero.&lt;/strong&gt; That is not a failure of the engineering—it is the exact empirical boundary where compiled classical search catches up to neural guidance once inference overhead is billed honestly against the same clock.&lt;/p&gt;
+&lt;blockquote&gt;
+&lt;p&gt;Reporting the 300s null-difference interval alongside the short-horizon behavior taught me more about optimization research than tuning hyperparameters for another two weeks to manufacture a fragile 0.1% headline.&lt;/p&gt;
+&lt;/blockquote&gt;
+&lt;h2 id=&quot;building-the-live-visualizer&quot;&gt;building the live visualizer&lt;a class=&quot;h-anchor&quot; href=&quot;#building-the-live-visualizer&quot; data-copy-anchor=&quot;building-the-live-visualizer&quot; aria-label=&quot;Copy link to building the live visualizer&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;To make route decomposition and time-window slack intuitive beyond tables, I also shipped a TypeScript interactive explorer where you can inspect routes, depot arcs, and solver telemetry directly in the browser. Explore the &lt;a href=&quot;https://vrptw-research-optimization.vercel.app&quot;&gt;live VRPTW visualizer&lt;/a&gt;, inspect the &lt;a href=&quot;/#vrptw&quot;&gt;VRPTW architecture dossier&lt;/a&gt;, or read the full solver code in &lt;a href=&quot;https://github.com/Thundercok/vrptw-neural-hybrid-optimizer&quot;&gt;vrptw-neural-hybrid-optimizer&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+  <entry>
+    <title>fixed-point 5-band eq without an fpu</title>
+    <link href="https://thundercok.github.io/notes/fixed-point-eq-without-an-fpu" />
+    <id>https://thundercok.github.io/notes/fixed-point-eq-without-an-fpu</id>
+    <updated>2026-11-18T00:00:00.000Z</updated>
+    <summary>building a standalone C music player and zero-heap Q28/Q30 RBJ biquad equalizer for a $60 pocket audio player with no hardware FPU.</summary>
+    <content type="html">&lt;p&gt;This project started out of mild annoyance with a $60 pocket digital audio player: the &lt;strong&gt;TempoTec V1&lt;/strong&gt;. The DAC stage inside the little box is surprisingly capable, yet the stock firmware UX felt sluggish and opaque. Once I got root tooling working and mapped how ALSA drove the audio path, the natural next question was whether I could write a standalone C music player with a real-time 5-band parametric equalizer that never drops a buffer.&lt;/p&gt;
+&lt;p&gt;The catch was immediate: there is &lt;strong&gt;no hardware floating-point unit&lt;/strong&gt; on the target execution path. Writing textbook &lt;code&gt;double&lt;/code&gt; RBJ biquads per stereo sample at 48 kHz forces every multiply-accumulate through software-emulated IEEE-754 routines. Even a simple 5-band cascade burns cycles fast enough to risk audio dropouts whenever the player also reads flash storage or refreshes the screen.&lt;/p&gt;
+&lt;h2 id=&quot;why-naive-fixed-point-breaks-at-12-db&quot;&gt;why naive fixed-point breaks at +12 dB&lt;a class=&quot;h-anchor&quot; href=&quot;#why-naive-fixed-point-breaks-at-12-db&quot; data-copy-anchor=&quot;why-naive-fixed-point-breaks-at-12-db&quot; aria-label=&quot;Copy link to why naive fixed-point breaks at +12 dB&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;My first integer prototype packed every biquad coefficient into a single uniform &lt;code&gt;Q30&lt;/code&gt; format (&lt;code&gt;[-2.0, 2.0)&lt;/code&gt;). That worked fine for gentle cuts and flat curves—and promptly blew up on a &lt;code&gt;+12 dB&lt;/code&gt; bass shelf boost.&lt;/p&gt;
+&lt;p&gt;In a Direct Form I biquad normalized by &lt;code&gt;a0&lt;/code&gt;:&lt;/p&gt;
+&lt;pre class=&quot;has-code-bar&quot; data-lang=&quot;text&quot;&gt;&lt;code class=&quot;language-text&quot;&gt;y[n] = b0·x[n] + b1·x[n-1] + b2·x[n-2] - a1·y[n-1] - a2·y[n-2]&lt;/code&gt;&lt;/pre&gt;
+&lt;p&gt;When you boost a shelf or high-Q peaking band up to &lt;code&gt;+12 dB&lt;/code&gt;, the forward gain &lt;code&gt;b0&lt;/code&gt; can climb well above &lt;code&gt;2.0&lt;/code&gt;, overflowing &lt;code&gt;Q30&lt;/code&gt; before a single sample even enters the loop. Lowering every coefficient down to &lt;code&gt;Q28&lt;/code&gt; avoids saturation, but throwing away two bits of precision on the feedback poles (&lt;code&gt;-a1&lt;/code&gt;, &lt;code&gt;-a2&lt;/code&gt;) pushes low-frequency filters at 60–120 Hz dangerously close to limit-cycle noise and pole drift near the unit circle.&lt;/p&gt;
+&lt;h2 id=&quot;splitting-the-precision-budget-q28-q30&quot;&gt;splitting the precision budget: Q28 + Q30&lt;a class=&quot;h-anchor&quot; href=&quot;#splitting-the-precision-budget-q28-q30&quot; data-copy-anchor=&quot;splitting-the-precision-budget-q28-q30&quot; aria-label=&quot;Copy link to splitting the precision budget: Q28 + Q30&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Factoring &lt;code&gt;b0&lt;/code&gt; out of the feed-forward taps solves both constraints simultaneously:&lt;/p&gt;
+&lt;div class=&quot;table-scroll&quot;&gt;&lt;table&gt;
+&lt;thead&gt;
+&lt;tr&gt;
+&lt;th align=&quot;left&quot;&gt;coefficient group&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;dynamic range&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;fixed format&lt;/th&gt;
+&lt;th align=&quot;left&quot;&gt;reason&lt;/th&gt;
+&lt;/tr&gt;
+&lt;/thead&gt;
+&lt;tbody&gt;&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;b0&lt;/code&gt; (forward gain)&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;up to &lt;code&gt;±8.0&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;Q28&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;safe headroom for &lt;code&gt;+12 dB&lt;/code&gt; shelf/peaking boosts&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;b1/b0&lt;/code&gt;, &lt;code&gt;b2/b0&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;strictly &lt;code&gt;[-2, 2)&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;Q30&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;two extra fractional bits for crisp zero placement&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;-a1&lt;/code&gt;, &lt;code&gt;-a2&lt;/code&gt; (poles)&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;strictly &lt;code&gt;[-2, 2)&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;Q30&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;preserves low-frequency stability at 48 kHz&lt;/td&gt;
+&lt;/tr&gt;
+&lt;tr&gt;
+&lt;td align=&quot;left&quot;&gt;intermediate MAC&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;64-bit signed&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;&lt;code&gt;int64_t&lt;/code&gt;&lt;/td&gt;
+&lt;td align=&quot;left&quot;&gt;absorbs full product sum before final shift + saturate&lt;/td&gt;
+&lt;/tr&gt;
+&lt;/tbody&gt;&lt;/table&gt;&lt;/div&gt;
+&lt;p&gt;Every band configured to &lt;code&gt;0 dB&lt;/code&gt; is bypassed completely before entering the per-sample loop. That means flat playback is &lt;strong&gt;bit-exact&lt;/strong&gt;—zero rounding noise, zero unnecessary multiplies.&lt;/p&gt;
+&lt;pre class=&quot;has-code-bar&quot; data-lang=&quot;c&quot;&gt;&lt;code class=&quot;language-c&quot;&gt;&lt;span class=&quot;tok-kw&quot;&gt;static&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;inline&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;int32_t&lt;/span&gt; to_fixed(&lt;span class=&quot;tok-kw&quot;&gt;double&lt;/span&gt; v, &lt;span class=&quot;tok-kw&quot;&gt;int&lt;/span&gt; q) {
+  &lt;span class=&quot;tok-kw&quot;&gt;double&lt;/span&gt; s = v * (&lt;span class=&quot;tok-kw&quot;&gt;double&lt;/span&gt;)(&lt;span class=&quot;tok-num&quot;&gt;1ULL&lt;/span&gt; &amp;lt;&amp;lt; q);
+  s = (s &amp;lt; &lt;span class=&quot;tok-num&quot;&gt;0.0&lt;/span&gt;) ? (s - &lt;span class=&quot;tok-num&quot;&gt;0.5&lt;/span&gt;) : (s + &lt;span class=&quot;tok-num&quot;&gt;0.5&lt;/span&gt;);
+  &lt;span class=&quot;tok-kw&quot;&gt;if&lt;/span&gt; (s &amp;gt;= &lt;span class=&quot;tok-num&quot;&gt;2147483647.0&lt;/span&gt;) &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; &lt;span class=&quot;tok-num&quot;&gt;2147483647&lt;/span&gt;;
+  &lt;span class=&quot;tok-kw&quot;&gt;if&lt;/span&gt; (s &amp;lt;= -&lt;span class=&quot;tok-num&quot;&gt;2147483648.0&lt;/span&gt;) &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; -&lt;span class=&quot;tok-num&quot;&gt;2147483647&lt;/span&gt;;
+  &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; (&lt;span class=&quot;tok-kw&quot;&gt;int32_t&lt;/span&gt;)s;
+}
+
+&lt;span class=&quot;tok-com&quot;&gt;/* Per-sample Direct Form I step with 64-bit accumulator and Q30/Q28 shifts */&lt;/span&gt;
+&lt;span class=&quot;tok-kw&quot;&gt;static&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;inline&lt;/span&gt; &lt;span class=&quot;tok-kw&quot;&gt;int32_t&lt;/span&gt; biquad_step(biquad_q_t *f, &lt;span class=&quot;tok-kw&quot;&gt;int32_t&lt;/span&gt; x) {
+  &lt;span class=&quot;tok-kw&quot;&gt;int64_t&lt;/span&gt; ff = ((&lt;span class=&quot;tok-kw&quot;&gt;int64_t&lt;/span&gt;)x &amp;lt;&amp;lt; &lt;span class=&quot;tok-num&quot;&gt;30&lt;/span&gt;)
+             + (&lt;span class=&quot;tok-kw&quot;&gt;int64_t&lt;/span&gt;)f-&amp;gt;b1_norm * f-&amp;gt;x1
+             + (&lt;span class=&quot;tok-kw&quot;&gt;int64_t&lt;/span&gt;)f-&amp;gt;b2_norm * f-&amp;gt;x2;
+  &lt;span class=&quot;tok-kw&quot;&gt;int64_t&lt;/span&gt; scaled = (ff &amp;gt;&amp;gt; &lt;span class=&quot;tok-num&quot;&gt;30&lt;/span&gt;) * f-&amp;gt;b0_q28;
+  &lt;span class=&quot;tok-kw&quot;&gt;int64_t&lt;/span&gt; fb = (&lt;span class=&quot;tok-kw&quot;&gt;int64_t&lt;/span&gt;)f-&amp;gt;neg_a1_q30 * f-&amp;gt;y1
+             + (&lt;span class=&quot;tok-kw&quot;&gt;int64_t&lt;/span&gt;)f-&amp;gt;neg_a2_q30 * f-&amp;gt;y2;
+  &lt;span class=&quot;tok-kw&quot;&gt;int64_t&lt;/span&gt; acc = (scaled &amp;gt;&amp;gt; &lt;span class=&quot;tok-num&quot;&gt;28&lt;/span&gt;) + (fb &amp;gt;&amp;gt; &lt;span class=&quot;tok-num&quot;&gt;30&lt;/span&gt;);
+  &lt;span class=&quot;tok-kw&quot;&gt;int32_t&lt;/span&gt; y = clamp_i32(acc);
+  f-&amp;gt;x2 = f-&amp;gt;x1; f-&amp;gt;x1 = x;
+  f-&amp;gt;y2 = f-&amp;gt;y1; f-&amp;gt;y1 = y;
+  &lt;span class=&quot;tok-kw&quot;&gt;return&lt;/span&gt; y;
+}&lt;/code&gt;&lt;/pre&gt;
+&lt;h2 id=&quot;headroom-zero-heap-and-verifying-the-curves&quot;&gt;headroom, zero heap, and verifying the curves&lt;a class=&quot;h-anchor&quot; href=&quot;#headroom-zero-heap-and-verifying-the-curves&quot; data-copy-anchor=&quot;headroom-zero-heap-and-verifying-the-curves&quot; aria-label=&quot;Copy link to headroom, zero heap, and verifying the curves&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Fixed-point precision means nothing if the user cranks three bands to &lt;code&gt;+9 dB&lt;/code&gt; and clips the DAC output rail. Before updating the active filter bank, the player computes the peak positive boost across active bands and applies an automatic preamp attenuation multiplier in fixed-point ahead of stage one.&lt;/p&gt;
+&lt;p&gt;Two implementation rules kept the embedded audio loop predictable:&lt;/p&gt;
+&lt;ul&gt;
+&lt;li&gt;&lt;strong&gt;Zero dynamic allocation in the audio thread.&lt;/strong&gt; All filter state structs, ring buffers, and coefficient tables live in pre-allocated static memory. Control changes swap an atomic generation counter so the playback callback never blocks on a mutex.&lt;/li&gt;
+&lt;li&gt;&lt;strong&gt;Offline curve verification against floating-point reference.&lt;/strong&gt; Every quantized &lt;code&gt;Q28&lt;/code&gt;/&lt;code&gt;Q30&lt;/code&gt; filter bank is swept with an impulse response and compared in magnitude and phase against a &lt;code&gt;double&lt;/code&gt;-precision RBJ reference at 48 kHz before shipping to the device.&lt;/li&gt;
+&lt;/ul&gt;
+&lt;h2 id=&quot;what-this-build-taught-me&quot;&gt;what this build taught me&lt;a class=&quot;h-anchor&quot; href=&quot;#what-this-build-taught-me&quot; data-copy-anchor=&quot;what-this-build-taught-me&quot; aria-label=&quot;Copy link to what this build taught me&quot;&gt;#&lt;/a&gt;&lt;/h2&gt;
+&lt;p&gt;Working without an FPU forced a habit that ended up shaping almost every project after it: &lt;strong&gt;make the numeric invariant explicit in the type layout instead of hoping the runtime hides it.&lt;/strong&gt; Inspect the full architecture schematic in the &lt;a href=&quot;/#tempotec&quot;&gt;TempoTec V1 dossier&lt;/a&gt; or browse the C source and root firmware scripts in &lt;a href=&quot;https://github.com/Thundercok/tempotec-v1-multitool&quot;&gt;tempotec-v1-multitool&lt;/a&gt;.&lt;/p&gt;
+</content>
+  </entry>
+</feed>

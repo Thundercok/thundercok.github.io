@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="asset-version" content="b7c21aab51" />
+<title>fixed-point 5-band eq without an fpu — Huy Huỳnh</title>
+<meta name="description" content="building a standalone C music player and zero-heap Q28/Q30 RBJ biquad equalizer for a $60 pocket audio player with no hardware FPU." />
+<meta name="theme-color" content="#fbf9f5" />
+<meta name="color-scheme" content="light dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Huy Huỳnh" />
+<meta property="og:site_name" content="Huy Huỳnh" />
+<meta property="og:title" content="fixed-point 5-band eq without an fpu — Huy Huỳnh" />
+<meta property="og:description" content="building a standalone C music player and zero-heap Q28/Q30 RBJ biquad equalizer for a $60 pocket audio player with no hardware FPU." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://thundercok.github.io/notes/fixed-point-eq-without-an-fpu" />
+<meta property="og:image" content="https://thundercok.github.io/og/note/fixed-point-eq-without-an-fpu.svg" />
+<meta property="og:image:type" content="image/svg+xml" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="fixed-point 5-band eq without an fpu — Engineering Note by Huy Huỳnh" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="fixed-point 5-band eq without an fpu — Huy Huỳnh" />
+<meta name="twitter:description" content="building a standalone C music player and zero-heap Q28/Q30 RBJ biquad equalizer for a $60 pocket audio player with no hardware FPU." />
+<meta name="twitter:image" content="https://thundercok.github.io/og/note/fixed-point-eq-without-an-fpu.svg" />
+<meta name="twitter:image:alt" content="fixed-point 5-band eq without an fpu — Engineering Note by Huy Huỳnh" />
+<link rel="canonical" href="https://thundercok.github.io/notes/fixed-point-eq-without-an-fpu" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+<link rel="alternate" type="application/atom+xml" title="Huy Huỳnh — Engineering Notes" href="/feed.xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
+<link rel="stylesheet" href="/style.css?v=b7c21aab51" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"fixed-point 5-band eq without an fpu","datePublished":"2026-11-18T00:00:00.000Z","description":"building a standalone C music player and zero-heap Q28/Q30 RBJ biquad equalizer for a $60 pocket audio player with no hardware FPU.","wordCount":588,"keywords":"dsp, systems, embedded, c","image":"https://thundercok.github.io/og/note/fixed-point-eq-without-an-fpu.svg","url":"https://thundercok.github.io/notes/fixed-point-eq-without-an-fpu","author":{"@type":"Person","name":"Huy Huỳnh","url":"https://thundercok.github.io"}}</script>
+<script>
+  (function () {
+    var t = localStorage.getItem("theme");
+    if (t !== "day" && t !== "dusk" && t !== "night") t = "day";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<script src="/ink.js?v=b7c21aab51" defer></script>
+<script src="/lib/studio-math.js?v=b7c21aab51" defer></script>
+<script src="/main.js?v=b7c21aab51" defer></script></head>
+<body>
+<canvas id="ink-canvas" aria-hidden="true"></canvas>
+<a class="skip-link" href="#content">skip to content</a>
+<header class="corner-wrap">
+  <div class="corner">
+    <a class="brand" href="/">huy</a>
+    <nav class="corner-nav" aria-label="Site navigation">
+      <div class="pm-anchor">
+        <button type="button" class="ck ck-projects" id="projects-btn" aria-expanded="false" aria-controls="projects-menu">projects<span class="ck-caret" aria-hidden="true">▾</span></button>
+        <div class="projects-menu" id="projects-menu" hidden role="menu" aria-label="Projects and live websites">
+  <div class="pm-group">
+    <div class="pm-label">live websites</div>
+    <ul><li>
+      <a class="pm-item" href="https://vrptw-research-optimization.vercel.app" target="_blank" rel="noopener">
+        <span class="pm-name">vrptw hybrid optimizer ↗</span>
+        <span class="pm-sub">making tiny trucks argue over delivery windows</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://thundercok.github.io/beauty-ai-consultant/" target="_blank" rel="noopener">
+        <span class="pm-name">glowup optical try-on ↗</span>
+        <span class="pm-sub">over-engineering lipstick math at 60fps in a browser</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-group">
+    <div class="pm-label">github repos &amp; research</div>
+    <ul><li>
+      <a class="pm-item" href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener">
+        <span class="pm-name">agent-p ↗</span>
+        <span class="pm-sub">zero cloud bills, just vibes and int8 math</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/tempotec-v1-multitool" target="_blank" rel="noopener">
+        <span class="pm-name">tempotec v1 player &amp; firmware ↗</span>
+        <span class="pm-sub">hacking a $60 mp3 player so bass won't overflow int32</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221" target="_blank" rel="noopener">
+        <span class="pm-name">reasoning trace interventions ↗</span>
+        <span class="pm-sub">catching llms lying about their homework steps</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/archetype-symbolic-reasoning" target="_blank" rel="noopener">
+        <span class="pm-name">archetype symbolic kernels ↗</span>
+        <span class="pm-sub">ancient divination compiled down to xor masks</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/recursive-agentic-tasking-harness" target="_blank" rel="noopener">
+        <span class="pm-name">rat — recursive agentic tasking ↗</span>
+        <span class="pm-sub">making tiny agents race in git worktrees for survival</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/discrete-messenger" target="_blank" rel="noopener">
+        <span class="pm-name">discreet messenger ↗</span>
+        <span class="pm-sub">evicting three electron apps from ram in one go</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/verified-document-intake" target="_blank" rel="noopener">
+        <span class="pm-name">verified document intake ↗</span>
+        <span class="pm-sub">teaching ocr pipelines when to politely say i dunno</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-foot">
+    <a href="/#archive" data-close-projects>browse all 9 →</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+  </div>
+</div>
+      </div>
+      <a href="/notes" class="ck" aria-current="page">notes</a>
+      <a href="/about" class="ck">about</a>
+      <a href="/cv" class="ck">cv</a>
+    </nav>
+    <div class="corner-tools">
+      <a class="btn-primary corner-cta" href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    </div>
+  </div>
+</header>
+<div class="read-progress" aria-hidden="true"><span id="read-progress-fill"></span></div>
+<main id="content" class="page-shell page-shell-reader">
+  <div class="page-nav-row">
+    <a href="/notes">← all 10 notes</a>
+    <div class="page-nav-tools">
+      <button type="button" class="ctrl-btn" data-copy-url aria-label="Copy link to this note">copy link</button>
+      <a href="/">home</a>
+    </div>
+  </div>
+  <div class="note-layout has-toc">
+    <aside class="note-toc-rail" aria-label="Article table of contents"><nav class="note-toc" id="note-toc" aria-label="On this page">
+      <span class="note-toc-label">sections</span>
+      <ol><li><a href="#why-naive-fixed-point-breaks-at-12-db" data-toc-link="why-naive-fixed-point-breaks-at-12-db"><span class="toc-idx">01</span> why naive fixed-point breaks at +12 dB</a></li><li><a href="#splitting-the-precision-budget-q28-q30" data-toc-link="splitting-the-precision-budget-q28-q30"><span class="toc-idx">02</span> splitting the precision budget: Q28 + Q30</a></li><li><a href="#headroom-zero-heap-and-verifying-the-curves" data-toc-link="headroom-zero-heap-and-verifying-the-curves"><span class="toc-idx">03</span> headroom, zero heap, and verifying the curves</a></li><li><a href="#what-this-build-taught-me" data-toc-link="what-this-build-taught-me"><span class="toc-idx">04</span> what this build taught me</a></li></ol>
+    </nav></aside>
+    <article class="vellum-sheet sheet">
+      <header>
+        <p class="note-kicker">hardware &amp; dsp · prototype</p>
+        <h1 class="note-title">fixed-point 5-band eq without an fpu</h1>
+        <p class="note-lead">building a standalone C music player and zero-heap Q28/Q30 RBJ biquad equalizer for a $60 pocket audio player with no hardware FPU.</p>
+        <p class="tape"><time datetime="2026-11-18T00:00:00.000Z">nov 18, 2026</time> · 3 min read · 588 words · dsp · systems · embedded · c</p>
+      </header>
+      <section class="note-specimen" aria-label="Companion project architecture">
+      <div class="note-specimen-plate">
+        <svg class="schematic" viewBox="0 0 320 156" role="img" aria-label="TempoTec V1 Player & Firmware technical schematic" xmlns="http://www.w3.org/2000/svg">
+      <g class="sch-grid" stroke="currentColor" stroke-width="0.75">
+        <line x1="0" y1="39" x2="320" y2="39" /><line x1="0" y1="78" x2="320" y2="78" /><line x1="0" y1="117" x2="320" y2="117" />
+        <line x1="80" y1="0" x2="80" y2="156" /><line x1="160" y1="0" x2="160" y2="156" /><line x1="240" y1="0" x2="240" y2="156" />
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <line class="sch-dashed" x1="20" y1="76" x2="300" y2="76" stroke-dasharray="3 3" />
+          <path d="M20 58 C56 58, 72 42, 100 56 C128 70, 146 98, 174 92 C202 86, 224 68, 250 54 C272 42, 286 44, 300 44" stroke="var(--accent)" stroke-width="1.95" />
+          <circle class="sch-node" cx="62" cy="53" r="4.2" stroke="var(--accent)" stroke-width="1.6" />
+          <circle class="sch-node" cx="114" cy="63" r="4.2" stroke="currentColor" />
+          <circle class="sch-node" cx="164" cy="93" r="4.2" stroke="var(--accent)" stroke-width="1.6" />
+          <circle class="sch-node" cx="228" cy="66" r="4.2" stroke="currentColor" />
+          <circle class="sch-node" cx="276" cy="45" r="4.2" stroke="var(--accent)" stroke-width="1.6" />
+          <text class="sch-label" x="22" y="24" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">b0: Q28 · b1,b2,-a1,-a2: Q30 · 48 KHZ</text>
+          <text class="sch-label" x="22" y="122" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">100 HZ</text>
+          <text class="sch-label" x="150" y="122" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">1 KHZ</text>
+          <text class="sch-label" x="266" y="122" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">10 KHZ</text>
+        </g>
+      <text class="sch-caption" x="10" y="146" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="currentColor" letter-spacing="0.05em">FIG 03 · 5-BAND RBJ BIQUAD TRANSFER CURVE</text>
+    </svg>
+      </div>
+      <div class="note-specimen-body">
+        <div class="note-specimen-kicker">companion build · prototype · 2026</div>
+        <h2 class="note-specimen-title">TempoTec V1 Player &amp; Firmware</h2>
+        <div class="note-specimen-metric">q28/q30 eq · 2.6 s start · ~4 % cpu on flac</div>
+        <div class="note-specimen-stack">C · Fixed-Point DSP · ALSA · Linux Embedded</div>
+        <div class="note-specimen-actions"><a class="btn-primary has-quip" href="https://github.com/Thundercok/tempotec-v1-multitool" target="_blank" rel="noopener" data-quip="hacking a $60 mp3 player so bass won't overflow int32">open repo ↗</a><a class="text-link" href="/projects/tempotec">project dossier →</a></div>
+      </div>
+    </section>
+      <div class="prose"><p>This project started out of mild annoyance with a $60 pocket digital audio player: the <strong>TempoTec V1</strong>. The DAC stage inside the little box is surprisingly capable, yet the stock firmware UX felt sluggish and opaque. Once I got root tooling working and mapped how ALSA drove the audio path, the natural next question was whether I could write a standalone C music player with a real-time 5-band parametric equalizer that never drops a buffer.</p>
+<p>The catch was immediate: there is <strong>no hardware floating-point unit</strong> on the target execution path. Writing textbook <code>double</code> RBJ biquads per stereo sample at 48 kHz forces every multiply-accumulate through software-emulated IEEE-754 routines. Even a simple 5-band cascade burns cycles fast enough to risk audio dropouts whenever the player also reads flash storage or refreshes the screen.</p>
+<h2 id="why-naive-fixed-point-breaks-at-12-db">why naive fixed-point breaks at +12 dB<a class="h-anchor" href="#why-naive-fixed-point-breaks-at-12-db" data-copy-anchor="why-naive-fixed-point-breaks-at-12-db" aria-label="Copy link to why naive fixed-point breaks at +12 dB">#</a></h2>
+<p>My first integer prototype packed every biquad coefficient into a single uniform <code>Q30</code> format (<code>[-2.0, 2.0)</code>). That worked fine for gentle cuts and flat curves—and promptly blew up on a <code>+12 dB</code> bass shelf boost.</p>
+<p>In a Direct Form I biquad normalized by <code>a0</code>:</p>
+<pre class="has-code-bar" data-lang="text"><code class="language-text">y[n] = b0·x[n] + b1·x[n-1] + b2·x[n-2] - a1·y[n-1] - a2·y[n-2]</code></pre>
+<p>When you boost a shelf or high-Q peaking band up to <code>+12 dB</code>, the forward gain <code>b0</code> can climb well above <code>2.0</code>, overflowing <code>Q30</code> before a single sample even enters the loop. Lowering every coefficient down to <code>Q28</code> avoids saturation, but throwing away two bits of precision on the feedback poles (<code>-a1</code>, <code>-a2</code>) pushes low-frequency filters at 60–120 Hz dangerously close to limit-cycle noise and pole drift near the unit circle.</p>
+<h2 id="splitting-the-precision-budget-q28-q30">splitting the precision budget: Q28 + Q30<a class="h-anchor" href="#splitting-the-precision-budget-q28-q30" data-copy-anchor="splitting-the-precision-budget-q28-q30" aria-label="Copy link to splitting the precision budget: Q28 + Q30">#</a></h2>
+<p>Factoring <code>b0</code> out of the feed-forward taps solves both constraints simultaneously:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th align="left">coefficient group</th>
+<th align="left">dynamic range</th>
+<th align="left">fixed format</th>
+<th align="left">reason</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>b0</code> (forward gain)</td>
+<td align="left">up to <code>±8.0</code></td>
+<td align="left"><code>Q28</code></td>
+<td align="left">safe headroom for <code>+12 dB</code> shelf/peaking boosts</td>
+</tr>
+<tr>
+<td align="left"><code>b1/b0</code>, <code>b2/b0</code></td>
+<td align="left">strictly <code>[-2, 2)</code></td>
+<td align="left"><code>Q30</code></td>
+<td align="left">two extra fractional bits for crisp zero placement</td>
+</tr>
+<tr>
+<td align="left"><code>-a1</code>, <code>-a2</code> (poles)</td>
+<td align="left">strictly <code>[-2, 2)</code></td>
+<td align="left"><code>Q30</code></td>
+<td align="left">preserves low-frequency stability at 48 kHz</td>
+</tr>
+<tr>
+<td align="left">intermediate MAC</td>
+<td align="left">64-bit signed</td>
+<td align="left"><code>int64_t</code></td>
+<td align="left">absorbs full product sum before final shift + saturate</td>
+</tr>
+</tbody></table></div>
+<p>Every band configured to <code>0 dB</code> is bypassed completely before entering the per-sample loop. That means flat playback is <strong>bit-exact</strong>—zero rounding noise, zero unnecessary multiplies.</p>
+<pre class="has-code-bar" data-lang="c"><code class="language-c"><span class="tok-kw">static</span> <span class="tok-kw">inline</span> <span class="tok-kw">int32_t</span> to_fixed(<span class="tok-kw">double</span> v, <span class="tok-kw">int</span> q) {
+  <span class="tok-kw">double</span> s = v * (<span class="tok-kw">double</span>)(<span class="tok-num">1ULL</span> &lt;&lt; q);
+  s = (s &lt; <span class="tok-num">0.0</span>) ? (s - <span class="tok-num">0.5</span>) : (s + <span class="tok-num">0.5</span>);
+  <span class="tok-kw">if</span> (s &gt;= <span class="tok-num">2147483647.0</span>) <span class="tok-kw">return</span> <span class="tok-num">2147483647</span>;
+  <span class="tok-kw">if</span> (s &lt;= -<span class="tok-num">2147483648.0</span>) <span class="tok-kw">return</span> -<span class="tok-num">2147483647</span>;
+  <span class="tok-kw">return</span> (<span class="tok-kw">int32_t</span>)s;
+}
+
+<span class="tok-com">/* Per-sample Direct Form I step with 64-bit accumulator and Q30/Q28 shifts */</span>
+<span class="tok-kw">static</span> <span class="tok-kw">inline</span> <span class="tok-kw">int32_t</span> biquad_step(biquad_q_t *f, <span class="tok-kw">int32_t</span> x) {
+  <span class="tok-kw">int64_t</span> ff = ((<span class="tok-kw">int64_t</span>)x &lt;&lt; <span class="tok-num">30</span>)
+             + (<span class="tok-kw">int64_t</span>)f-&gt;b1_norm * f-&gt;x1
+             + (<span class="tok-kw">int64_t</span>)f-&gt;b2_norm * f-&gt;x2;
+  <span class="tok-kw">int64_t</span> scaled = (ff &gt;&gt; <span class="tok-num">30</span>) * f-&gt;b0_q28;
+  <span class="tok-kw">int64_t</span> fb = (<span class="tok-kw">int64_t</span>)f-&gt;neg_a1_q30 * f-&gt;y1
+             + (<span class="tok-kw">int64_t</span>)f-&gt;neg_a2_q30 * f-&gt;y2;
+  <span class="tok-kw">int64_t</span> acc = (scaled &gt;&gt; <span class="tok-num">28</span>) + (fb &gt;&gt; <span class="tok-num">30</span>);
+  <span class="tok-kw">int32_t</span> y = clamp_i32(acc);
+  f-&gt;x2 = f-&gt;x1; f-&gt;x1 = x;
+  f-&gt;y2 = f-&gt;y1; f-&gt;y1 = y;
+  <span class="tok-kw">return</span> y;
+}</code></pre>
+<h2 id="headroom-zero-heap-and-verifying-the-curves">headroom, zero heap, and verifying the curves<a class="h-anchor" href="#headroom-zero-heap-and-verifying-the-curves" data-copy-anchor="headroom-zero-heap-and-verifying-the-curves" aria-label="Copy link to headroom, zero heap, and verifying the curves">#</a></h2>
+<p>Fixed-point precision means nothing if the user cranks three bands to <code>+9 dB</code> and clips the DAC output rail. Before updating the active filter bank, the player computes the peak positive boost across active bands and applies an automatic preamp attenuation multiplier in fixed-point ahead of stage one.</p>
+<p>Two implementation rules kept the embedded audio loop predictable:</p>
+<ul>
+<li><strong>Zero dynamic allocation in the audio thread.</strong> All filter state structs, ring buffers, and coefficient tables live in pre-allocated static memory. Control changes swap an atomic generation counter so the playback callback never blocks on a mutex.</li>
+<li><strong>Offline curve verification against floating-point reference.</strong> Every quantized <code>Q28</code>/<code>Q30</code> filter bank is swept with an impulse response and compared in magnitude and phase against a <code>double</code>-precision RBJ reference at 48 kHz before shipping to the device.</li>
+</ul>
+<h2 id="what-this-build-taught-me">what this build taught me<a class="h-anchor" href="#what-this-build-taught-me" data-copy-anchor="what-this-build-taught-me" aria-label="Copy link to what this build taught me">#</a></h2>
+<p>Working without an FPU forced a habit that ended up shaping almost every project after it: <strong>make the numeric invariant explicit in the type layout instead of hoping the runtime hides it.</strong> Inspect the full architecture schematic in the <a href="/#tempotec">TempoTec V1 dossier</a> or browse the C source and root firmware scripts in <a href="https://github.com/Thundercok/tempotec-v1-multitool">tempotec-v1-multitool</a>.</p>
+</div>
+      <section class="related-notes" aria-labelledby="related-notes-title">
+      <div class="related-notes-head">
+        <h2 id="related-notes-title" class="related-notes-title">related engineering notes</h2>
+        <a class="related-notes-all" href="/notes">all 10 notes →</a>
+      </div>
+      <ul class="related-notes-list"><li>
+          <a class="rn-link" href="/notes/across-nine-builds-small-models-and-hard-invariants">
+            <span class="rn-kicker">retrospective · 4 min</span>
+            <span class="rn-title">across nine builds: small models, hard invariants, and three cities</span>
+            <span class="rn-takeaway">push exact invariants into deterministic code, measure honestly under real clocks, and keep compute local</span>
+          </a>
+        </li><li>
+          <a class="rn-link" href="/notes/aio-cli-rust-ratatui-json-lines">
+            <span class="rn-kicker">local agents &amp; tui · 2 min</span>
+            <span class="rn-title">aio messenger cli: a focused terminal client in rust</span>
+            <span class="rn-takeaway">decouple fragile chat connectors over stdio JSON-lines so a bridge crash never kills the Rust TUI</span>
+          </a>
+        </li><li>
+          <a class="rn-link" href="/notes/rat-bandit-routing-and-git-worktrees">
+            <span class="rn-kicker">local agents &amp; tui · 3 min</span>
+            <span class="rn-title">rat: recursive tasking, token diet, and context control</span>
+            <span class="rn-takeaway">isolate candidate patches in throwaway git worktrees and let shadow-mode bandits earn routing trust</span>
+          </a>
+        </li></ul>
+    </section>
+      <nav class="note-nav" aria-label="Adjacent notes">
+      <div class="note-nav-slot"></div>
+      <div class="note-nav-slot note-nav-right"><span class="note-nav-lbl">next in journey →</span><a data-nav-next href="/notes/equal-wall-clock-vrptw">equal wall-clock eval on 74 vrptw instances</a></div>
+    </nav>
+    </article>
+  </div>
+</main>
+<footer class="site-footer">
+  <span>huy huỳnh · saigon · taipei · ostrava</span>
+  <div class="footer-links">
+    <a href="/">home</a>
+    <a href="/notes">notes</a>
+    <a href="/about">about</a>
+    <a href="/cv">cv</a>
+    <a href="/feed.xml">rss</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    <button type="button" id="pwa-install-btn" hidden aria-label="Install app for offline reading">install app</button>
+    <button type="button" id="open-shortcuts" aria-label="Keyboard shortcuts guide">keys (?)</button>
+    <button type="button" data-email="cathuys69@gmail.com">copy email</button>
+  </div>
+</footer>
+<aside class="utility-dock" aria-label="Status bar and quick shortcuts">
+  <button type="button" class="dock-btn dock-mood" id="dock-mood" data-theme-toggle title="Cycle day / dusk / night lighting (shortcut: l)" aria-label="Lighting mood: day">day</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-date" id="desk-clock-date">sun dec 20</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-clock" id="desk-clock-full">00:00:00</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
+</aside>
+<div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search projects, notes, and quick actions">
+  <div class="palette-box">
+    <div class="palette-head">
+      <span class="palette-prompt" aria-hidden="true">/</span>
+      <input type="text" id="palette-in" placeholder="search projects, notes, or actions (theme, ink, email, cv)…" autocomplete="off" spellcheck="false" aria-label="Search query or command" />
+      <button type="button" class="ctrl-btn" id="palette-close" aria-label="Close search">esc</button>
+    </div>
+    <ul class="palette-list" id="palette-list"></ul>
+    <div class="palette-foot">
+      <span id="palette-lm-stat">local int8 semantic index · quick actions · 0 api keys</span>
+      <span>↑↓ move · ↵ run · ? keys</span>
+    </div>
+  </div>
+</div>
+<div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
+  <span class="offline-dot" aria-hidden="true"></span>
+  <span>offline mode · reading cached pages &amp; engineering notes</span>
+</div>
+<div class="site-toast" id="site-toast" role="status" aria-live="polite" hidden></div>
+<div class="shortcuts-modal" id="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">keyboard shortcuts</span>
+      <button type="button" class="ctrl-btn" id="shortcuts-close" aria-label="Close keyboard shortcuts">esc</button>
+    </div>
+    <dl class="shortcuts-list">
+      <div><dt><kbd>/</kbd> <kbd>⌘K</kbd></dt><dd>open local int8 semantic search</dd></div>
+      <div><dt><kbd>l</kbd></dt><dd>cycle day / dusk / night lighting</dd></div>
+      <div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>step project archive or notes list</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>step project dossier, build, or notes</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>toggle this shortcuts guide</dd></div>
+      <div><dt><kbd>esc</kbd></dt><dd>close active dialog or menu</dd></div>
+    </dl>
+  </div>
+</div>
+<div class="shortcuts-modal" id="ios-install-modal" hidden role="dialog" aria-modal="true" aria-label="Install app on iOS Safari">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">install for offline reading</span>
+      <button type="button" class="ctrl-btn" id="ios-install-close" aria-label="Close install instructions">esc</button>
+    </div>
+    <div class="ios-install-body">
+      <p>Save this portfolio and all cached engineering notes to your Home Screen:</p>
+      <ol class="ios-install-steps">
+        <li>Tap the <strong>Share</strong> icon in Safari’s bottom toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> — essays you visit stay readable offline.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="asset-version" content="b7c21aab51" />
+<title>opening the sealed gsm8k split once — Huy Huỳnh</title>
+<meta name="description" content="pre-registered counterfactual step interventions on Qwen3-8B (submitted to EACL 2027 SRW), why plain SFT hurt step-following, and what failed to replicate on GSM-Plus." />
+<meta name="theme-color" content="#fbf9f5" />
+<meta name="color-scheme" content="light dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Huy Huỳnh" />
+<meta property="og:site_name" content="Huy Huỳnh" />
+<meta property="og:title" content="opening the sealed gsm8k split once — Huy Huỳnh" />
+<meta property="og:description" content="pre-registered counterfactual step interventions on Qwen3-8B (submitted to EACL 2027 SRW), why plain SFT hurt step-following, and what failed to replicate on GSM-Plus." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://thundercok.github.io/notes/sealed-gsm8k-counterfactual-traces" />
+<meta property="og:image" content="https://thundercok.github.io/og/note/sealed-gsm8k-counterfactual-traces.svg" />
+<meta property="og:image:type" content="image/svg+xml" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="opening the sealed gsm8k split once — Engineering Note by Huy Huỳnh" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="opening the sealed gsm8k split once — Huy Huỳnh" />
+<meta name="twitter:description" content="pre-registered counterfactual step interventions on Qwen3-8B (submitted to EACL 2027 SRW), why plain SFT hurt step-following, and what failed to replicate on GSM-Plus." />
+<meta name="twitter:image" content="https://thundercok.github.io/og/note/sealed-gsm8k-counterfactual-traces.svg" />
+<meta name="twitter:image:alt" content="opening the sealed gsm8k split once — Engineering Note by Huy Huỳnh" />
+<link rel="canonical" href="https://thundercok.github.io/notes/sealed-gsm8k-counterfactual-traces" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+<link rel="alternate" type="application/atom+xml" title="Huy Huỳnh — Engineering Notes" href="/feed.xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
+<link rel="stylesheet" href="/style.css?v=b7c21aab51" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"opening the sealed gsm8k split once","datePublished":"2026-12-11T00:00:00.000Z","description":"pre-registered counterfactual step interventions on Qwen3-8B (submitted to EACL 2027 SRW), why plain SFT hurt step-following, and what failed to replicate on GSM-Plus.","wordCount":611,"keywords":"ml, research, pytorch, evals","image":"https://thundercok.github.io/og/note/sealed-gsm8k-counterfactual-traces.svg","url":"https://thundercok.github.io/notes/sealed-gsm8k-counterfactual-traces","author":{"@type":"Person","name":"Huy Huỳnh","url":"https://thundercok.github.io"}}</script>
+<script>
+  (function () {
+    var t = localStorage.getItem("theme");
+    if (t !== "day" && t !== "dusk" && t !== "night") t = "day";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<script src="/ink.js?v=b7c21aab51" defer></script>
+<script src="/lib/studio-math.js?v=b7c21aab51" defer></script>
+<script src="/main.js?v=b7c21aab51" defer></script></head>
+<body>
+<canvas id="ink-canvas" aria-hidden="true"></canvas>
+<a class="skip-link" href="#content">skip to content</a>
+<header class="corner-wrap">
+  <div class="corner">
+    <a class="brand" href="/">huy</a>
+    <nav class="corner-nav" aria-label="Site navigation">
+      <div class="pm-anchor">
+        <button type="button" class="ck ck-projects" id="projects-btn" aria-expanded="false" aria-controls="projects-menu">projects<span class="ck-caret" aria-hidden="true">▾</span></button>
+        <div class="projects-menu" id="projects-menu" hidden role="menu" aria-label="Projects and live websites">
+  <div class="pm-group">
+    <div class="pm-label">live websites</div>
+    <ul><li>
+      <a class="pm-item" href="https://vrptw-research-optimization.vercel.app" target="_blank" rel="noopener">
+        <span class="pm-name">vrptw hybrid optimizer ↗</span>
+        <span class="pm-sub">making tiny trucks argue over delivery windows</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://thundercok.github.io/beauty-ai-consultant/" target="_blank" rel="noopener">
+        <span class="pm-name">glowup optical try-on ↗</span>
+        <span class="pm-sub">over-engineering lipstick math at 60fps in a browser</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-group">
+    <div class="pm-label">github repos &amp; research</div>
+    <ul><li>
+      <a class="pm-item" href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener">
+        <span class="pm-name">agent-p ↗</span>
+        <span class="pm-sub">zero cloud bills, just vibes and int8 math</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/tempotec-v1-multitool" target="_blank" rel="noopener">
+        <span class="pm-name">tempotec v1 player &amp; firmware ↗</span>
+        <span class="pm-sub">hacking a $60 mp3 player so bass won't overflow int32</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221" target="_blank" rel="noopener">
+        <span class="pm-name">reasoning trace interventions ↗</span>
+        <span class="pm-sub">catching llms lying about their homework steps</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/archetype-symbolic-reasoning" target="_blank" rel="noopener">
+        <span class="pm-name">archetype symbolic kernels ↗</span>
+        <span class="pm-sub">ancient divination compiled down to xor masks</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/recursive-agentic-tasking-harness" target="_blank" rel="noopener">
+        <span class="pm-name">rat — recursive agentic tasking ↗</span>
+        <span class="pm-sub">making tiny agents race in git worktrees for survival</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/discrete-messenger" target="_blank" rel="noopener">
+        <span class="pm-name">discreet messenger ↗</span>
+        <span class="pm-sub">evicting three electron apps from ram in one go</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/verified-document-intake" target="_blank" rel="noopener">
+        <span class="pm-name">verified document intake ↗</span>
+        <span class="pm-sub">teaching ocr pipelines when to politely say i dunno</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-foot">
+    <a href="/#archive" data-close-projects>browse all 9 →</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+  </div>
+</div>
+      </div>
+      <a href="/notes" class="ck" aria-current="page">notes</a>
+      <a href="/about" class="ck">about</a>
+      <a href="/cv" class="ck">cv</a>
+    </nav>
+    <div class="corner-tools">
+      <a class="btn-primary corner-cta" href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    </div>
+  </div>
+</header>
+<div class="read-progress" aria-hidden="true"><span id="read-progress-fill"></span></div>
+<main id="content" class="page-shell page-shell-reader">
+  <div class="page-nav-row">
+    <a href="/notes">← all 10 notes</a>
+    <div class="page-nav-tools">
+      <button type="button" class="ctrl-btn" data-copy-url aria-label="Copy link to this note">copy link</button>
+      <a href="/">home</a>
+    </div>
+  </div>
+  <div class="note-layout has-toc">
+    <aside class="note-toc-rail" aria-label="Article table of contents"><nav class="note-toc" id="note-toc" aria-label="On this page">
+      <span class="note-toc-label">sections</span>
+      <ol><li><a href="#catching-the-model-lying-about-its-homework" data-toc-link="catching-the-model-lying-about-its-homework"><span class="toc-idx">01</span> catching the model lying about its homework</a></li><li><a href="#pre-registration-and-catching-our-own-leak" data-toc-link="pre-registration-and-catching-our-own-leak"><span class="toc-idx">02</span> pre-registration and catching our own leak</a></li><li><a href="#what-held-up-and-what-vanished-on-gsm-plus" data-toc-link="what-held-up-and-what-vanished-on-gsm-plus"><span class="toc-idx">03</span> what held up—and what vanished on gsm-plus</a></li><li><a href="#takeaways-for-future-ml-work" data-toc-link="takeaways-for-future-ml-work"><span class="toc-idx">04</span> takeaways for future ml work</a></li></ol>
+    </nav></aside>
+    <article class="vellum-sheet sheet">
+      <header>
+        <p class="note-kicker">optimization &amp; evals · eacl srw submitted</p>
+        <h1 class="note-title">opening the sealed gsm8k split once</h1>
+        <p class="note-lead">pre-registered counterfactual step interventions on Qwen3-8B (submitted to EACL 2027 SRW), why plain SFT hurt step-following, and what failed to replicate on GSM-Plus.</p>
+        <p class="tape"><time datetime="2026-12-11T00:00:00.000Z">dec 11, 2026</time> · 3 min read · 611 words · ml · research · pytorch · evals</p>
+      </header>
+      <section class="note-specimen" aria-label="Companion project architecture">
+      <div class="note-specimen-plate">
+        <svg class="schematic" viewBox="0 0 320 156" role="img" aria-label="Reasoning Trace Interventions technical schematic" xmlns="http://www.w3.org/2000/svg">
+      <g class="sch-grid" stroke="currentColor" stroke-width="0.75">
+        <line x1="0" y1="39" x2="320" y2="39" /><line x1="0" y1="78" x2="320" y2="78" /><line x1="0" y1="117" x2="320" y2="117" />
+        <line x1="80" y1="0" x2="80" y2="156" /><line x1="160" y1="0" x2="160" y2="156" /><line x1="240" y1="0" x2="240" y2="156" />
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.25">
+          <rect class="sch-frame" x="20" y="26" width="60" height="24" />
+          <text class="sch-label" x="34" y="41" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="currentColor" stroke="none">STEP 1</text>
+          <line class="sch-frame" x1="80" y1="38" x2="112" y2="38" />
+          <rect class="sch-accent-box" x="112" y="26" width="68" height="24" stroke="var(--accent)" stroke-width="1.65" />
+          <text class="sch-accent-text" x="120" y="41" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="var(--accent)" stroke="none">EDIT [CF]</text>
+          <path d="M180 38 L216 38" stroke="var(--accent)" stroke-width="1.45" />
+          <rect x="216" y="26" width="84" height="24" stroke="var(--accent)" stroke-width="1.4" />
+          <text class="sch-label" x="226" y="41" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="currentColor" stroke="none">PROPAGATED</text>
+          <path class="sch-dashed" d="M146 50 L146 92 L216 92" stroke-dasharray="3 3" />
+          <rect class="sch-muted" x="216" y="80" width="84" height="24" />
+          <text class="sch-label" x="230" y="95" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="currentColor" stroke="none">BYPASSED</text>
+          <text class="sch-label" x="20" y="120" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">SEALED GSM8K (671) · CF 81.1% VS SFT 76.3%</text>
+        </g>
+      <text class="sch-caption" x="10" y="146" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="currentColor" letter-spacing="0.05em">FIG 04 · COUNTERFACTUAL STEP INTERVENTION</text>
+    </svg>
+      </div>
+      <div class="note-specimen-body">
+        <div class="note-specimen-kicker">companion build · eacl srw submitted · 2026</div>
+        <h2 class="note-specimen-title">Reasoning Trace Interventions</h2>
+        <div class="note-specimen-metric">81.1% cf vs 76.3% sft · 671 sealed gsm8k</div>
+        <div class="note-specimen-stack">Python · PyTorch · LoRA · Qwen3-8B · GSM8K / GSM-Plus</div>
+        <div class="note-specimen-actions"><a class="btn-primary has-quip" href="https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221" target="_blank" rel="noopener" data-quip="catching llms lying about their homework steps">open repo ↗</a><a class="text-link" href="/projects/reasoning">project dossier →</a></div>
+      </div>
+    </section>
+      <div class="prose"><p>When a reasoning model prints neat <code>Step 1</code>, <code>Step 2</code>, and <code>Calc</code> lines before writing its final answer, it is dangerously easy to assume the answer actually came from those intermediate calculations. In <strong>structured-multi-step-reasoning</strong> (submitted to the <strong>EACL 2027 Student Research Workshop</strong>), I wanted to test that assumption causally rather than staring at final-answer accuracy.</p>
+<p>The intervention is deliberately surgical: let Qwen3-8B generate its own step-by-step arithmetic trace, mutate <strong>one</strong> intermediate number in the prefix, and resume generation from the edited step. If the model genuinely computes from its written trace, the downstream math must propagate the edited number. If it is running a shortcut prior in its weights, it will ignore the edit and snap back to the original answer.</p>
+<h2 id="catching-the-model-lying-about-its-homework">catching the model lying about its homework<a class="h-anchor" href="#catching-the-model-lying-about-its-homework" data-copy-anchor="catching-the-model-lying-about-its-homework" aria-label="Copy link to catching the model lying about its homework">#</a></h2>
+<p>One early Los Angeles population example made the failure mode unmistakable. The model wrote <code>6000000 / 2 = 3000000</code>. When we intervened and changed that single line to <code>3000005</code>, the standard fine-tuned model quietly rewrote <code>3,000,000</code> on the very next line and emitted the unedited final answer as if the edit had never happened.</p>
+<p>That observation led to two competing hypotheses:</p>
+<ol>
+<li>Does standard chain-of-thought supervised fine-tuning (<code>Plain SFT</code>) actually <strong>reduce</strong> causal trace faithfulness relative to the untouched base model?</li>
+<li>Can training a LoRA adapter on counterfactual-dose traces (<code>CF LoRA</code>) recover step-following faithfulness without sacrificing clean reasoning accuracy?</li>
+</ol>
+<h2 id="pre-registration-and-catching-our-own-leak">pre-registration and catching our own leak<a class="h-anchor" href="#pre-registration-and-catching-our-own-leak" data-copy-anchor="pre-registration-and-catching-our-own-leak" aria-label="Copy link to pre-registration and catching our own leak">#</a></h2>
+<p>The most valuable engineering discipline in this project happened <em>before</em> the final numbers existed. Every hypothesis, metric definition, and statistical test threshold was committed under <code>docs/*_prereg.md</code> before inspecting the sealed evaluation split.</p>
+<p>Even better: during auditing, we caught that an earlier 300-question internal table had accidentally leaked 100 training items. Instead of quietly deleting the old logs, we wrote an explicit <code>CORRECTION.md</code>, preserved the raw <code>audit/</code> JSON dumps, and re-evaluated everything cleanly on the untouched 1,319-question GSM8K test split—opened <strong>once</strong> across all three Qwen3-8B variants:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th align="left">Qwen3-8B variant</th>
+<th align="left">clean GSM8K accuracy</th>
+<th align="left">step-following (671 shared)</th>
+<th align="left">3-way overlap (441)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td align="left"><code>base_prefill</code> (untouched)</td>
+<td align="left"><strong>88.5%</strong></td>
+<td align="left">—</td>
+<td align="left"><strong>85.3%</strong></td>
+</tr>
+<tr>
+<td align="left"><code>CF</code> (counterfactual-dose LoRA)</td>
+<td align="left">79.8%</td>
+<td align="left"><strong>81.1%</strong></td>
+<td align="left">82.1%</td>
+</tr>
+<tr>
+<td align="left"><code>Plain</code> (standard LoRA SFT)</td>
+<td align="left">78.8%</td>
+<td align="left">76.3%</td>
+<td align="left">78.5%</td>
+</tr>
+</tbody></table></div>
+<h2 id="what-held-up-and-what-vanished-on-gsm-plus">what held up—and what vanished on gsm-plus<a class="h-anchor" href="#what-held-up-and-what-vanished-on-gsm-plus" data-copy-anchor="what-held-up-and-what-vanished-on-gsm-plus" aria-label="Copy link to what held up—and what vanished on gsm-plus">#</a></h2>
+<p>Looking closely at both splits tells a far more interesting story than a cherry-picked victory lap:</p>
+<ul>
+<li><strong>On sealed GSM8K (671 shared items):</strong> <code>CF</code> outperformed <code>Plain</code> SFT on causal step-following (<code>81.1%</code> vs <code>76.3%</code>, <code>p = 0.0018</code>). Yet <strong>both</strong> LoRA adapters still trailed the untouched <code>Base</code> model on clean accuracy (<code>88.5%</code>) and on the 441-item three-way step-following overlap (<code>85.3%</code>).</li>
+<li><strong>On GSM-Plus (out-of-distribution stress test):</strong> the faithfulness drop of <code>Plain</code> SFT relative to <code>Base</code> <strong>replicated cleanly</strong> (<code>142</code> vs <code>159</code> out of <code>185</code>, <code>p = 0.0076</code>). Meanwhile, <code>CF</code>&#39;s advantage over <code>Plain</code> shrank to <code>+1.4</code> points (<code>95% CI [-1.6, +4.5]</code>, <code>p = 0.69</code> / <code>0.51</code>)—not statistically distinguishable from zero.</li>
+</ul>
+<blockquote>
+<p>Keeping raw <code>audit/</code> dumps—plus a <code>CORRECTION.md</code> for an earlier 300-question table that leaked 100 training items—turned out to matter more than any single positive p-value.</p>
+</blockquote>
+<h2 id="takeaways-for-future-ml-work">takeaways for future ml work<a class="h-anchor" href="#takeaways-for-future-ml-work" data-copy-anchor="takeaways-for-future-ml-work" aria-label="Copy link to takeaways for future ml work">#</a></h2>
+<p>Fine-tuning on formatted reasoning traces can quietly train a model to <em>imitate</em> the look of step-by-step math while relying <em>less</em> on what it wrote. And when a mitigation works in-distribution (GSM8K) yet fades under perturbation (GSM-Plus), reporting the exact confidence interval is what turns a class project into real science.</p>
+<p>Inspect the <a href="/#reasoning">Reasoning Trace Interventions dossier</a>, browse the code and pre-registration docs in <a href="https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221">local-lm-maker/archive/h1_h7_20261221</a>, or download the published adapter weights on <a href="https://huggingface.co/thundercockk/qwen3-8b-trace-dose-lora">HuggingFace</a>.</p>
+</div>
+      <section class="related-notes" aria-labelledby="related-notes-title">
+      <div class="related-notes-head">
+        <h2 id="related-notes-title" class="related-notes-title">related engineering notes</h2>
+        <a class="related-notes-all" href="/notes">all 10 notes →</a>
+      </div>
+      <ul class="related-notes-list"><li>
+          <a class="rn-link" href="/notes/equal-wall-clock-vrptw">
+            <span class="rn-kicker">optimization &amp; evals · 3 min</span>
+            <span class="rn-title">equal wall-clock eval on 74 vrptw instances</span>
+            <span class="rn-takeaway">compare neural heuristics and classical search under identical wall-clock timers, never iteration counts</span>
+          </a>
+        </li><li>
+          <a class="rn-link" href="/notes/across-nine-builds-small-models-and-hard-invariants">
+            <span class="rn-kicker">retrospective · 4 min</span>
+            <span class="rn-title">across nine builds: small models, hard invariants, and three cities</span>
+            <span class="rn-takeaway">push exact invariants into deterministic code, measure honestly under real clocks, and keep compute local</span>
+          </a>
+        </li><li>
+          <a class="rn-link" href="/notes/kubelka-munk-lipstick-in-a-pwa">
+            <span class="rn-kicker">browser ml &amp; optics · 3 min</span>
+            <span class="rn-title">kubelka-munk lipstick optics in a static pwa</span>
+            <span class="rn-takeaway">normalize scene white balance first, then composite finite-layer K/S scattering instead of RGB alpha</span>
+          </a>
+        </li></ul>
+    </section>
+      <nav class="note-nav" aria-label="Adjacent notes">
+      <div class="note-nav-slot"><span class="note-nav-lbl">← earlier in journey</span><a data-nav-prev href="/notes/verified-document-intake-abstain-gates">verified document intake and explicit abstain gates</a></div>
+      <div class="note-nav-slot note-nav-right"><span class="note-nav-lbl">next in journey →</span><a data-nav-next href="/notes/rat-bandit-routing-and-git-worktrees">rat: recursive tasking, token diet, and context control</a></div>
+    </nav>
+    </article>
+  </div>
+</main>
+<footer class="site-footer">
+  <span>huy huỳnh · saigon · taipei · ostrava</span>
+  <div class="footer-links">
+    <a href="/">home</a>
+    <a href="/notes">notes</a>
+    <a href="/about">about</a>
+    <a href="/cv">cv</a>
+    <a href="/feed.xml">rss</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    <button type="button" id="pwa-install-btn" hidden aria-label="Install app for offline reading">install app</button>
+    <button type="button" id="open-shortcuts" aria-label="Keyboard shortcuts guide">keys (?)</button>
+    <button type="button" data-email="cathuys69@gmail.com">copy email</button>
+  </div>
+</footer>
+<aside class="utility-dock" aria-label="Status bar and quick shortcuts">
+  <button type="button" class="dock-btn dock-mood" id="dock-mood" data-theme-toggle title="Cycle day / dusk / night lighting (shortcut: l)" aria-label="Lighting mood: day">day</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-date" id="desk-clock-date">sun dec 20</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-clock" id="desk-clock-full">00:00:00</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
+</aside>
+<div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search projects, notes, and quick actions">
+  <div class="palette-box">
+    <div class="palette-head">
+      <span class="palette-prompt" aria-hidden="true">/</span>
+      <input type="text" id="palette-in" placeholder="search projects, notes, or actions (theme, ink, email, cv)…" autocomplete="off" spellcheck="false" aria-label="Search query or command" />
+      <button type="button" class="ctrl-btn" id="palette-close" aria-label="Close search">esc</button>
+    </div>
+    <ul class="palette-list" id="palette-list"></ul>
+    <div class="palette-foot">
+      <span id="palette-lm-stat">local int8 semantic index · quick actions · 0 api keys</span>
+      <span>↑↓ move · ↵ run · ? keys</span>
+    </div>
+  </div>
+</div>
+<div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
+  <span class="offline-dot" aria-hidden="true"></span>
+  <span>offline mode · reading cached pages &amp; engineering notes</span>
+</div>
+<div class="site-toast" id="site-toast" role="status" aria-live="polite" hidden></div>
+<div class="shortcuts-modal" id="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">keyboard shortcuts</span>
+      <button type="button" class="ctrl-btn" id="shortcuts-close" aria-label="Close keyboard shortcuts">esc</button>
+    </div>
+    <dl class="shortcuts-list">
+      <div><dt><kbd>/</kbd> <kbd>⌘K</kbd></dt><dd>open local int8 semantic search</dd></div>
+      <div><dt><kbd>l</kbd></dt><dd>cycle day / dusk / night lighting</dd></div>
+      <div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>step project archive or notes list</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>step project dossier, build, or notes</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>toggle this shortcuts guide</dd></div>
+      <div><dt><kbd>esc</kbd></dt><dd>close active dialog or menu</dd></div>
+    </dl>
+  </div>
+</div>
+<div class="shortcuts-modal" id="ios-install-modal" hidden role="dialog" aria-modal="true" aria-label="Install app on iOS Safari">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">install for offline reading</span>
+      <button type="button" class="ctrl-btn" id="ios-install-close" aria-label="Close install instructions">esc</button>
+    </div>
+    <div class="ios-install-body">
+      <p>Save this portfolio and all cached engineering notes to your Home Screen:</p>
+      <ol class="ios-install-steps">
+        <li>Tap the <strong>Share</strong> icon in Safari’s bottom toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> — essays you visit stay readable offline.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://thundercok.github.io/</loc></url>
+  <url><loc>https://thundercok.github.io/about</loc></url>
+  <url><loc>https://thundercok.github.io/notes</loc></url>
+  <url><loc>https://thundercok.github.io/cv</loc></url>
+  <url><loc>https://thundercok.github.io/projects/vrptw</loc></url>
+  <url><loc>https://thundercok.github.io/projects/glowup</loc></url>
+  <url><loc>https://thundercok.github.io/projects/agent-p</loc></url>
+  <url><loc>https://thundercok.github.io/projects/tempotec</loc></url>
+  <url><loc>https://thundercok.github.io/projects/reasoning</loc></url>
+  <url><loc>https://thundercok.github.io/projects/archetype</loc></url>
+  <url><loc>https://thundercok.github.io/projects/rat</loc></url>
+  <url><loc>https://thundercok.github.io/projects/aio-cli</loc></url>
+  <url><loc>https://thundercok.github.io/projects/doc-intake</loc></url>
+  <url><loc>https://thundercok.github.io/notes/across-nine-builds-small-models-and-hard-invariants</loc></url>
+  <url><loc>https://thundercok.github.io/notes/kubelka-munk-lipstick-in-a-pwa</loc></url>
+  <url><loc>https://thundercok.github.io/notes/describe-to-flip-tiny-lm-in-a-browser</loc></url>
+  <url><loc>https://thundercok.github.io/notes/aio-cli-rust-ratatui-json-lines</loc></url>
+  <url><loc>https://thundercok.github.io/notes/rat-bandit-routing-and-git-worktrees</loc></url>
+  <url><loc>https://thundercok.github.io/notes/sealed-gsm8k-counterfactual-traces</loc></url>
+  <url><loc>https://thundercok.github.io/notes/verified-document-intake-abstain-gates</loc></url>
+  <url><loc>https://thundercok.github.io/notes/i-ching-z2-6-lattice-and-verified-intake</loc></url>
+  <url><loc>https://thundercok.github.io/notes/equal-wall-clock-vrptw</loc></url>
+  <url><loc>https://thundercok.github.io/notes/fixed-point-eq-without-an-fpu</loc></url>
+</urlset>

@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="asset-version" content="b7c21aab51" />
+<title>Agent-P — Huy Huỳnh</title>
+<meta name="description" content="Static in-browser PDF reader combining PDF.js, compact potion-base-2M (2.23 MB) semantic indexing in IndexedDB, on-demand OCR, and optional SmolLM2-135M Highlight-to-Ask." />
+<meta name="theme-color" content="#fbf9f5" />
+<meta name="color-scheme" content="light dark" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Huy Huỳnh" />
+<meta property="og:site_name" content="Huy Huỳnh" />
+<meta property="og:title" content="Agent-P — Huy Huỳnh" />
+<meta property="og:description" content="Static in-browser PDF reader combining PDF.js, compact potion-base-2M (2.23 MB) semantic indexing in IndexedDB, on-demand OCR, and optional SmolLM2-135M Highlight-to-Ask." />
+<meta property="og:type" content="article" />
+<meta property="og:url" content="https://thundercok.github.io/projects/agent-p" />
+<meta property="og:image" content="https://thundercok.github.io/og/project/agent-p.svg" />
+<meta property="og:image:type" content="image/svg+xml" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Agent-P — Architecture Dossier by Huy Huỳnh" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Agent-P — Huy Huỳnh" />
+<meta name="twitter:description" content="Static in-browser PDF reader combining PDF.js, compact potion-base-2M (2.23 MB) semantic indexing in IndexedDB, on-demand OCR, and optional SmolLM2-135M Highlight-to-Ask." />
+<meta name="twitter:image" content="https://thundercok.github.io/og/project/agent-p.svg" />
+<meta name="twitter:image:alt" content="Agent-P — Architecture Dossier by Huy Huỳnh" />
+<link rel="canonical" href="https://thundercok.github.io/projects/agent-p" />
+<link rel="manifest" href="/manifest.webmanifest" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/svg+xml" href="/icon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png" />
+<link rel="alternate" type="application/atom+xml" title="Huy Huỳnh — Engineering Notes" href="/feed.xml" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
+<link rel="stylesheet" href="/style.css?v=b7c21aab51" />
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"Agent-P","description":"Static in-browser PDF reader combining PDF.js, compact potion-base-2M (2.23 MB) semantic indexing in IndexedDB, on-demand OCR, and optional SmolLM2-135M Highlight-to-Ask.","url":"https://thundercok.github.io/projects/agent-p","codeRepository":"https://github.com/Thundercok/agent-p","applicationCategory":"DeveloperApplication","programmingLanguage":["TypeScript","PDF.js","potion-base-2M","IndexedDB"],"image":"https://thundercok.github.io/og/project/agent-p.svg","author":{"@type":"Person","name":"Huy Huỳnh","url":"https://thundercok.github.io"}}</script>
+<script>
+  (function () {
+    var t = localStorage.getItem("theme");
+    if (t !== "day" && t !== "dusk" && t !== "night") t = "day";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<script src="/ink.js?v=b7c21aab51" defer></script>
+<script src="/lib/studio-math.js?v=b7c21aab51" defer></script>
+<script src="/main.js?v=b7c21aab51" defer></script></head>
+<body>
+<canvas id="ink-canvas" aria-hidden="true"></canvas>
+<a class="skip-link" href="#content">skip to content</a>
+<header class="corner-wrap">
+  <div class="corner">
+    <a class="brand" href="/">huy</a>
+    <nav class="corner-nav" aria-label="Site navigation">
+      <div class="pm-anchor">
+        <button type="button" class="ck ck-projects" id="projects-btn" aria-expanded="false" aria-controls="projects-menu">projects<span class="ck-caret" aria-hidden="true">▾</span></button>
+        <div class="projects-menu" id="projects-menu" hidden role="menu" aria-label="Projects and live websites">
+  <div class="pm-group">
+    <div class="pm-label">live websites</div>
+    <ul><li>
+      <a class="pm-item" href="https://vrptw-research-optimization.vercel.app" target="_blank" rel="noopener">
+        <span class="pm-name">vrptw hybrid optimizer ↗</span>
+        <span class="pm-sub">making tiny trucks argue over delivery windows</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://thundercok.github.io/beauty-ai-consultant/" target="_blank" rel="noopener">
+        <span class="pm-name">glowup optical try-on ↗</span>
+        <span class="pm-sub">over-engineering lipstick math at 60fps in a browser</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-group">
+    <div class="pm-label">github repos &amp; research</div>
+    <ul><li>
+      <a class="pm-item" href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener">
+        <span class="pm-name">agent-p ↗</span>
+        <span class="pm-sub">zero cloud bills, just vibes and int8 math</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/tempotec-v1-multitool" target="_blank" rel="noopener">
+        <span class="pm-name">tempotec v1 player &amp; firmware ↗</span>
+        <span class="pm-sub">hacking a $60 mp3 player so bass won't overflow int32</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/local-lm-maker/tree/main/archive/h1_h7_20261221" target="_blank" rel="noopener">
+        <span class="pm-name">reasoning trace interventions ↗</span>
+        <span class="pm-sub">catching llms lying about their homework steps</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/archetype-symbolic-reasoning" target="_blank" rel="noopener">
+        <span class="pm-name">archetype symbolic kernels ↗</span>
+        <span class="pm-sub">ancient divination compiled down to xor masks</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/recursive-agentic-tasking-harness" target="_blank" rel="noopener">
+        <span class="pm-name">rat — recursive agentic tasking ↗</span>
+        <span class="pm-sub">making tiny agents race in git worktrees for survival</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/discrete-messenger" target="_blank" rel="noopener">
+        <span class="pm-name">discreet messenger ↗</span>
+        <span class="pm-sub">evicting three electron apps from ram in one go</span>
+      </a>
+    </li><li>
+      <a class="pm-item" href="https://github.com/Thundercok/verified-document-intake" target="_blank" rel="noopener">
+        <span class="pm-name">verified document intake ↗</span>
+        <span class="pm-sub">teaching ocr pipelines when to politely say i dunno</span>
+      </a>
+    </li></ul>
+  </div>
+  <div class="pm-foot">
+    <a href="/#archive" data-close-projects>browse all 9 →</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+  </div>
+</div>
+      </div>
+      <a href="/notes" class="ck">notes</a>
+      <a href="/about" class="ck">about</a>
+      <a href="/cv" class="ck">cv</a>
+    </nav>
+    <div class="corner-tools">
+      <a class="btn-primary corner-cta" href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    </div>
+  </div>
+</header>
+<main id="content" class="page-shell">
+  <div class="page-nav-row">
+    <a href="/#archive">← all 9 builds</a>
+    <div class="page-nav-tools">
+      <button type="button" class="ctrl-btn" data-copy-url aria-label="Copy shareable link to Agent-P">copy link</button>
+      <a href="/#agent-p">open on home</a>
+    </div>
+  </div>
+  <article class="vellum-sheet sheet project-sheet">
+    <header>
+      <p class="note-kicker">build 03 / 09 · local build · systems · 2026</p>
+      <h1 class="note-title">Agent-P</h1>
+      <p class="note-lead">Offline-first PDF reader: local lexical search plus a 2.2 MB static-embedding model</p>
+      <div class="dossier-metric project-metric">2.23 mb model · int8 vectors · 0 api keys</div>
+      <p class="dossier-repo-signal" data-repo-signal-full="agent-p" hidden></p>
+      <div class="project-cta-row">
+        <a class="btn-primary has-quip" href="https://github.com/Thundercok/agent-p" target="_blank" rel="noopener" data-quip="zero cloud bills, just vibes and int8 math">open repo ↗</a>
+        <div class="inline-links"><a class="text-link" href="/notes/describe-to-flip-tiny-lm-in-a-browser">companion note →</a></div>
+      </div>
+    </header>
+
+    <section class="project-schematic-frame" aria-label="Agent-P architecture schematic">
+      <div class="dossier-plate-bar">
+        <span class="meta-idx">03</span>
+        <span class="dossier-plate-host">github.com/Thundercok/agent-p</span>
+        <span class="project-plate-tag">typescript · pdf.js · potion-base-2m</span>
+      </div>
+      <div class="project-plate-stage">
+        <svg class="schematic" viewBox="0 0 320 156" role="img" aria-label="Agent-P technical schematic" xmlns="http://www.w3.org/2000/svg">
+      <g class="sch-grid" stroke="currentColor" stroke-width="0.75">
+        <line x1="0" y1="39" x2="320" y2="39" /><line x1="0" y1="78" x2="320" y2="78" /><line x1="0" y1="117" x2="320" y2="117" />
+        <line x1="80" y1="0" x2="80" y2="156" /><line x1="160" y1="0" x2="160" y2="156" /><line x1="240" y1="0" x2="240" y2="156" />
+      </g>
+      <g fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect class="sch-frame" x="20" y="24" width="76" height="44" />
+          <line class="sch-muted" x1="32" y1="36" x2="84" y2="36" />
+          <line class="sch-muted" x1="32" y1="46" x2="78" y2="46" />
+          <line x1="32" y1="56" x2="86" y2="56" stroke="var(--accent)" stroke-width="1.8" />
+          <text class="sch-label" x="20" y="18" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">FP32 SPAN</text>
+          <path d="M102 46 L132 46" stroke="var(--accent)" stroke-width="1.4" />
+          <polygon points="132,42.5 139,46 132,49.5" fill="var(--accent)" stroke="none" />
+          <g transform="translate(144,24)">
+            <rect class="sch-frame" x="0" y="0" width="74" height="44" />
+            <rect class="sch-accent-cell-lo" x="6" y="8" width="12" height="10" stroke="var(--accent)" />
+            <rect class="sch-muted" x="22" y="8" width="12" height="10" fill="none" />
+            <rect class="sch-accent-cell-md" x="38" y="8" width="12" height="10" stroke="var(--accent)" />
+            <rect class="sch-muted" x="54" y="8" width="12" height="10" fill="none" />
+            <rect class="sch-muted" x="6" y="24" width="12" height="10" fill="none" />
+            <rect class="sch-accent-cell-hi" x="22" y="24" width="12" height="10" stroke="var(--accent)" />
+            <rect class="sch-muted" x="38" y="24" width="12" height="10" fill="none" />
+            <rect class="sch-accent-cell-lo" x="54" y="24" width="12" height="10" stroke="var(--accent)" />
+          </g>
+          <text class="sch-label" x="144" y="18" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">INT8 [-127,127]</text>
+          <path d="M224 46 L252 46" stroke="var(--accent)" stroke-width="1.4" />
+          <polygon points="252,42.5 259,46 252,49.5" fill="var(--accent)" stroke="none" />
+          <circle cx="282" cy="46" r="18" stroke="var(--accent)" stroke-width="1.45" />
+          <line x1="282" y1="46" x2="294" y2="34" stroke="var(--accent)" stroke-width="1.7" />
+          <line class="sch-frame" x1="282" y1="46" x2="298" y2="49" />
+          <text class="sch-label" x="260" y="18" font-family="IBM Plex Mono, monospace" font-size="8" fill="currentColor" stroke="none">COS θ</text>
+          <path class="sch-dashed" d="M20 96 L300 96" stroke-dasharray="3 3" />
+          <rect class="sch-muted" x="20" y="106" width="280" height="16" />
+          <rect class="sch-accent-box" x="20" y="106" width="70" height="16" stroke="var(--accent)" />
+          <text class="sch-label" x="96" y="117" font-family="IBM Plex Mono, monospace" font-size="7.6" fill="currentColor" stroke="none">64-BYTE INT8 VECTORS · 2.23 MB MODEL</text>
+        </g>
+      <text class="sch-caption" x="10" y="146" font-family="IBM Plex Mono, monospace" font-size="8.5" fill="currentColor" letter-spacing="0.05em">FIG 01 · SYMMETRIC INT8 VECTOR QUANTIZATION</text>
+    </svg>
+      </div>
+    </section>
+
+    <div class="prose project-prose">
+      <h2>Problem</h2>
+      <p>Cloud PDF assistants require uploading private textbooks and paying per-query API latency, while raw browser keyword search misses conceptual descriptions when you only remember what a page was about.</p>
+
+      <h2>Key Architectural Decisions</h2>
+      <ul><li>Split retrieval from generation: run PDF.js + compact potion-base-2M (2.23 MB) semantic indexing locally and keep optional SmolLM2-135M scoped strictly to Highlight-to-Ask.</li><li>Store passage vectors as signed int8 with a fixed 1/127 scale on unit vectors (64 bytes each, 4× smaller than FP32); passage text dominates the cache, so the whole cache is about 1.1× smaller.</li><li>Run Tesseract.js OCR strictly on demand for scanned pages and benchmark hybrid vs. lexical retrieval transparently across 12 open-access PDFs (556 pages, 144 questions).</li></ul>
+
+      <h2>Implementation</h2>
+      <p>Browser-first pipeline extracts text via PDF.js (or on-demand Tesseract.js OCR), stores compact Int8 vectors in IndexedDB, and jumps to the highest-scoring anchor span. Reading and search make no network calls; OCR, formula reading and the optional SmolLM2 model download their engines on first use.</p>
+
+      <h2>Results &amp; Status</h2>
+      <p>Zero API keys and offline persistence of indexed PDFs. On the public 12-PDF / 144-question ablation, no hybrid configuration beats lexical retrieval significantly (full pipeline vs lexical ΔMRR +0.015, p = 0.54).</p>
+
+      <h2>Technical Stack</h2>
+      <p class="tape">TypeScript · PDF.js · potion-base-2M · IndexedDB · Tesseract.js</p>
+      
+    </div>
+
+    <section class="project-companion" aria-labelledby="proj-comp-title">
+      <div class="related-notes-head">
+        <h2 id="proj-comp-title" class="related-notes-title">companion engineering note</h2>
+        <span class="tape">dec 17, 2026 · 3 min read</span>
+      </div>
+      <a class="rn-link project-companion-card" href="/notes/describe-to-flip-tiny-lm-in-a-browser">
+        <span class="rn-kicker">browser ml &amp; optics · local build</span>
+        <span class="rn-title">describe-to-flip: local retrieval in a browser pdf reader</span>
+        <span class="rn-takeaway">building Agent-P, an offline browser PDF reader with PDF.js, potion-base-2M semantic indexing, IndexedDB persistence, on-demand OCR, and honest retrieval ablations.</span>
+      </a>
+    </section>
+
+    <nav class="note-nav" aria-label="Adjacent project dossiers">
+      <div class="note-nav-slot">
+        <span class="note-nav-lbl">← previous build</span>
+        <a data-nav-prev href="/projects/glowup">GlowUp Optical Try-On</a>
+      </div>
+      <div class="note-nav-slot note-nav-right">
+        <span class="note-nav-lbl">next build →</span>
+        <a data-nav-next href="/projects/tempotec">TempoTec V1 Player &amp; Firmware</a>
+      </div>
+    </nav>
+    
+  </article>
+</main>
+<footer class="site-footer">
+  <span>huy huỳnh · saigon · taipei · ostrava</span>
+  <div class="footer-links">
+    <a href="/">home</a>
+    <a href="/notes">notes</a>
+    <a href="/about">about</a>
+    <a href="/cv">cv</a>
+    <a href="/feed.xml">rss</a>
+    <a href="https://github.com/Thundercok" target="_blank" rel="noopener">github ↗</a>
+    <button type="button" id="pwa-install-btn" hidden aria-label="Install app for offline reading">install app</button>
+    <button type="button" id="open-shortcuts" aria-label="Keyboard shortcuts guide">keys (?)</button>
+    <button type="button" data-email="cathuys69@gmail.com">copy email</button>
+  </div>
+</footer>
+<aside class="utility-dock" aria-label="Status bar and quick shortcuts">
+  <button type="button" class="dock-btn dock-mood" id="dock-mood" data-theme-toggle title="Cycle day / dusk / night lighting (shortcut: l)" aria-label="Lighting mood: day">day</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-date" id="desk-clock-date">sun dec 20</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <span class="dock-clock" id="desk-clock-full">00:00:00</span>
+  <span class="dock-div" aria-hidden="true"></span>
+  <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
+</aside>
+<div class="palette" id="palette" hidden role="dialog" aria-modal="true" aria-label="Search projects, notes, and quick actions">
+  <div class="palette-box">
+    <div class="palette-head">
+      <span class="palette-prompt" aria-hidden="true">/</span>
+      <input type="text" id="palette-in" placeholder="search projects, notes, or actions (theme, ink, email, cv)…" autocomplete="off" spellcheck="false" aria-label="Search query or command" />
+      <button type="button" class="ctrl-btn" id="palette-close" aria-label="Close search">esc</button>
+    </div>
+    <ul class="palette-list" id="palette-list"></ul>
+    <div class="palette-foot">
+      <span id="palette-lm-stat">local int8 semantic index · quick actions · 0 api keys</span>
+      <span>↑↓ move · ↵ run · ? keys</span>
+    </div>
+  </div>
+</div>
+<div class="offline-banner" id="offline-banner" role="status" aria-live="polite" hidden>
+  <span class="offline-dot" aria-hidden="true"></span>
+  <span>offline mode · reading cached pages &amp; engineering notes</span>
+</div>
+<div class="site-toast" id="site-toast" role="status" aria-live="polite" hidden></div>
+<div class="shortcuts-modal" id="shortcuts-modal" hidden role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">keyboard shortcuts</span>
+      <button type="button" class="ctrl-btn" id="shortcuts-close" aria-label="Close keyboard shortcuts">esc</button>
+    </div>
+    <dl class="shortcuts-list">
+      <div><dt><kbd>/</kbd> <kbd>⌘K</kbd></dt><dd>open local int8 semantic search</dd></div>
+      <div><dt><kbd>l</kbd></dt><dd>cycle day / dusk / night lighting</dd></div>
+      <div><dt><kbd>j</kbd> <kbd>k</kbd></dt><dd>step project archive or notes list</dd></div>
+      <div><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>step project dossier, build, or notes</dd></div>
+      <div><dt><kbd>?</kbd></dt><dd>toggle this shortcuts guide</dd></div>
+      <div><dt><kbd>esc</kbd></dt><dd>close active dialog or menu</dd></div>
+    </dl>
+  </div>
+</div>
+<div class="shortcuts-modal" id="ios-install-modal" hidden role="dialog" aria-modal="true" aria-label="Install app on iOS Safari">
+  <div class="shortcuts-box">
+    <div class="shortcuts-head">
+      <span class="gh-title">install for offline reading</span>
+      <button type="button" class="ctrl-btn" id="ios-install-close" aria-label="Close install instructions">esc</button>
+    </div>
+    <div class="ios-install-body">
+      <p>Save this portfolio and all cached engineering notes to your Home Screen:</p>
+      <ol class="ios-install-steps">
+        <li>Tap the <strong>Share</strong> icon in Safari’s bottom toolbar.</li>
+        <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+        <li>Tap <strong>Add</strong> — essays you visit stay readable offline.</li>
+      </ol>
+    </div>
+  </div>
+</div>
+</body>
+</html>
