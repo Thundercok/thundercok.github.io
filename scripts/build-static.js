@@ -57,6 +57,8 @@ function internalLinks(html) {
 }
 
 async function exportSite({ outDir = ROOT, quiet = false } = {}) {
+  // Read by server.js at load time: marks the pages as static so they skip the live GitHub APIs.
+  process.env.STATIC_EXPORT = "1";
   const { app } = require(path.join(ROOT, "server.js"));
   const { PROJECTS } = require(path.join(ROOT, "data", "projects.js"));
   const server = await new Promise((resolve) => {

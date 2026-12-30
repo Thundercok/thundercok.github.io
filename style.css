@@ -628,6 +628,11 @@ button {
   scroll-margin-top: 76px;
   min-width: 0;
 }
+.gh-unavailable-msg { display: none; margin: 0; font: 0.8rem/1.5 var(--mono); color: var(--muted); }
+.commit-art-sheet.is-unavailable .gh-unavailable-msg { display: block; }
+.commit-art-sheet.is-unavailable .gh-year-tabs,
+.commit-art-sheet.is-unavailable .gh-calendar-scroll,
+.commit-art-sheet.is-unavailable .gh-foot { display: none; }
 .commit-art-head {
   display: flex;
   flex-wrap: wrap;

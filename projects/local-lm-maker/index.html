@@ -2,7 +2,8 @@
 <html lang="en">
 <head><meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="asset-version" content="b7c21aab51" />
+<meta name="asset-version" content="3536142fc0" />
+<meta name="site-mode" content="static" />
 <title>local-lm-maker — Huy Huỳnh</title>
 <meta name="description" content="A method for making a small language model for one narrow job on your own computer: a larger local model writes the training examples, and a frozen test says whether the result is worth using." />
 <meta name="theme-color" content="#fbf9f5" />
@@ -36,7 +37,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" media="print" onload="this.media='all'" />
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:opsz,SOFT,wght@9..144,45..50,400;9..144,45..50,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" /></noscript>
-<link rel="stylesheet" href="/style.css?v=b7c21aab51" />
+<link rel="stylesheet" href="/style.css?v=3536142fc0" />
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareSourceCode","name":"local-lm-maker","description":"A method for making a small language model for one narrow job on your own computer: a larger local model writes the training examples, and a frozen test says whether the result is worth using.","url":"https://thundercok.github.io/projects/local-lm-maker","codeRepository":"https://github.com/Thundercok/local-lm-maker","applicationCategory":"Research","programmingLanguage":["Python","PyTorch","MLX","LoRA"],"image":"https://thundercok.github.io/og/project/local-lm-maker.svg","author":{"@type":"Person","name":"Huy Huỳnh","url":"https://thundercok.github.io"}}</script>
 <script>
   (function () {
@@ -45,9 +46,9 @@
     document.documentElement.dataset.theme = t;
   })();
 </script>
-<script src="/ink.js?v=b7c21aab51" defer></script>
-<script src="/lib/studio-math.js?v=b7c21aab51" defer></script>
-<script src="/main.js?v=b7c21aab51" defer></script></head>
+<script src="/ink.js?v=3536142fc0" defer></script>
+<script src="/lib/studio-math.js?v=3536142fc0" defer></script>
+<script src="/main.js?v=3536142fc0" defer></script></head>
 <body>
 <canvas id="ink-canvas" aria-hidden="true"></canvas>
 <a class="skip-link" href="#content">skip to content</a>
@@ -237,9 +238,9 @@
   <span class="dock-div" aria-hidden="true"></span>
   <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
   <span class="dock-div" aria-hidden="true"></span>
-  <span class="dock-date" id="desk-clock-date">sun dec 20</span>
+  <span class="dock-date" id="desk-clock-date"></span>
   <span class="dock-div" aria-hidden="true"></span>
-  <span class="dock-clock" id="desk-clock-full">00:00:00</span>
+  <span class="dock-clock" id="desk-clock-full"></span>
   <span class="dock-div" aria-hidden="true"></span>
   <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
 </aside>

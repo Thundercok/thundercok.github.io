@@ -633,13 +633,18 @@
   var ghYearBtns = $$("[data-gh-year]");
   var activeGhYear = "2026";
   var baseGhStatText = "github.com/Thundercok";
+  var commitArt = $("#commit-art");
+  /* GitHub Pages serves the static export: it has no /api/github-* routes. */
+  var staticSite = !!document.querySelector('meta[name="site-mode"][content="static"]');
 
   function renderGitHubMap(data) {
     if (!ghGrid || !data || !Array.isArray(data.days) || !data.days.length) {
       baseGhStatText = "github.com/Thundercok";
       if (ghTotal) ghTotal.textContent = baseGhStatText;
+      if (commitArt) commitArt.classList.add("is-unavailable");
       return;
     }
+    if (commitArt) commitArt.classList.remove("is-unavailable");
     var cal = window.StudioMath && window.StudioMath.buildContributionCalendar
       ? window.StudioMath.buildContributionCalendar(data.days)
       : {
@@ -756,7 +761,7 @@
       var qYear = new URLSearchParams(location.search).get("year");
       if (qYear && ["2026", "2025", "rolling"].indexOf(qYear) >= 0) initGhYear = qYear;
     } catch (e) {}
-    loadGitHubYear(initGhYear, true);
+    if (!staticSite) loadGitHubYear(initGhYear, true);
   }
 
   /* ---------- Live GitHub Repository Signals (Stars, Language, Last Pushed) ---------- */
@@ -800,7 +805,7 @@
         usedCache = true;
       }
     } catch (e) {}
-    if (!usedCache) {
+    if (!usedCache && !staticSite) {
       fetch("/api/github-repos")
         .then(function (r) { return r.ok ? r.json() : null; })
         .then(function (d) {

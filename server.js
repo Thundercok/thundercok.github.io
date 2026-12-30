@@ -31,6 +31,11 @@ function computeAssetVersion(files, baseDir = __dirname) {
 }
 const ASSET_V = computeAssetVersion(CLIENT_ASSET_FILES);
 const SITE_URL = process.env.APP_URL || "https://thundercok.github.io";
+/* Set by scripts/build-static.js: the exported pages are served by GitHub Pages, which has no
+   /api/github-activity or /api/github-repos, so the pages say so instead of fetching them. */
+const STATIC_EXPORT = process.env.STATIC_EXPORT === "1";
+const COUNT_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+const countWord = (n) => COUNT_WORDS[n] || String(n);
 
 const rootDir = __dirname;
 const publicDir = path.join(rootDir, "public");
@@ -427,7 +432,7 @@ function renderHead({
 
   return `<meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="asset-version" content="${ASSET_V}" />
+<meta name="asset-version" content="${ASSET_V}" />${STATIC_EXPORT ? '\n<meta name="site-mode" content="static" />' : ""}
 <title>${t}</title>
 <meta name="description" content="${d}" />
 <meta name="theme-color" content="#fbf9f5" />
@@ -543,9 +548,9 @@ function renderUtilityDock() {
   <span class="dock-div" aria-hidden="true"></span>
   <button type="button" class="dock-btn dock-ink" id="ink-preset" data-cycle-ink title="Cycle animated watercolor shader preset" aria-label="Ink shader preset: wash">wash</button>
   <span class="dock-div" aria-hidden="true"></span>
-  <span class="dock-date" id="desk-clock-date">sun dec 20</span>
+  <span class="dock-date" id="desk-clock-date"></span>
   <span class="dock-div" aria-hidden="true"></span>
-  <span class="dock-clock" id="desk-clock-full">00:00:00</span>
+  <span class="dock-clock" id="desk-clock-full"></span>
   <span class="dock-div" aria-hidden="true"></span>
   <button type="button" class="dock-btn dock-search" id="open-search" aria-label="Open local Int8 semantic search"><kbd>/</kbd> search</button>
 </aside>`;
@@ -819,7 +824,7 @@ app.get("/", (_req, res) => {
 
   const head = renderHead({
     title: "Huy Huỳnh — Local Models, Solvers & Systems",
-    description: "Computer science student building local models, deterministic agent harnesses, routing solvers, and fixed-point pocket audio players across 9 builds and 10 technical essays.",
+    description: `Computer science student building local models, deterministic agent harnesses, routing solvers, and fixed-point pocket audio players across ${PROJECTS.length} builds and ${notes.length} technical essays.`,
     pathName: "/",
     ogImagePath: "/og/home.svg",
     ogImageAlt: "Huy Huỳnh — Local Models, Solvers & Systems Portfolio",
@@ -859,7 +864,7 @@ ${renderCornerBar("home")}
       </div>
     </div>
 
-    <div class="paper-sheet commit-art-sheet" id="commit-art" aria-label="Yearly GitHub commit art calendar">
+    <div class="paper-sheet commit-art-sheet${STATIC_EXPORT ? " is-unavailable" : ""}" id="commit-art" aria-label="Yearly GitHub commit art calendar">
       <div class="commit-art-head">
         <span class="gh-title">github commit art</span>
         <div class="commit-art-controls">
@@ -872,6 +877,7 @@ ${renderCornerBar("home")}
         </div>
       </div>
 
+      <p class="gh-unavailable-msg">the commit art is drawn on my GitHub contribution graph: <a href="https://github.com/Thundercok" target="_blank" rel="noopener">see it on github.com/Thundercok ↗</a></p>
       <div class="gh-calendar-scroll">
         <div class="gh-calendar-frame" id="gh-calendar-frame">
           <div class="gh-month-row" id="gh-months" aria-hidden="true"></div>
@@ -885,7 +891,7 @@ ${renderCornerBar("home")}
       </div>
 
       <div class="gh-foot">
-        <span class="gh-total" id="gh-total">loading 2026 commit art…</span>
+        <span class="gh-total" id="gh-total">github.com/Thundercok</span>
         <span class="gh-legend" aria-hidden="true"><span>quiet</span><span class="gh-swatches"><i class="gh-day l0"></i><i class="gh-day l1"></i><i class="gh-day l2"></i><i class="gh-day l3"></i><i class="gh-day l4"></i></span><span>art stroke</span></span>
       </div>
     </div>
@@ -896,7 +902,7 @@ ${renderCornerBar("home")}
     <div class="section-head">
       <div>
         <h2 class="section-title" id="live-work-title">01. Live Websites</h2>
-        <p class="section-sub">Three static and interactive tools you can open in a browser tab right now.</p>
+        <p class="section-sub">${countWord(LIVE_PROJECTS.length)} static and interactive ${LIVE_PROJECTS.length === 1 ? "tool" : "tools"} you can open in a browser tab right now.</p>
       </div>
       <a class="section-link" href="#archive">full archive (${PROJECTS.length}) ↓</a>
     </div>
@@ -1025,7 +1031,7 @@ ${renderUtilityDock()}
       </div>
     </div>
     <div class="dossier-body" id="dossier-body" data-slugs="${escapeHtml(ORDERED_PROJECTS.map((p) => p.slug).join(","))}">
-      <p class="dossier-loading">loading dossier…</p>
+      <p class="dossier-loading" hidden></p>
     </div>
   </div>
 </div>
@@ -1075,7 +1081,7 @@ ${renderCornerBar("about")}
     <div class="prose">
       <h2>Current focus</h2>
       <p>Local models that run without API keys, agent harnesses backed by deterministic test verification, combinatorial routing solvers under strict wall-clock budgets, and pocket audio players — mostly in Python, C, Rust, TypeScript, and Swift.</p>
-      <p>If you want the full story across all nine repositories and the engineering principles behind them, start with the <a href="/notes/across-nine-builds-small-models-and-hard-invariants">9-build retrospective</a>.</p>
+      <p>If you want the engineering principles behind these builds, start with the <a href="/notes/across-nine-builds-small-models-and-hard-invariants">retrospective I wrote after the first nine</a>; every build is on the <a href="/#archive">home page</a>.</p>
       <h2>Study</h2>
       <ul>
         <li><strong>Ton Duc Thang University</strong> — Saigon, Vietnam</li>
@@ -1139,7 +1145,7 @@ app.get(["/notes", "/notes/"], (_req, res) => {
 
   const head = renderHead({
     title: "Engineering Notes — Huy Huỳnh",
-    description: "Ten long-form technical notes tracing all nine builds: fixed-point DSP, equal wall-clock VRPTW, symbolic MCP kernels, sealed GSM8K trace interventions, Rust TUIs, and browser optics.",
+    description: `${countWord(notes.length)} long-form technical notes on the builds: fixed-point DSP, equal wall-clock VRPTW, symbolic MCP kernels, sealed GSM8K trace interventions, Rust TUIs, and browser optics.`,
     pathName: "/notes",
     ogImagePath: "/og/notes.svg",
     ogImageAlt: "Engineering Notes & Developer Journey — Huy Huỳnh",
